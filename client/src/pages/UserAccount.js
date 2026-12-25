@@ -75,7 +75,7 @@ export const UserAccount = () => {
 
     const handleUpdatePassword = async () => {
         if (await validateCurrentPassword() && validateNewPassword()) {
-            api.put('users/password', { newPassword })
+            api.put('users/password', { currentPassword, newPassword })
                 .then(() => setPasswordUpdateStatus('Password updated successfully!'))
                 .catch(() => setPasswordUpdateStatus('Error updating password.'));
         }

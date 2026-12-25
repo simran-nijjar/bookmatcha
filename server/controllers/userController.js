@@ -329,32 +329,53 @@ exports.validatePassword = (req, res) => {
 // Update password
 exports.updatePassword = (req, res) => {
     const userId = req.user.userId;
-    const { newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body;
 
     if (!userId) {
         return res.status(400).json({ message: "userId is required" });
+    }
+
+    if (!currentPassword) {
+        return res.status(400).json({ message: "Current password is required" });
     }
 
     if (!newPassword) {
         return res.status(400).json({ message: "New password is required" });
     }
 
-    bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
+    const selectQuery = 'SELECT password FROM users WHERE user_id = ?';
+    connection.query(selectQuery, [userId], (err, results) => {
         if (err) {
-            return res.status(500).json({ message: "Error hashing password" });
+            return res.status(500).json({ message: "Error checking for user" });
         }
 
-        const query = 'UPDATE users SET password = ? WHERE user_id = ?';
-        connection.query(query, [hashedPassword, userId], (err, result) => {
-            if (err) {
-                return res.status(500).json({ message: "Error updating password" });
+        if (results.length === 0) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        bcrypt.compare(currentPassword, results[0].password, (err, isMatch) => {
+            if (err || !isMatch) {
+                return res.status(400).json({ message: "Current password is not correct" });
             }
 
-            if (result.affectedRows > 0) {
-                return res.status(200).json({ message: "Password updated successfully" });
-            } else {
-                return res.status(404).json({ message: "User not found" });
-            }
+            bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
+                if (err) {
+                    return res.status(500).json({ message: "Error hashing password" });
+                }
+
+                const query = 'UPDATE users SET password = ? WHERE user_id = ?';
+                connection.query(query, [hashedPassword, userId], (err, result) => {
+                    if (err) {
+                        return res.status(500).json({ message: "Error updating password" });
+                    }
+
+                    if (result.affectedRows > 0) {
+                        return res.status(200).json({ message: "Password updated successfully" });
+                    } else {
+                        return res.status(404).json({ message: "User not found" });
+                    }
+                });
+            });
         });
     });
 };

@@ -9,6 +9,9 @@ const pool = mysql.createPool(
             database: process.env.MYSQLDATABASE,
             port: process.env.MYSQLPORT,
             connectionLimit: 10,
+            ssl: process.env.MYSQL_SSL === 'false'
+                ? undefined
+                : { minVersion: 'TLSv1.2', rejectUnauthorized: true, verifyIdentity: true },
           }
         : 
         {

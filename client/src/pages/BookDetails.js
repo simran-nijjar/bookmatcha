@@ -1,10 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import '../styles.css';
 import { useParams } from 'react-router-dom';
+import DOMPurify from 'dompurify';
 import api from '../api/api';
 import StarRating from '../components/StarRating';
 import { ShelfSelector } from '../components/ShelfSelector';
 import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
+
+const DESCRIPTION_HTML = {
+    ALLOWED_TAGS: ['b', 'strong', 'i', 'em', 'u', 'p', 'br', 'ul', 'ol', 'li'],
+    ALLOWED_ATTR: [],
+};
 
 export function BookDetails() {
     const { id } = useParams();
@@ -153,7 +159,7 @@ export function BookDetails() {
         const paragraphs = raw.split(/<br\s*\/?>/i).filter(p => p.trim() !== '');
         return paragraphs.map((p, idx) => (
             <p key={idx} style={{ marginBottom: '12px', lineHeight: '1.6' }}
-                dangerouslySetInnerHTML={{ __html: p }} />
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(p, DESCRIPTION_HTML) }} />
         ));
     };
 

@@ -1,5 +1,24 @@
 const connection = require('../config/db');
 const xss = require('xss');
+const { isValidRating } = require('../utils/validation');
+
+const MAX_REVIEW_LENGTH = 2000;
+
+const getReviewError = ({ writtenReview, rating }) => {
+    if (!rating) {
+        return "rating is required";
+    }
+    if (!isValidRating(rating)) {
+        return "rating must be between 0.5 and 5 in half steps";
+    }
+    if (writtenReview && typeof writtenReview !== 'string') {
+        return "Review must be text";
+    }
+    if (writtenReview && writtenReview.length > MAX_REVIEW_LENGTH) {
+        return `Review cannot exceed ${MAX_REVIEW_LENGTH} characters`;
+    }
+    return null;
+};
 
 // Helper to sync a reviewed book to the read shelf
 const syncToReadShelf = (userId, bookId) => {
@@ -39,12 +58,9 @@ exports.addReview = (req, res) => {
         return res.status(400).json({ message: "bookId, and userId are required" });
     }
 
-    if (!rating) {
-        return res.status(400).json({ message: "rating is required"});
-    }
-
-    if (writtenReview.length > 2000){
-        return res.status(400).json({ message: "Review cannot exceed 2000 characters"});
+    const reviewError = getReviewError(req.body);
+    if (reviewError) {
+        return res.status(400).json({ message: reviewError });
     }
 
     const query = 'INSERT INTO reviews (book_id, written_review, rating, user_id) VALUES (?, ?, ?, ?)';
@@ -65,8 +81,13 @@ exports.updateReview = (req, res) => {
     const writtenReview = xss(req.body.writtenReview || '');
     const { bookId, rating } = req.body;
 
-    if (!bookId || !rating || !userId) {
-        return res.status(400).json({ message: "bookId, rating, and userId are required" });
+    if (!bookId || !userId) {
+        return res.status(400).json({ message: "bookId, and userId are required" });
+    }
+
+    const reviewError = getReviewError(req.body);
+    if (reviewError) {
+        return res.status(400).json({ message: reviewError });
     }
 
     const query = `

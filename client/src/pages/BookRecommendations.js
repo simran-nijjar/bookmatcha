@@ -139,13 +139,7 @@ export const BookRecommendations = () => {
 
   const insertBook = async (book) => {
     try {
-     const response = await api.post('books/insertbook', {
-            title: book.title,
-            bookId: book.book_id,
-            author: book.author || 'Unknown',
-            imageLink: book.image_link || '',
-            isbn: book.isbn || null
-        });
+     const response = await api.post('books/insertbook', { bookId: book.book_id });
 
       if (response.status === 200 || response.status === 201) {
         navigate(`/books/${book.book_id}`, { state: { book } });

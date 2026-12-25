@@ -1,22 +1,32 @@
 const express = require('express');
 const router = express.Router();
-const axios = require('axios');
 const { searchLimiter } = require('../middleware/rateLimits');
+const { searchVolumes, getVolume } = require('../utils/googleBooks');
+const { isValidBookId } = require('../utils/validation');
 
 const maxResults = 20;
+const maxQueryLength = 200;
+const maxStartIndex = 1000;
 
 router.use(searchLimiter);
 
 router.get('/search', async (req, res) => {
-    const { query, startIndex = 0 } = req.query;
+    const { query } = req.query;
+    const startIndex = Number(req.query.startIndex ?? 0);
 
     if (!query) {
          return res.status(400).json({ message: "Query is required" });
     }
 
-    try {
-        const baseParams = `startIndex=${startIndex}&maxResults=${maxResults}&key=${process.env.GOOGLE_BOOKS_API_KEY}`;
+    if (typeof query !== 'string' || query.length > maxQueryLength) {
+        return res.status(400).json({ message: "Invalid query" });
+    }
 
+    if (!Number.isInteger(startIndex) || startIndex < 0 || startIndex > maxStartIndex) {
+        return res.status(400).json({ message: "Invalid startIndex" });
+    }
+
+    try {
         const words = query.trim().split(/\s+/);
         let searchQueries = [];
 
@@ -30,9 +40,7 @@ router.get('/search', async (req, res) => {
 
         const allResults = [];
         for (const q of searchQueries) {
-            const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&${baseParams}`;
-            const response = await axios.get(url);
-            if (response.data.items) allResults.push(...response.data.items);
+            allResults.push(...await searchVolumes(q, startIndex, maxResults));
         }
 
         const seen = new Set();
@@ -51,10 +59,12 @@ router.get('/search', async (req, res) => {
 router.get('/books/:bookId', async (req, res) => {
     const { bookId } = req.params;
 
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "Invalid bookId" });
+    }
+
     try {
-        const url = `https://www.googleapis.com/books/v1/volumes/${bookId}?key=${process.env.GOOGLE_BOOKS_API_KEY}`;
-        const response = await axios.get(url);
-        res.json(response.data);
+        res.json(await getVolume(bookId));
     } catch (error) {
         res.status(500).json({ message: "Failed to fetch book details" });
     }

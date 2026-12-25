@@ -1,26 +1,41 @@
 const connection = require('../config/db');
+const { getVolume, toBookRecord } = require('../utils/googleBooks');
+const { isValidBookId } = require('../utils/validation');
 
 // Insert a book into the database
 exports.insertBook = (req, res) => {
-    const { title, bookId, author, imageLink, genre, subGenre } = req.body;
+    const { bookId } = req.body;
 
-    // Validate required fields
-    if (!title || !bookId || !author) {
-        return res.status(400).json({ message: "Title, BookID, and Author are required" });
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "A valid bookId is required" });
     }
 
-    const query = 'INSERT INTO books (name, book_id, author, image_link, genre, sub_genre) VALUES (?, ?, ?, ?, ?, ?)';
-    const values = [title, bookId, author, imageLink, genre, subGenre];
-
-    connection.query(query, values, (err, result) => {
+    connection.query('SELECT book_id FROM books WHERE book_id = ?', [bookId], async (err, result) => {
         if (err) {
-            if (err.code === "ER_DUP_ENTRY") {
-                // do nothing
-            } else {
+            return res.status(500).json({ message: "Error checking book" });
+        }
+
+        if (result.length > 0) {
+            return res.status(200).json({ message: "Book already exists" });
+        }
+
+        let book;
+        try {
+            book = toBookRecord(await getVolume(bookId));
+        } catch (error) {
+            const status = error.response?.status === 404 ? 404 : 502;
+            return res.status(status).json({ message: "Failed to fetch book details" });
+        }
+
+        const query = 'INSERT INTO books (name, book_id, author, image_link, genre, sub_genre, isbn) VALUES (?, ?, ?, ?, ?, ?, ?)';
+        const values = [book.title, bookId, book.author, book.imageLink, book.genre, book.subGenre, book.isbn];
+
+        connection.query(query, values, (err) => {
+            if (err && err.code !== "ER_DUP_ENTRY") {
                 return res.status(500).json({ message: "Error inserting book" });
             }
-        }
-        return res.status(201).json({ message: "Book inserted successfully" });
+            return res.status(201).json({ message: "Book inserted successfully" });
+        });
     });
 };
 

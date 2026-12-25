@@ -4,6 +4,7 @@ const { generateAccessToken, generateRefreshToken } = require('../utils/generate
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
 const { hashToken } = require('../utils/hashToken');
+const { isValidPassword } = require('../utils/validation');
 const { createSession, isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
 const { containsProfanity } = require('../utils/contentFilter');
 const xss = require('xss');
@@ -32,8 +33,7 @@ exports.register = (req, res) => {
         return res.status(400).json({ message: "Invalid email format" });
     }
 
-    const passwordRegex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,100}$/;
-    if (!passwordRegex.test(password)) {
+    if (!isValidPassword(password)) {
         return res.status(400).json({ message: "Password does not meet requirements" });
     }
 
@@ -361,6 +361,10 @@ exports.updatePassword = (req, res) => {
         return res.status(400).json({ message: "New password is required" });
     }
 
+    if (!isValidPassword(newPassword)) {
+        return res.status(400).json({ message: "Password does not meet requirements" });
+    }
+
     const selectQuery = 'SELECT password FROM users WHERE user_id = ?';
     connection.query(selectQuery, [userId], (err, results) => {
         if (err) {
@@ -538,6 +542,10 @@ exports.resetPassword = (req, res) => {
 
     if (!token || !newPassword || typeof token !== 'string' || typeof newPassword !== 'string') {
         return res.status(400).json({ message: "token and new password are required" });
+    }
+
+    if (!isValidPassword(newPassword)) {
+        return res.status(400).json({ message: "Password does not meet requirements" });
     }
 
     const query = 'SELECT * FROM users WHERE reset_token = ? AND reset_token_expiry > ?';

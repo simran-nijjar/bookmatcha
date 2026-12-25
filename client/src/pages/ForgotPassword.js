@@ -29,9 +29,11 @@ export const ForgotPassword = () => {
           'If an account with this email exists, instructions to reset your password will be sent.'
         );
       }
-    } catch {
+    } catch (err) {
       setError(
-        'Something went wrong while trying to send reset instructions. Please try again later.'
+        err.response?.status === 429
+          ? 'Too many requests. Please try again in an hour.'
+          : 'Something went wrong while trying to send reset instructions. Please try again later.'
       );
     }
   };

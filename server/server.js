@@ -11,6 +11,10 @@ const corsOptions = {
     credentials: true
   };
 
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
@@ -34,6 +38,10 @@ setInterval(() => {
     connection.query(query, (err) => {
         if (err) console.error('Cleanup job failed:', err);
         else console.log('Expired unverified accounts cleaned up');
+    });
+
+    connection.query('DELETE FROM sessions WHERE expires_at < ?', [new Date()], (err) => {
+        if (err) console.error('Session cleanup failed:', err);
     });
 }, 24 * 60 * 60 * 1000);
 

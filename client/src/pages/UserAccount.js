@@ -58,6 +58,8 @@ export const UserAccount = () => {
         } catch (error) {
             if (error.response?.status === 400) {
                 setPasswordUpdateStatus('Current password does not match our records.');
+            } else if (error.response?.status === 429) {
+                setPasswordUpdateStatus('Too many attempts. Please try again in 15 minutes.');
             } else {
                 setPasswordUpdateStatus('Updating password failed. Please try again later.');
             }

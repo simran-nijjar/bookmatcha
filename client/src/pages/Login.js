@@ -49,6 +49,8 @@ export const Login = ({ onLogin }) => {
                 setError('Please verify your email before logging in. Check your inbox.');
             } else if (err.response?.status === 401) {
                 setError('Invalid username/email or password please try again.');
+            } else if (err.response?.status === 429) {
+                setError('Too many login attempts. Please try again in 15 minutes.');
             } else {
                 setError('Login failed. Please try again later.');
             }

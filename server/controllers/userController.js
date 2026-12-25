@@ -3,6 +3,8 @@ const connection = require('../config/db');
 const { generateAccessToken, generateRefreshToken } = require('../utils/generateToken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
+const { hashToken } = require('../utils/hashToken');
+const { createSession, isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
 const { containsProfanity } = require('../utils/contentFilter');
 const xss = require('xss');
 const { createSystemShelves } = require('./shelfController');
@@ -92,7 +94,7 @@ exports.register = (req, res) => {
                 const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
                 const saveTokenQuery = 'UPDATE users SET verification_token = ?, verification_token_expiry = ? WHERE user_id = ?';
-                connection.query(saveTokenQuery, [verificationToken, tokenExpiry, userId], async (err) => {
+                connection.query(saveTokenQuery, [hashToken(verificationToken), tokenExpiry, userId], async (err) => {
                     if (err) {
                         return res.status(500).json({ message: "Error saving verification token" });
                     }
@@ -132,12 +134,12 @@ exports.register = (req, res) => {
 exports.verifyEmail = (req, res) => {
     const { token } = req.body;
 
-    if (!token) {
+    if (!token || typeof token !== 'string') {
         return res.status(400).json({ message: "Token is required" });
     }
 
     const query = 'SELECT * FROM users WHERE verification_token = ? AND verification_token_expiry > ?';
-    connection.query(query, [token, new Date()], (err, results) => {
+    connection.query(query, [hashToken(token), new Date()], (err, results) => {
         if (err) {
             return res.status(500).json({ message: "Database error" });
         }
@@ -174,7 +176,7 @@ exports.resendVerification = (req, res) => {
         const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
         const updateQuery = 'UPDATE users SET verification_token = ?, verification_token_expiry = ? WHERE user_id = ?';
-        connection.query(updateQuery, [verificationToken, tokenExpiry, user.user_id], async (err) => {
+        connection.query(updateQuery, [hashToken(verificationToken), tokenExpiry, user.user_id], async (err) => {
             if (err) return res.status(500).json({ message: "Error updating token" });
 
             const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
@@ -238,26 +240,32 @@ exports.login = async (req, res) => {
                 return res.status(403).json({ message: "Please verify your email before logging in." });
             }
 
-            const accessToken = generateAccessToken({ userId: user.user_id });
-            const refreshToken = generateRefreshToken({ userId: user.user_id });
+            createSession(user.user_id, (err, sessionId) => {
+                if (err) {
+                    return res.status(500).json({ message: "Error creating session" });
+                }
 
-            const isProduction = process.env.NODE_ENV === 'production';
+                const accessToken = generateAccessToken({ userId: user.user_id });
+                const refreshToken = generateRefreshToken({ userId: user.user_id, sessionId });
 
-            res.cookie('token', accessToken, {
-                httpOnly: true,
-                secure: isProduction,
-                sameSite: isProduction ? 'Strict' : 'Lax',
-                maxAge: 3600000
+                const isProduction = process.env.NODE_ENV === 'production';
+
+                res.cookie('token', accessToken, {
+                    httpOnly: true,
+                    secure: isProduction,
+                    sameSite: isProduction ? 'Strict' : 'Lax',
+                    maxAge: 3600000
+                });
+
+                res.cookie('refreshToken', refreshToken, {
+                    httpOnly: true,
+                    secure: isProduction,
+                    sameSite: isProduction ? 'Strict' : 'Lax',
+                    maxAge: 7 * 24 * 60 * 60 * 1000
+                });
+
+                return res.status(200).json({ message: "Logged in successfully" });
             });
-
-            res.cookie('refreshToken', refreshToken, {
-                httpOnly: true,
-                secure: isProduction,
-                sameSite: isProduction ? 'Strict' : 'Lax',
-                maxAge: 7 * 24 * 60 * 60 * 1000
-            });
-
-            return res.status(200).json({ message: "Logged in successfully" });
         });
     } catch (error) {
         return res.status(500).json({ message: "Server error" });
@@ -278,17 +286,27 @@ exports.refreshToken = (req, res) => {
             return res.status(403).json({ message: "Invalid refresh token" });
         }
 
-        const isProduction = process.env.NODE_ENV === 'production';
+        isSessionActive(user.sessionId, user.userId, (err, isActive) => {
+            if (err) {
+                return res.status(500).json({ message: "Error checking session" });
+            }
 
-        const newAccessToken = generateAccessToken({ userId: user.userId });
-        res.cookie('token', newAccessToken, {
-            httpOnly: true,
-            secure: isProduction,
-            sameSite: isProduction ? 'Strict' : 'Lax',
-            maxAge: 3600000
+            if (!isActive) {
+                return res.status(403).json({ message: "Session has ended" });
+            }
+
+            const isProduction = process.env.NODE_ENV === 'production';
+
+            const newAccessToken = generateAccessToken({ userId: user.userId });
+            res.cookie('token', newAccessToken, {
+                httpOnly: true,
+                secure: isProduction,
+                sameSite: isProduction ? 'Strict' : 'Lax',
+                maxAge: 3600000
+            });
+
+            return res.status(200).json({ message: "Token refreshed" });
         });
-
-        return res.status(200).json({ message: "Token refreshed" });
     });
 };
 
@@ -363,17 +381,23 @@ exports.updatePassword = (req, res) => {
                     return res.status(500).json({ message: "Error hashing password" });
                 }
 
-                const query = 'UPDATE users SET password = ? WHERE user_id = ?';
-                connection.query(query, [hashedPassword, userId], (err, result) => {
+                deleteUserSessions(userId, getSessionId(req), (err) => {
                     if (err) {
-                        return res.status(500).json({ message: "Error updating password" });
+                        return res.status(500).json({ message: "Error ending other sessions" });
                     }
 
-                    if (result.affectedRows > 0) {
-                        return res.status(200).json({ message: "Password updated successfully" });
-                    } else {
-                        return res.status(404).json({ message: "User not found" });
-                    }
+                    const query = 'UPDATE users SET password = ? WHERE user_id = ?';
+                    connection.query(query, [hashedPassword, userId], (err, result) => {
+                        if (err) {
+                            return res.status(500).json({ message: "Error updating password" });
+                        }
+
+                        if (result.affectedRows > 0) {
+                            return res.status(200).json({ message: "Password updated successfully" });
+                        } else {
+                            return res.status(404).json({ message: "User not found" });
+                        }
+                    });
                 });
             });
         });
@@ -473,7 +497,7 @@ exports.requestPasswordReset = (req, res) => {
         const tokenExpiration = new Date(Date.now() + 3600000);
 
         const updateTokenQuery = 'UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE email = ?';
-        connection.query(updateTokenQuery, [resetToken, tokenExpiration, email], async (err) => {
+        connection.query(updateTokenQuery, [hashToken(resetToken), tokenExpiration, email], async (err) => {
             if (err) {
                 return;
             }
@@ -517,7 +541,7 @@ exports.resetPassword = (req, res) => {
     }
 
     const query = 'SELECT * FROM users WHERE reset_token = ? AND reset_token_expiry > ?';
-    connection.query(query, [token, new Date()], async (err, results) => {
+    connection.query(query, [hashToken(token), new Date()], async (err, results) => {
         if (err) {
             return res.status(500).json({ message: "Database error" });
         }
@@ -529,13 +553,19 @@ exports.resetPassword = (req, res) => {
         const user = results[0];
         const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
 
-        const updateQuery = 'UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE email = ?';
-        connection.query(updateQuery, [hashedPassword, user.email], (err) => {
+        deleteUserSessions(user.user_id, null, (err) => {
             if (err) {
                 return res.status(500).json({ message: "Failed to reset password" });
             }
 
-            return res.status(200).json({ message: "Password has been reset successfully" });
+            const updateQuery = 'UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE email = ?';
+            connection.query(updateQuery, [hashedPassword, user.email], (err) => {
+                if (err) {
+                    return res.status(500).json({ message: "Failed to reset password" });
+                }
+
+                return res.status(200).json({ message: "Password has been reset successfully" });
+            });
         });
     });
 };
@@ -554,5 +584,17 @@ exports.logout = (req, res) => {
         sameSite: 'Strict',
     });
 
-    return res.status(200).json({ message: "Logged out successfully" });
+    const sessionId = getSessionId(req);
+
+    if (!sessionId) {
+        return res.status(200).json({ message: "Logged out successfully" });
+    }
+
+    deleteSession(sessionId, (err) => {
+        if (err) {
+            return res.status(500).json({ message: "Error ending session" });
+        }
+
+        return res.status(200).json({ message: "Logged out successfully" });
+    });
 };

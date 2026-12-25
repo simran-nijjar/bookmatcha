@@ -1,8 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
+const { searchLimiter } = require('../middleware/rateLimits');
 
 const maxResults = 20;
+
+router.use(searchLimiter);
 
 router.get('/search', async (req, res) => {
     const { query, startIndex = 0 } = req.query;

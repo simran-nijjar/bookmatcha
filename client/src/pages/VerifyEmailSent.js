@@ -12,7 +12,9 @@ export const VerifyEmailSent = () => {
             await api.post('users/resend-verification', { email });
             alert('Verification email resent. Please check your inbox.');
         } catch (err) {
-            alert('Failed to resend. Please try again later.');
+            alert(err.response?.status === 429
+                ? 'Too many requests. Please try again in an hour.'
+                : 'Failed to resend. Please try again later.');
         }
     };
 

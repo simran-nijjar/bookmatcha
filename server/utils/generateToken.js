@@ -12,7 +12,7 @@ const generateAccessToken = (user) => {
 
 // Generate Refresh Token
 const generateRefreshToken = (user) => {
-    const payload = { userId: user.userId };
+    const payload = { userId: user.userId, sessionId: user.sessionId };
     return jwt.sign(payload, REFRESH_SECRET, { expiresIn: '7d' });
 };
 

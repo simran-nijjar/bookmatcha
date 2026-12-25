@@ -43,6 +43,19 @@ CREATE TABLE IF NOT EXISTS users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
+-- Table: sessions
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sessions (
+    session_id CHAR(36) NOT NULL,
+    user_id INT(11) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL,
+    PRIMARY KEY (session_id),
+    KEY idx_sessions_expires (expires_at),
+    CONSTRAINT fk_sessions_owner FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
 -- Table: reviews
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS reviews (

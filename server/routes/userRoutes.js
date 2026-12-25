@@ -2,19 +2,20 @@ const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
 const auth = require('../middleware/auth');
+const { loginLimiter, passwordLimiter, emailLimiter, registerLimiter } = require('../middleware/rateLimits');
 
-router.post('/', userController.register);
-router.post('/login', userController.login);
-router.post('/request-password-reset', userController.requestPasswordReset);
-router.post('/reset-password', userController.resetPassword);
+router.post('/', registerLimiter, userController.register);
+router.post('/login', loginLimiter, userController.login);
+router.post('/request-password-reset', emailLimiter, userController.requestPasswordReset);
+router.post('/reset-password', passwordLimiter, userController.resetPassword);
 
-router.post('/validate-password', auth, userController.validatePassword);
-router.put('/password', auth, userController.updatePassword);
+router.post('/validate-password', auth, passwordLimiter, userController.validatePassword);
+router.put('/password', auth, passwordLimiter, userController.updatePassword);
 router.get('/userid', auth, userController.getUserInformation);
 router.put('/userid', auth, userController.updateUserInformation);
-router.post('/logout', auth, userController.logout);
+router.post('/logout', userController.logout);
 router.post('/verify-email', userController.verifyEmail);
-router.post('/resend-verification', userController.resendVerification);
+router.post('/resend-verification', emailLimiter, userController.resendVerification);
 
 router.post('/refresh-token', userController.refreshToken);
 

@@ -184,13 +184,17 @@ exports.getReviewForBookByUser = (req, res) => {
 
 // Delete a review
 exports.deleteReview = (req, res) => {
+    const userId = req.user.userId;
     const reviewID = req.params.id;
 
-    const query = 'DELETE FROM reviews WHERE BookReviewID = ?';
+    const query = 'DELETE FROM reviews WHERE BookReviewID = ? AND user_id = ?';
 
-    connection.query(query, [reviewID], (err, result) => {
+    connection.query(query, [reviewID, userId], (err, result) => {
         if (err) {
             return res.status(500).json({ message: "Error deleting review" });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: "Review not found" });
         }
         return res.status(200).json({ message: "Review deleted successfully" });
     });

@@ -12,7 +12,7 @@ const saltRounds = 12;
 exports.register = (req, res) => {
     const { username, email, password } = req.body;
 
-    if (!username || !email || !password) {
+    if (!username || !email || !password || [username, email, password].some(value => typeof value !== 'string')) {
         return res.status(400).json({ message: "All fields are required" });
     }
 
@@ -208,7 +208,7 @@ exports.login = async (req, res) => {
     try {
         const { username, password } = req.body;
 
-        if (!username || !password) {
+        if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
             return res.status(400).json({ message: "username and password are required" });
         }
 
@@ -301,7 +301,7 @@ exports.validatePassword = (req, res) => {
         return res.status(400).json({ message: "userId is required" });
     }
 
-    if (!password) {
+    if (!password || typeof password !== 'string') {
         return res.status(400).json({ message: "password is required" });
     }
 
@@ -512,7 +512,7 @@ exports.requestPasswordReset = (req, res) => {
 exports.resetPassword = (req, res) => {
     const { token, newPassword } = req.body;
 
-    if (!token || !newPassword) {
+    if (!token || !newPassword || typeof token !== 'string' || typeof newPassword !== 'string') {
         return res.status(400).json({ message: "token and new password are required" });
     }
 

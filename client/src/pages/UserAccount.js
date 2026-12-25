@@ -72,7 +72,7 @@ export const UserAccount = () => {
             setPasswordUpdateStatus('The new passwords do not match');
             return false;
         }
-        const regex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,100}$/;
+        const regex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,72}$/;
         return regex.test(newPassword);
     };
 

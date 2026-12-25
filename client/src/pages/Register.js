@@ -35,9 +35,9 @@ export const Register = ({ onLogin }) => {
     };
 
   // Check if password meets the requirements
-  // Length 8-100, must include at least one number, one special character, and one capital letter
+  // Length 8-72, must include at least one number, one special character, and one capital letter
     const validatePassword = () => {
-        const regex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,100}$/;
+        const regex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,72}$/;
         return regex.test(String(password));
     };
 
@@ -93,7 +93,7 @@ export const Register = ({ onLogin }) => {
             }
         } catch (err) {
             if (err.response?.status === 409) {
-                setError('Username or email is already registered. Try a different username or email.');
+                setError('Username is already taken. Try a different username.');
             } else if (err.response?.status === 400 && err.response?.data?.message.includes('inappropriate')) {
                 setError('Username contains inappropriate language. Please choose a different username.');
             } else if (err.response?.status === 429) {

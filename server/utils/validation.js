@@ -1,7 +1,12 @@
-const PASSWORD_REGEX = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,100}$/;
+const PASSWORD_REGEX = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,72}$/;
+const MAX_PASSWORD_BYTES = 72;
 const BOOK_ID_REGEX = /^[A-Za-z0-9_-]{1,50}$/;
 
-const isValidPassword = (password) => typeof password === 'string' && PASSWORD_REGEX.test(password);
+const isValidPassword = (password) => (
+    typeof password === 'string'
+    && PASSWORD_REGEX.test(password)
+    && Buffer.byteLength(password) <= MAX_PASSWORD_BYTES
+);
 
 const isValidBookId = (bookId) => typeof bookId === 'string' && BOOK_ID_REGEX.test(bookId);
 

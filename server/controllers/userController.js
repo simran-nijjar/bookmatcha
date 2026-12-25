@@ -10,6 +10,7 @@ const { containsProfanity } = require('../utils/contentFilter');
 const xss = require('xss');
 const { createSystemShelves } = require('./shelfController');
 const saltRounds = 12;
+const REGISTER_SUCCESS_MESSAGE = "Registration successful. Please check your email to verify your account.";
 
 // Register user
 exports.register = (req, res) => {
@@ -58,23 +59,34 @@ exports.register = (req, res) => {
                 return res.status(500).json({ message: "Error checking email" });
             }
 
+            // If both are available, hash password and insert user
+            const hashedPassword = await bcrypt.hash(password, saltRounds);
+
             if (result.length > 0) {
                 const existingUser = result[0];
 
                 if (!existingUser.is_verified && new Date(existingUser.verification_token_expiry) < new Date()) {
-                    const deleteQuery = 'DELETE FROM users WHERE user_id = ?';
-                    connection.query(deleteQuery, [existingUser.user_id], (err) => {
-                        if (err) {
-                            return res.status(500).json({ message: "Error clearing expired account" });
-                        }
-                    });
+                    try {
+                        await connection.promise().query('DELETE FROM users WHERE user_id = ?', [existingUser.user_id]);
+                    } catch (error) {
+                        return res.status(500).json({ message: "Error clearing expired account" });
+                    }
                 } else {
-                    return res.status(409).json({ message: "Account with this email already exists" });
+                    const existingAccountContent = `
+                        <h2>You already have a Bookmatcha account</h2>
+                        <p>Someone tried to sign up for Bookmatcha with this email address, but it already has an account.</p>
+                        <p>If this was you, <a href="${process.env.FRONT_END_URL}/login">log in</a> or <a href="${process.env.FRONT_END_URL}/forgot-password">reset your password</a>.</p>
+                        <p>If this was not you, you can ignore this email. Your account has not been changed.</p>
+                    `;
+
+                    try {
+                        await sendEmail({ to: existingUser.email, subject: 'You already have a Bookmatcha account', html: existingAccountContent });
+                        return res.status(201).json({ message: REGISTER_SUCCESS_MESSAGE });
+                    } catch (error) {
+                        return res.status(500).json({ message: "Failed to send verification email" });
+                    }
                 }
             }
-
-            // If both are available, hash password and insert user
-            const hashedPassword = await bcrypt.hash(password, saltRounds);
 
             const insertQuery = 'INSERT INTO users (user_name, email, password) VALUES (?, ?, ?)';
             connection.query(insertQuery, [username, email, hashedPassword], async (err, insertResult) => {
@@ -120,7 +132,7 @@ exports.register = (req, res) => {
 
                     try {
                         await sendEmail({ to: email, subject: 'Verify your Bookmatcha email', html: emailContent });
-                        return res.status(201).json({ message: "Registration successful. Please check your email to verify your account." });
+                        return res.status(201).json({ message: REGISTER_SUCCESS_MESSAGE });
                     } catch (error) {
                         return res.status(500).json({ message: "Failed to send verification email" });
                     }

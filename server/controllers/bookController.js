@@ -62,29 +62,6 @@ exports.fetchUsersHighlyRatedBooks = (req, res) => {
     });
 };
 
-// Fetch recommended books for the user (books rated 3+ by others)
-exports.getRecommendedBooks = (req, res) => {
-    const { userId } = req.query;
-
-    if (!userId) {
-        return res.status(400).json({ message: "userId is required" });
-    }
-
-    const query = `
-        SELECT DISTINCT b.book_id AS BookID, b.name AS Title, b.author AS Author, r.rating AS Rating
-        FROM books b
-        INNER JOIN reviews r ON r.book_id = b.book_id
-        WHERE r.rating >= 3 AND r.user_id != ?
-    `;
-
-    connection.query(query, [userId], (err, result) => {
-        if (err) {
-            return res.status(500).json({ message: "Error fetching recommended books" });
-        }
-        return res.status(200).json(result);
-    });
-};
-
 // Fetch top rated books (average rating >= 3)
 exports.getTopRatedBooks = (req, res) => {
     const query = `

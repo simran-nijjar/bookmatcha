@@ -46,7 +46,7 @@ export const ForgotPassword = () => {
       </p>
 
       <div className="auth-wrapper">
-        <div className="auth-card">
+        <form className="auth-card" onSubmit={requestPasswordReset} noValidate>
           <input
             type="email"
             name="email"
@@ -62,8 +62,8 @@ export const ForgotPassword = () => {
           </div>
 
           <button
+            type="submit"
             className="theme-custom auth-button"
-            onClick={requestPasswordReset}
           >
             Reset
           </button>
@@ -73,7 +73,7 @@ export const ForgotPassword = () => {
               Remembered your password? <a href="/login">Login</a>
             </p>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );

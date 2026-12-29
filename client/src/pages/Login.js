@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import '../styles.css';
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import api from '../api/api';
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
@@ -12,6 +12,7 @@ export const Login = ({ onLogin }) => {
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
 
     const onChange = (event) => {
         const { name, value } = event.target;
@@ -42,7 +43,7 @@ export const Login = ({ onLogin }) => {
 
             if (res.status === 200) {
                 onLogin?.();
-                navigate("/home");
+                navigate(location.state?.from || "/home", { replace: true });
             }
         } catch (err) {
             if (err.response?.status === 403) {
@@ -64,7 +65,7 @@ export const Login = ({ onLogin }) => {
             <p className="subtitle">Welcome back to bookmatcha</p>
 
             <div className="auth-wrapper">
-                <div className="auth-card">
+                <form className="auth-card" onSubmit={login} noValidate>
 
                     <input
                         type="text"
@@ -94,12 +95,12 @@ export const Login = ({ onLogin }) => {
                     </div>
 
                     <div className="auth-message">
-                        {error && <p>{error}</p>}
+                        {error && <p className="error-text">{error}</p>}
                     </div>
 
                     <button
+                        type="submit"
                         className="theme-custom w-100"
-                        onClick={login}
                     >
                         Login
                     </button>
@@ -109,7 +110,7 @@ export const Login = ({ onLogin }) => {
                         <p>Don't have an account? <a href="/register">Register</a></p>
                     </div>
 
-                </div>
+                </form>
             </div>
 
         </div>

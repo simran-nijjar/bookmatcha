@@ -59,7 +59,7 @@ export const ResetPassword = () => {
     </p>
 
     <div className="auth-wrapper">
-      <div className="auth-card">
+      <form className="auth-card" onSubmit={resetPassword} noValidate>
 
         <div className="password-wrapper">
             <input
@@ -113,8 +113,8 @@ export const ResetPassword = () => {
         </div>
 
         <button
+          type="submit"
           className="theme-custom auth-button"
-          onClick={resetPassword}
         >
           Reset Password
         </button>
@@ -125,7 +125,7 @@ export const ResetPassword = () => {
           </p>
         </div>
 
-      </div>
+      </form>
     </div>
 
   </div>

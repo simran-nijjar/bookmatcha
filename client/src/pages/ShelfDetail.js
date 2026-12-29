@@ -61,6 +61,8 @@ export const ShelfDetail = () => {
         return new Date(dateString).toLocaleDateString();
     };
 
+    const formatDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString();
+
     if (loading) {
         return (
             <div className="loading-container">
@@ -154,12 +156,12 @@ export const ShelfDetail = () => {
                                         )}
                                         {book.start_date && (
                                             <span className="rating-badge">
-                                                Started {formatDate(book.start_date)}
+                                                Started {formatDay(book.start_date)}
                                             </span>
                                         )}
                                         {book.finished_date && (
                                             <span className="rating-badge">
-                                                Finished {formatDate(book.finished_date)}
+                                                Finished {formatDay(book.finished_date)}
                                             </span>
                                         )}
                                         {shelfSlug === 'want_to_read' && (

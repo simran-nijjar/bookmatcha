@@ -19,6 +19,7 @@ import { ShelfDetail } from './pages/ShelfDetail';
 import { UserReview } from './pages/UserReview';
 import { BookRecommendations } from './pages/BookRecommendations';
 import SearchBar from './components/SearchBar';
+import { RequireAuth } from './components/RequireAuth';
 import './styles.css';
 import api from './api/api';
 
@@ -48,7 +49,6 @@ if (authLoading) {
     } catch (error) {
       console.error('Logout failed:', error);
     } finally {
-      setIsLoggedIn(false);
       window.location.href = '/';
     }
   };
@@ -120,16 +120,18 @@ if (authLoading) {
       <Routes>
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
         <Route path="/register" element={<Register onLogin={handleLogin} />} />
-        <Route path="/account" element={<UserAccount onLogout={handleLogout} />} />
+        <Route element={<RequireAuth isLoggedIn={isLoggedIn} />}>
+          <Route path="/account" element={<UserAccount onLogout={handleLogout} />} />
+          <Route path="/shelf" element={<UserBooks />} />
+          <Route path="/shelf/:shelfSlug" element={<ShelfDetail />} />
+          <Route path="/review/:bookId" element={<UserReview />} />
+          <Route path="/recommendations" element={<BookRecommendations />} />
+        </Route>
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/" element={isLoggedIn ? <Navigate to="/home" /> : <LandingPage />} />
         <Route path="/search" element={<BookResults />} />
-        <Route path="/shelf" element={<UserBooks />} />
-        <Route path="/shelf/:shelfSlug" element={<ShelfDetail />} />
-        <Route path="/review/:bookId" element={<UserReview />} />
         <Route path="/home" element={<HomePage />} />
-        <Route path="/recommendations" element={<BookRecommendations />} />
         <Route path="/books/:id" element={<BookDetails />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email-sent" element={<VerifyEmailSent />} />

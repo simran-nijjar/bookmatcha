@@ -159,7 +159,7 @@ export const BookRecommendations = () => {
       <h1 className="title">Book Recommendations</h1>
 
       {error ? (
-        <p className="subtitle">{error}</p>
+        <p className="error-text" style={{ textAlign: 'center' }}>{error}</p>
       ) : loading? (
           <div className="loading-container">
                 <div className="loading-spinner" />

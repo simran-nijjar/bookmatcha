@@ -9,6 +9,7 @@ const pool = mysql.createPool(
             database: process.env.MYSQLDATABASE,
             port: process.env.MYSQLPORT,
             connectionLimit: 10,
+            dateStrings: ['DATE'],
             ssl: process.env.MYSQL_SSL === 'false'
                 ? undefined
                 : { minVersion: 'TLSv1.2', rejectUnauthorized: true, verifyIdentity: true },
@@ -18,7 +19,8 @@ const pool = mysql.createPool(
             host: process.env.MYSQLHOST,
             user: process.env.MYSQLUSER,
             password: process.env.MYSQLPASSWORD,
-            database: process.env.MYSQLDATABASE
+            database: process.env.MYSQLDATABASE,
+            dateStrings: ['DATE']
         }
 );
 

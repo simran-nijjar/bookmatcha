@@ -112,7 +112,7 @@ export const Register = ({ onLogin }) => {
             <p className="subtitle">Create your bookmatcha account</p>
 
             <div className="auth-wrapper">
-                <div className="auth-card">
+                <form className="auth-card" onSubmit={register} noValidate>
 
                     <input
                         type="text"
@@ -179,12 +179,12 @@ export const Register = ({ onLogin }) => {
                     </div>
 
                     <div className="auth-message">
-                        {error && <p>{error}</p>}
+                        {error && <p className="error-text">{error}</p>}
                     </div>
 
                     <button
+                        type="submit"
                         className="theme-custom w-100"
-                        onClick={register}
                     >
                         Register
                     </button>
@@ -193,7 +193,7 @@ export const Register = ({ onLogin }) => {
                         <p>Already have an account? <a href="/login">Login</a></p>
                     </div>
 
-                </div>
+                </form>
             </div>
 
         </div>

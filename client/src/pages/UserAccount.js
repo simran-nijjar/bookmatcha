@@ -11,11 +11,11 @@ export const UserAccount = () => {
     const [username, setUsername] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
-    const [nameUpdateStatus, setNameUpdateStatus] = useState('');
+    const [nameUpdateStatus, setNameUpdateStatus] = useState(null);
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [newConfirmPassword, setNewConfirmPassword] = useState('');
-    const [passwordUpdateStatus, setPasswordUpdateStatus] = useState('');
+    const [passwordUpdateStatus, setPasswordUpdateStatus] = useState(null);
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showNewConfirmPassword, setShowNewConfirmPassword] = useState(false);
@@ -41,14 +41,14 @@ export const UserAccount = () => {
 
     const handleUpdateFirstName = () => {
         api.put('users/userid', { firstName })
-            .then(() => setNameUpdateStatus('First name updated successfully!'))
-            .catch(() => setNameUpdateStatus('Error updating first name.'));
+            .then(() => setNameUpdateStatus({ text: 'First name updated successfully!', isError: false }))
+            .catch(() => setNameUpdateStatus({ text: 'Error updating first name.', isError: true }));
     };
 
     const handleUpdateLastName = () => {
         api.put('users/userid', { lastName })
-            .then(() => setNameUpdateStatus('Last name updated successfully!'))
-            .catch(() => setNameUpdateStatus('Error updating last name.'));
+            .then(() => setNameUpdateStatus({ text: 'Last name updated successfully!', isError: false }))
+            .catch(() => setNameUpdateStatus({ text: 'Error updating last name.', isError: true }));
     };
 
     const validateCurrentPassword = async () => {
@@ -57,11 +57,11 @@ export const UserAccount = () => {
             return res.status === 200;
         } catch (error) {
             if (error.response?.status === 400) {
-                setPasswordUpdateStatus('Current password does not match our records.');
+                setPasswordUpdateStatus({ text: 'Current password does not match our records.', isError: true });
             } else if (error.response?.status === 429) {
-                setPasswordUpdateStatus('Too many attempts. Please try again in 15 minutes.');
+                setPasswordUpdateStatus({ text: 'Too many attempts. Please try again in 15 minutes.', isError: true });
             } else {
-                setPasswordUpdateStatus('Updating password failed. Please try again later.');
+                setPasswordUpdateStatus({ text: 'Updating password failed. Please try again later.', isError: true });
             }
             return false;
         }
@@ -69,18 +69,22 @@ export const UserAccount = () => {
 
     const validateNewPassword = () => {
         if (newPassword !== newConfirmPassword){
-            setPasswordUpdateStatus('The new passwords do not match');
+            setPasswordUpdateStatus({ text: 'The new passwords do not match', isError: true });
             return false;
         }
         const regex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,72}$/;
-        return regex.test(newPassword);
+        if (!regex.test(newPassword)) {
+            setPasswordUpdateStatus({ text: 'New password does not meet requirements.', isError: true });
+            return false;
+        }
+        return true;
     };
 
     const handleUpdatePassword = async () => {
         if (await validateCurrentPassword() && validateNewPassword()) {
             api.put('users/password', { currentPassword, newPassword })
-                .then(() => setPasswordUpdateStatus('Password updated successfully!'))
-                .catch(() => setPasswordUpdateStatus('Error updating password.'));
+                .then(() => setPasswordUpdateStatus({ text: 'Password updated successfully!', isError: false }))
+                .catch(() => setPasswordUpdateStatus({ text: 'Error updating password.', isError: true }));
         }
     };
 
@@ -119,7 +123,7 @@ export const UserAccount = () => {
                         Update Last Name
                     </button>
 
-                    {nameUpdateStatus && <p style={{ marginTop: '10px', color: '#44624a' }}>{nameUpdateStatus}</p>}
+                    {nameUpdateStatus && <p className={nameUpdateStatus.isError ? 'error-text' : 'success-text'} style={{ marginTop: '10px' }}>{nameUpdateStatus.text}</p>}
                 </div>
 
                 {/* Password Section */}
@@ -194,7 +198,7 @@ export const UserAccount = () => {
                         Update Password
                     </button>
 
-                    {passwordUpdateStatus && <p style={{ marginTop: '10px', color: '#44624a' }}>{passwordUpdateStatus}</p>}
+                    {passwordUpdateStatus && <p className={passwordUpdateStatus.isError ? 'error-text' : 'success-text'} style={{ marginTop: '10px' }}>{passwordUpdateStatus.text}</p>}
                 </div>
             </div>
         </div>

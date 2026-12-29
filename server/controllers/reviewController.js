@@ -1,5 +1,4 @@
 const connection = require('../config/db');
-const xss = require('xss');
 const { isValidRating } = require('../utils/validation');
 
 const MAX_REVIEW_LENGTH = 2000;
@@ -50,7 +49,7 @@ const syncToReadShelf = (userId, bookId) => {
 // Add a review for a book
 exports.addReview = (req, res) => {
     const userId = req.user.userId;
-    const writtenReview = xss(req.body.writtenReview || '');
+    const writtenReview = req.body.writtenReview || '';
     const { bookId, rating } = req.body;
 
     // Validate input
@@ -78,7 +77,7 @@ exports.addReview = (req, res) => {
 // Update an existing review
 exports.updateReview = (req, res) => {
     const userId = req.user.userId;
-    const writtenReview = xss(req.body.writtenReview || '');
+    const writtenReview = req.body.writtenReview || '';
     const { bookId, rating } = req.body;
 
     if (!bookId || !userId) {

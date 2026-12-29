@@ -1,5 +1,4 @@
 const connection = require('../config/db');
-const xss = require('xss');
 const { containsProfanity } = require('../utils/contentFilter');
 const { SYSTEM_SHELVES } = require ('../constants/shelfConstants');
 
@@ -63,13 +62,13 @@ exports.getUserShelves = (req, res) => {
 // Create custom shelf
 exports.createCustomShelf = (req, res) => {
     const userId = req.user.userId;
-    const shelfName = xss(req.body.shelfName || '');
+    const { shelfName } = req.body;
 
     if (!userId) {
         return res.status(400).json({ message: "userId is required" });
     }
 
-    if (!shelfName || shelfName.trim() === '') {
+    if (typeof shelfName !== 'string' || shelfName.trim() === '') {
         return res.status(400).json({ message: "Shelf name is required" });
     }
 

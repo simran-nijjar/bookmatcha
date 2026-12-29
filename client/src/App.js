@@ -21,15 +21,10 @@ import { BookRecommendations } from './pages/BookRecommendations';
 import SearchBar from './components/SearchBar';
 import './styles.css';
 import api from './api/api';
-import { handleQueryChange, handleSearch, handleNextPage, handlePrevPage } from './components/SearchUtilities';
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
 
   // Check login status by hitting the backend, not localStorage
   useEffect(() => {
@@ -115,13 +110,7 @@ if (authLoading) {
 
             {isLoggedIn && (
               <div className="ms-auto search-wrapper">
-                <SearchBar
-                  query={query}
-                  onQueryChange={(event) => handleQueryChange(event, setQuery)}
-                  onSearch={(event) =>
-                    handleSearch(event, query, setResults, setTotalPages, setCurrentPage)
-                  }
-                />
+                <SearchBar />
               </div>
             )}
           </div>
@@ -135,13 +124,7 @@ if (authLoading) {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/" element={isLoggedIn ? <Navigate to="/home" /> : <LandingPage />} />
-        <Route path="/books/search" element={<BookResults
-          results={results}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onNextPage={() => handleNextPage(currentPage, query, setResults, setCurrentPage)}
-          onPrevPage={() => handlePrevPage(currentPage, query, setResults, setCurrentPage)}
-        />} />
+        <Route path="/search" element={<BookResults />} />
         <Route path="/shelf" element={<UserBooks />} />
         <Route path="/shelf/:shelfSlug" element={<ShelfDetail />} />
         <Route path="/review/:bookId" element={<UserReview />} />

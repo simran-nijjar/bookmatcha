@@ -7,7 +7,6 @@ const { hashToken } = require('../utils/hashToken');
 const { isValidPassword } = require('../utils/validation');
 const { createSession, isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
 const { containsProfanity } = require('../utils/contentFilter');
-const xss = require('xss');
 const { createSystemShelves } = require('./shelfController');
 const saltRounds = 12;
 const REGISTER_SUCCESS_MESSAGE = "Registration successful. Please check your email to verify your account.";
@@ -175,6 +174,10 @@ exports.verifyEmail = (req, res) => {
 exports.resendVerification = (req, res) => {
     const { email } = req.body;
 
+    if (!email || typeof email !== 'string') {
+        return res.status(400).json({ message: "email is required" });
+    }
+
     const query = 'SELECT * FROM users WHERE email = ?';
     connection.query(query, [email], async (err, results) => {
         if (err) return res.status(500).json({ message: "Database error" });
@@ -209,7 +212,7 @@ exports.resendVerification = (req, res) => {
             `;
 
             try {
-                await sendEmail({ to: email, subject: 'Verify your Bookmatcha email', html: emailContent });
+                await sendEmail({ to: user.email, subject: 'Verify your Bookmatcha email', html: emailContent });
             } catch (e) {}
 
             return res.status(200).end();
@@ -456,12 +459,14 @@ exports.getUserInformation = (req, res) => {
 // Update first or last name
 exports.updateUserInformation = (req, res) => {
     const userId = req.user.userId;
-    const firstName = xss(req.body.firstName || '');
-    const lastName = xss(req.body.lastName || '');
-    const { profilePic } = req.body;
+    const { firstName, lastName, profilePic } = req.body;
 
     if (!userId) {
         return res.status(400).json({ message: "userId is required" });
+    }
+
+    if ([firstName, lastName, profilePic].some(value => value && typeof value !== 'string')) {
+        return res.status(400).json({ message: "Fields must be text" });
     }
 
     const fieldsToUpdate = [];
@@ -495,7 +500,7 @@ exports.updateUserInformation = (req, res) => {
 exports.requestPasswordReset = (req, res) => {
     const { email } = req.body;
 
-    if (!email) {
+    if (!email || typeof email !== 'string') {
         return res.status(400).json({ message: "email is required" });
     }
 
@@ -509,11 +514,12 @@ exports.requestPasswordReset = (req, res) => {
             return res.status(200).end();
         }
 
+        const user = results[0];
         const resetToken = crypto.randomBytes(32).toString('hex');
         const tokenExpiration = new Date(Date.now() + 3600000);
 
-        const updateTokenQuery = 'UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE email = ?';
-        connection.query(updateTokenQuery, [hashToken(resetToken), tokenExpiration, email], async (err) => {
+        const updateTokenQuery = 'UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE user_id = ?';
+        connection.query(updateTokenQuery, [hashToken(resetToken), tokenExpiration, user.user_id], async (err) => {
             if (err) {
                 return;
             }
@@ -539,7 +545,7 @@ exports.requestPasswordReset = (req, res) => {
             `;
 
             try {
-                await sendEmail({ to: email, subject: 'Bookmatcha Password Reset', html: emailContent });
+                await sendEmail({ to: user.email, subject: 'Bookmatcha Password Reset', html: emailContent });
                 return res.status(200).end();
             } catch (error) {
                 return res.status(500).json({ message: "Error sending reset email" });

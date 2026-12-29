@@ -39,8 +39,11 @@ router.get('/search', async (req, res) => {
         searchQueries.push(`intitle:"${query}"`);
 
         const allResults = [];
+        let hasFullPage = false;
         for (const q of searchQueries) {
-            allResults.push(...await searchVolumes(q, startIndex, maxResults));
+            const volumes = await searchVolumes(q, startIndex, maxResults);
+            allResults.push(...volumes);
+            if (volumes.length === maxResults) hasFullPage = true;
         }
 
         const seen = new Set();
@@ -50,7 +53,9 @@ router.get('/search', async (req, res) => {
             return true;
         });
 
-        res.json({ totalItems: uniqueResults.length, items: uniqueResults });
+        const hasMore = hasFullPage && startIndex + maxResults <= maxStartIndex;
+
+        res.json({ totalItems: uniqueResults.length, items: uniqueResults, hasMore });
     } catch (error) {
         res.status(500).json({ message: "Failed to fetch books" });
     }

@@ -15,6 +15,7 @@ export const BookRecommendations = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [averageRatings, setAverageRatings] = useState({});
   const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const navigate = useNavigate();
 
   // Fetch user's books from backend
@@ -67,7 +68,7 @@ export const BookRecommendations = () => {
       const { authors, savedBookIds } = extractAuthors();
       const topAuthors = authors.slice(0, 5);
       const startIndex = (currentPage - 1) * maxResults;
-      const googleBooks = await fetchBooksFromGoogle(topAuthors, startIndex);
+      const { books: googleBooks, hasMore: hasMoreBooks } = await fetchBooksFromGoogle(topAuthors, startIndex);
 
       const filteredBooks = googleBooks
       .filter(book => !savedBookIds.includes(book.id))
@@ -88,6 +89,7 @@ export const BookRecommendations = () => {
       await fetchAverageRatings(bookIDs);
 
       setRecommendedBooks(filteredBooks);
+      setHasMore(hasMoreBooks);
     } catch {
       setError('Error fetching recommendations.');
     } finally {
@@ -97,7 +99,7 @@ export const BookRecommendations = () => {
 
    const fetchBooksFromGoogle = async (authors, startIndex = 0) => {
     if (!authors || authors.length === 0) {
-      return [];
+      return { books: [], hasMore: false };
     }
 
     const results = await Promise.allSettled(
@@ -118,7 +120,8 @@ export const BookRecommendations = () => {
       seen.add(book.id);
       return true;
     });
-    return uniqueResults;
+    const hasMore = results.some(result => result.status === 'fulfilled' && result.value.data.hasMore);
+    return { books: uniqueResults, hasMore };
   };
 
   const fetchAverageRatings = async (bookIds) => {
@@ -162,13 +165,15 @@ export const BookRecommendations = () => {
                 <div className="loading-spinner" />
                 <p className="subtitle">Finding your recommendations...</p>
             </div>
-      ) : recommendedBooks.length === 0 ? (
+      ) : recommendedBooks.length === 0 && currentPage === 1 && !hasMore ? (
         <p className="empty-message">
           Search and add more books to your library to get recommendations.
         </p>
       ) : (
         <>
-          <p className="subtitle">Here are some books we've matcha-ed for you.</p>
+          <p className="subtitle">
+            {recommendedBooks.length > 0 ? "Here are some books we've matcha-ed for you." : 'No new books on this page.'}
+          </p>
 
           <div className="recommendations-grid">
             {recommendedBooks.map(book => (
@@ -207,6 +212,7 @@ export const BookRecommendations = () => {
             <button
               className="theme-custom"
               onClick={handleNextPage}
+              disabled={!hasMore}
             >
               Next
             </button>

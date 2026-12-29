@@ -1,5 +1,5 @@
 import '../styles.css';
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 // This is the first page the user sees when they view the website if they are not logged in
 

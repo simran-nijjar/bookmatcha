@@ -2,7 +2,7 @@ import './App.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, Navigate, Link } from 'react-router';
 import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
 import { UserAccount } from './pages/UserAccount';

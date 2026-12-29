@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import '../styles.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import PasswordChecklist from "react-password-checklist";
 import api from '../api/api';
 import { FaEye, FaEyeSlash } from "react-icons/fa";

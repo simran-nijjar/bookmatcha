@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import '../styles.css'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import api from '../api/api';
 import StarRating from '../components/StarRating';
 import { fetchResults } from '../components/SearchUtilities';

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import '../styles.css';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import DOMPurify from 'dompurify';
 import api from '../api/api';
 import StarRating from '../components/StarRating';

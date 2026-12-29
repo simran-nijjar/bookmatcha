@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import '../styles.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import api from '../api/api';
 
 const SYSTEM_SHELF_ORDER = ['read', 'want_to_read', 'reading', 'dnf'];

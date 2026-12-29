@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../styles.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import StarRating from '../components/StarRating';
 
 // This file contains the details the user sees when they first login/register into bookmatcha

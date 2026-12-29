@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import '../styles.css';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import api from '../api/api';
 
 export const VerifyEmail = () => {

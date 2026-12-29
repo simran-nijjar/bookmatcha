@@ -31,7 +31,7 @@ export const Login = ({ onLogin }) => {
             return;
         }
         if (username.includes('@')) {
-            const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i;
+            const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,63}$/i;
             if (!emailRegex.test(username)) {
                 setError('Please enter a valid email address.');
                 return;

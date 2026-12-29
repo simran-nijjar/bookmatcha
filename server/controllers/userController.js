@@ -29,7 +29,7 @@ exports.register = (req, res) => {
         return res.status(400).json({ message: "Username cannot be an email address" });
     }
 
-    const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i;
+    const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,63}$/i;
     if (!emailRegex.test(email)) {
         return res.status(400).json({ message: "Invalid email format" });
     }

@@ -105,7 +105,7 @@ export const ShelfDetail = () => {
                 <div style={{ textAlign: 'center', marginTop: '40px' }}>
                     <p className="empty-message">No books on this shelf yet.</p>
                     <Link
-                        to="/search"
+                        to="/home"
                         className="theme-custom"
                         style={{ display: 'inline-block', marginTop: '12px', textDecoration: 'none' }}
                     >

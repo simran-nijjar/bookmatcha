@@ -168,7 +168,7 @@ export function BookDetails() {
     }
 
     const shortDescription =
-        book.volumeInfo?.description?.slice(0, 300) +
+        (book.volumeInfo?.description?.slice(0, 300) || '') +
         (book.volumeInfo?.description?.length > 300 ? '...' : '');
 
     const writtenReviews = reviews.filter(r => r.written_review && r.written_review.trim() !== '');

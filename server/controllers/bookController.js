@@ -39,8 +39,8 @@ exports.insertBook = (req, res) => {
     });
 };
 
-// Fetch books a user has rated 3 or higher
-exports.fetchUsersHighlyRatedBooks = (req, res) => {
+// Fetch books a user has rated
+exports.fetchUsersRatedBooks = (req, res) => {
     const userId = req.user.userId;
 
     if (!userId) {
@@ -51,7 +51,7 @@ exports.fetchUsersHighlyRatedBooks = (req, res) => {
         SELECT b.book_id AS BookID, b.name AS Title, b.author AS Author, r.rating AS Rating
         FROM books b
         INNER JOIN reviews r ON r.book_id = b.book_id
-        WHERE r.user_id = ? AND r.rating >= 3
+        WHERE r.user_id = ?
     `;
 
     connection.query(query, [userId], (err, result) => {

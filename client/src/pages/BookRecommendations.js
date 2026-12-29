@@ -6,6 +6,7 @@ import StarRating from '../components/StarRating';
 
 // This file contains the book recommendations page which recommends user books based on what they have in their library
 const maxResults = 20;
+const minAuthorRating = 3;
 
 export const BookRecommendations = () => {
   const [usersBooks, setUsersBooks] = useState([]);
@@ -43,8 +44,8 @@ export const BookRecommendations = () => {
     const savedBookIds = new Set();
 
     usersBooks.forEach(book => {
-        savedBookIds.add(book.bookId);
-        if (book.Author) {
+        savedBookIds.add(book.BookID);
+        if (book.Author && Number(book.Rating) >= minAuthorRating) {
             const author = book.Author.trim();
             if (!authorRatings[author] || book.Rating > authorRatings[author]) {
                 authorRatings[author] = book.Rating;

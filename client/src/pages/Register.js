@@ -30,7 +30,7 @@ export const Register = ({ onLogin }) => {
 
   // Check if email is of valid format
     const validateEmail = (email) => {
-        const regex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i;
+        const regex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,63}$/i;
         return regex.test(String(email).toLowerCase());
     };
 

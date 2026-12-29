@@ -1,0 +1,52 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import App from './App';
+import api from './api/api';
+
+vi.mock('./api/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
+
+const mockApi = ({ loggedIn }) => {
+    api.get.mockImplementation((url) => {
+        if (url === 'users/userid') {
+            return loggedIn ? Promise.resolve({ data: { username: 'amy' } }) : Promise.reject(new Error('Logged out'));
+        }
+        if (url === 'google-books/search') {
+            return Promise.resolve({ data: { items: [{ id: 'b1', volumeInfo: { title: 'Dune' } }], hasMore: false } });
+        }
+        return Promise.resolve({ data: [] });
+    });
+    api.post.mockResolvedValue({ status: 200, data: {} });
+};
+
+const openApp = (path) => {
+    window.history.pushState({}, '', path);
+    render(<App />);
+};
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    window.scrollTo = vi.fn();
+});
+
+test('sends logged-out visitors to login, then back to the page they wanted', async () => {
+    mockApi({ loggedIn: false });
+    openApp('/shelf');
+
+    expect(await screen.findByText('Welcome back to bookmatcha')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Username or Email'), { target: { value: 'amy' } });
+    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'Good-pass1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    expect(await screen.findByText('My Bookshelf', { selector: 'h1' })).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password: 'Good-pass1' });
+});
+
+test('loads a search from the URL and disables Next on the last page', async () => {
+    mockApi({ loggedIn: true });
+    openApp('/search?q=dune&page=2');
+
+    expect(await screen.findByText('Dune')).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('google-books/search', { params: { query: 'dune', startIndex: 20 } });
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+});

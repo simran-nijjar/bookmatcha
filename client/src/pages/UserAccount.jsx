@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import '../styles.css';
 import PasswordChecklist from "react-password-checklist";
 import api from '../api/api';

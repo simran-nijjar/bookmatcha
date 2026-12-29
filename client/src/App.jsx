@@ -1,7 +1,7 @@
 import './App.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, Navigate, Link } from 'react-router-dom';
 import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
@@ -119,7 +119,7 @@ if (authLoading) {
 
       <Routes>
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
-        <Route path="/register" element={<Register onLogin={handleLogin} />} />
+        <Route path="/register" element={<Register />} />
         <Route element={<RequireAuth isLoggedIn={isLoggedIn} />}>
           <Route path="/account" element={<UserAccount onLogout={handleLogout} />} />
           <Route path="/shelf" element={<UserBooks />} />

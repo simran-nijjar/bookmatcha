@@ -23,7 +23,7 @@
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React, JSX, CSS |
+| Frontend | React, Vite, JSX, CSS |
 | Backend | Node.js, Express.js |
 | Database | MySQL |
 | External API | Google Books API |
@@ -40,7 +40,7 @@
 - Email verification required before login
 - Backend input validation on all endpoints
 - Parameterized SQL queries to prevent SQL injection
-- XSS sanitization on all user-generated content (reviews, names)
+- User text is escaped by React when shown, and book descriptions are sanitized with DOMPurify
 - Vague authentication error messages to prevent user enumeration
 
 ---
@@ -74,7 +74,7 @@ cd ../server && npm install
 
 **`bookmatcha/client/.env`**
 ```env
-REACT_APP_API_URL=http://localhost:8080/api/
+VITE_API_URL=http://localhost:8080/api/
 ```
 
 **`bookmatcha/server/.env`**
@@ -112,7 +112,7 @@ In another terminal, start the frontend:
 
 ```bash
 cd client
-npm start
+npm run dev
 ```
 
 The app will be available at `http://localhost:3000`.

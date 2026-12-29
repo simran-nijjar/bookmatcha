@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import '../styles.css';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import PasswordChecklist from 'react-password-checklist';

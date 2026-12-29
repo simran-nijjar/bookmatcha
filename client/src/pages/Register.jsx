@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import '../styles.css';
 import { useNavigate } from 'react-router-dom';
 import PasswordChecklist from "react-password-checklist";
 import api from '../api/api';
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
-export const Register = ({ onLogin }) => {
+export const Register = () => {
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../styles.css';
 import { useNavigate } from 'react-router-dom';
@@ -14,10 +14,10 @@ export const HomePage = () => {
     const fetchTopBooks = async () => {
         try {
             const response = await axios.get(
-                `${process.env.REACT_APP_API_URL}books/top-rated`
+                `${import.meta.env.VITE_API_URL}books/top-rated`
             );
             setTopBooks(response.data);
-        } catch (error) {
+        } catch {
         }
     };
 

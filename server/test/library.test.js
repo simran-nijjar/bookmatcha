@@ -72,13 +72,54 @@ test('built-in shelves cannot be deleted', async () => {
     await reader.delete(`/api/shelves/${shelf.shelf_id}`).expect(403);
 });
 
-test('deleting a custom shelf keeps its books in the library', { todo: 'B9, planned for Phase 3' }, async () => {
-    await createBook('kept');
+test('deleting a custom shelf moves its books to the shelf that fits', async () => {
     await reader.post('/api/shelves').send({ shelfName: 'Holiday' }).expect(201);
-    const shelf = await getShelf(reader, 'holiday');
-    await reader.post('/api/user-books').send({ bookId: 'kept', shelfId: shelf.shelf_id }).expect(200);
-    await reader.delete(`/api/shelves/${shelf.shelf_id}`).expect(200);
-    assert.notEqual((await reader.get('/api/user-books/kept').expect(200)).body, null);
+    const { shelf_id: shelfId } = await getShelf(reader, 'holiday');
+    const books = [
+        ['unread', {}, 'want_to_read'],
+        ['started', { startDate: '2026-03-08' }, 'reading'],
+        ['finished', { startDate: '2026-03-08', finishedDate: '2026-03-20', mediaType: 'ebook' }, 'read'],
+        ['rated', {}, 'read'],
+    ];
+    for (const [bookId, details] of books) {
+        await createBook(bookId);
+        await reader.post('/api/user-books').send({ bookId, shelfId, ...details }).expect(200);
+    }
+    await query("INSERT INTO reviews (book_id, user_id, rating) SELECT 'rated', user_id, 4 FROM users WHERE user_name = 'reader'");
+
+    await reader.delete(`/api/shelves/${shelfId}`).expect(200);
+
+    assert.equal(await getShelf(reader, 'holiday'), undefined);
+    for (const [bookId, details, shelfSlug] of books) {
+        const { body } = await reader.get(`/api/user-books/${bookId}`).expect(200);
+        assert.deepEqual(
+            [body?.shelfSlug, body?.start_date, body?.finished_date, body?.media_type],
+            [shelfSlug, details.startDate ?? null, details.finishedDate ?? null, details.mediaType ?? null]
+        );
+    }
+});
+
+test('a shelf is kept if its books cannot be moved', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    await createUser('unlucky');
+    const unlucky = await logIn('unlucky');
+    await createBook('stuck');
+    await unlucky.post('/api/shelves').send({ shelfName: 'Holiday' }).expect(201);
+    const { shelf_id: shelfId } = await getShelf(unlucky, 'holiday');
+    await unlucky.post('/api/user-books').send({ bookId: 'stuck', shelfId }).expect(200);
+    await query("DELETE FROM shelves WHERE slug = 'want_to_read' AND user_id = (SELECT user_id FROM users WHERE user_name = 'unlucky')");
+
+    await unlucky.delete(`/api/shelves/${shelfId}`).expect(500);
+    assert.equal((await unlucky.get('/api/user-books/stuck').expect(200)).body.shelfSlug, 'holiday');
+});
+
+test('a shelf cannot be deleted by someone else', async () => {
+    await createUser('stranger');
+    const stranger = await logIn('stranger');
+    await reader.post('/api/shelves').send({ shelfName: 'Mine' }).expect(201);
+    const { shelf_id: shelfId } = await getShelf(reader, 'mine');
+    await stranger.delete(`/api/shelves/${shelfId}`);
+    assert.ok(await getShelf(reader, 'mine'));
 });
 
 test('book search checks its input', async () => {

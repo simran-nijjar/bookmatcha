@@ -100,7 +100,7 @@ exports.createCustomShelf = (req, res) => {
 };
 
 // Delete a custom shelf
-exports.deleteShelf = (req, res) => {
+exports.deleteShelf = async (req, res) => {
     const userId = req.user.userId;
     const { shelfId } = req.params;
 
@@ -112,27 +112,55 @@ exports.deleteShelf = (req, res) => {
         return res.status(400).json({ message: "shelfId is required" });
     }
 
-    const checkQuery = `SELECT shelf_type FROM shelves WHERE shelf_id = ? AND user_id = ?`;
+    let db;
 
-    connection.query(checkQuery, [shelfId, userId], (err, result) => {
-        if (err) {
-            return res.status(500).json({ message: 'Error finding shelf' });
-        }
-        if (result.length === 0) {
+    try {
+        db = await connection.promise().getConnection();
+        await db.beginTransaction();
+
+        const [shelves] = await db.query(
+            'SELECT shelf_id, shelf_type FROM shelves WHERE shelf_id = ? AND user_id = ? FOR UPDATE',
+            [shelfId, userId]
+        );
+
+        if (shelves.length === 0) {
+            await db.rollback();
             return res.status(200).json({ message: 'Shelf not found' });
         }
-        if (result[0].shelf_type === 'system') {
+        if (shelves[0].shelf_type === 'system') {
+            await db.rollback();
             return res.status(403).json({ message: 'System shelves cannot be deleted' });
         }
 
-        const deleteQuery = 'DELETE FROM shelves WHERE shelf_id = ? AND user_id = ?';
+        const id = shelves[0].shelf_id;
 
-        connection.query(deleteQuery, [shelfId, userId], (err) => {
-            if (err) {
-                return res.status(500).json({ message: 'Error deleting shelf' });
-            }
-            return res.status(200).json({ message: 'Shelf deleted successfully' });
-        });
-    });
+        await db.query(`
+            UPDATE user_books ub
+            LEFT JOIN reviews r ON r.book_id = ub.book_id AND r.user_id = ub.user_id
+            INNER JOIN shelves s ON s.user_id = ub.user_id
+                AND s.shelf_type = 'system'
+                AND s.slug = CASE
+                    WHEN ub.finished_date IS NOT NULL OR r.BookReviewID IS NOT NULL THEN 'read'
+                    WHEN ub.start_date IS NOT NULL THEN 'reading'
+                    ELSE 'want_to_read'
+                END
+            SET ub.shelf_id = s.shelf_id
+            WHERE ub.shelf_id = ? AND ub.user_id = ?
+        `, [id, userId]);
+
+        const [[{ remaining }]] = await db.query('SELECT COUNT(*) AS remaining FROM user_books WHERE shelf_id = ?', [id]);
+        if (remaining > 0) {
+            throw new Error('Some books could not be moved to another shelf');
+        }
+
+        await db.query('DELETE FROM shelves WHERE shelf_id = ? AND user_id = ?', [id, userId]);
+        await db.commit();
+        return res.status(200).json({ message: 'Shelf deleted successfully' });
+    } catch (err) {
+        console.error('Error deleting shelf:', err.message);
+        await db?.rollback().catch(() => {});
+        return res.status(500).json({ message: 'Error deleting shelf' });
+    } finally {
+        db?.release();
+    }
 };
-

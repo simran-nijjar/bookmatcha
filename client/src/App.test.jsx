@@ -28,17 +28,18 @@ beforeEach(() => {
 });
 
 test('sends logged-out visitors to login, then back to the page they wanted', async () => {
+    const password = crypto.randomUUID();
     mockApi({ loggedIn: false });
     openApp('/shelf');
 
     expect(await screen.findByText('Welcome back to bookmatcha')).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText('Username or Email'), { target: { value: 'amy' } });
-    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'Good-pass1' } });
+    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: password } });
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 
     expect(await screen.findByText('My Bookshelf', { selector: 'h1' })).toBeInTheDocument();
-    expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password: 'Good-pass1' });
+    expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password });
 });
 
 test('loads a search from the URL and disables Next on the last page', async () => {

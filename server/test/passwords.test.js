@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { PASSWORD, setUp, emails, query, newClient, createUser, logIn, getEmailToken } = require('./helpers');
+const { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, getEmailToken } = require('./helpers');
 
 setUp();
 
-const NEW_PASSWORD = 'Better-pass2';
+const NEW_PASSWORD = randomPassword();
 
 test('a reset link works once and logs out every device', async () => {
     const user = await createUser('forgetful');

@@ -25,11 +25,11 @@
 |---|---|
 | Frontend | React, Vite, JSX, CSS |
 | Backend | Node.js, Express.js |
-| Database | MySQL |
+| Database | MySQL (TiDB Cloud in production) |
 | External API | Google Books API |
 | Auth | JWT (httpOnly cookies) |
-| Email | SendGrid |
-| Hosting | Vercel (frontend), Railway (backend) |
+| Email | Resend |
+| Hosting | Vercel (frontend), Render (backend) |
 
 ---
 
@@ -52,7 +52,7 @@
 - Node.js and npm installed
 - MySQL database set up
 - A [Google Books API key](https://developers.google.com/books/docs/v1/using#APIKey)
-- A [SendGrid account](https://sendgrid.com/) with a verified sender domain
+- A [Resend account](https://resend.com/) with a verified sending domain
 
 ### 1. Clone the repository
 

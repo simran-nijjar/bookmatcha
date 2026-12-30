@@ -1,11 +1,21 @@
 require('dotenv').config();
+const { getMissingSettings } = require('./utils/checkSettings');
+
+const missingSettings = getMissingSettings(process.env);
+if (missingSettings.length > 0) {
+    console.error(`Missing settings: ${missingSettings.join(', ')}`);
+    if (process.env.NODE_ENV === 'production') {
+        process.exit(1);
+    }
+}
+
 const app = require('./app');
 const connection = require('./config/db');
 
-// Cleanup job - delete unverified accounts older than their verification token expiry date, runs once a day
-setInterval(() => {
-    const query = 'DELETE FROM users WHERE is_verified = FALSE AND verification_token_expiry < NOW()';
-    connection.query(query, (err) => {
+// Cleanup job - delete unverified accounts older than their verification token expiry date, runs at startup and once a day
+const runCleanup = () => {
+    const query = 'DELETE FROM users WHERE is_verified = FALSE AND verification_token_expiry < ?';
+    connection.query(query, [new Date()], (err) => {
         if (err) console.error('Cleanup job failed:', err);
         else console.log('Expired unverified accounts cleaned up');
     });
@@ -13,11 +23,12 @@ setInterval(() => {
     connection.query('DELETE FROM sessions WHERE expires_at < ?', [new Date()], (err) => {
         if (err) console.error('Session cleanup failed:', err);
     });
-}, 24 * 60 * 60 * 1000);
+};
 
-const PORT = process.env.PORT;
+runCleanup();
+setInterval(runCleanup, 24 * 60 * 60 * 1000);
 
-console.log("PORT ENV VALUE:", process.env.PORT);
+const PORT = process.env.PORT || 8080;
 
 process.on('uncaughtException', (err) => {
   console.error('Uncaught Exception:', err);

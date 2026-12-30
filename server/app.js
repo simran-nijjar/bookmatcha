@@ -12,7 +12,7 @@ const corsOptions = {
   };
 
 if (process.env.NODE_ENV === 'production') {
-    app.set('trust proxy', 1);
+    app.set('trust proxy', Number(process.env.TRUST_PROXY || 1));
 }
 
 app.use(helmet());
@@ -28,7 +28,7 @@ app.use('/api/shelves', require('./routes/shelfRoutes'));
 app.use('/api/user-books', require('./routes/userBookRoutes'));
 app.use('/api/reading-sessions', require('./routes/readingSessionRoutes'));
 
-// Health check route for Railway
+// Health check route for Render
 app.get('/', (req, res) => {
   res.send('Server is alive');
 });

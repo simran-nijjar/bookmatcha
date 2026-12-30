@@ -7,7 +7,8 @@ const bcrypt = require('bcryptjs');
 const axios = require('axios');
 const request = require('supertest');
 
-const PASSWORD = 'Good-pass1';
+const randomPassword = () => `Aa1!${crypto.randomBytes(8).toString('hex')}`;
+const PASSWORD = randomPassword();
 const DATABASE = `bookmatcha_test_${crypto.randomBytes(6).toString('hex')}`;
 
 const mysqlSettings = {
@@ -24,11 +25,11 @@ Object.assign(process.env, {
     MYSQLUSER: mysqlSettings.user,
     MYSQLPASSWORD: mysqlSettings.password,
     MYSQLDATABASE: DATABASE,
-    ACCESS_SECRET: 'test-access-secret',
-    REFRESH_SECRET: 'test-refresh-secret',
+    ACCESS_SECRET: crypto.randomBytes(32).toString('hex'),
+    REFRESH_SECRET: crypto.randomBytes(32).toString('hex'),
     FRONT_END_URL: 'http://localhost:3000',
     GOOGLE_BOOKS_API_KEY: 'test-key',
-    EMAIL_API_KEY: 'SG.test',
+    EMAIL_API_KEY: 'test',
     EMAIL_USER: 'test@example.com',
 });
 
@@ -120,4 +121,4 @@ const getShelf = async (client, slug) => (await client.get('/api/shelves').expec
 
 const getEmailToken = (email) => email.html.match(/token=([0-9a-f]+)/)[1];
 
-module.exports = { PASSWORD, setUp, emails, query, newClient, createUser, logIn, createBook, getShelf, getEmailToken };
+module.exports = { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, createBook, getShelf, getEmailToken };

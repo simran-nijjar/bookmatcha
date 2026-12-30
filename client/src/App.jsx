@@ -20,6 +20,7 @@ import { UserReview } from './pages/UserReview';
 import { BookRecommendations } from './pages/BookRecommendations';
 import SearchBar from './components/SearchBar';
 import { RequireAuth } from './components/RequireAuth';
+import { LoadingScreen } from './components/LoadingScreen';
 import './styles.css';
 import api from './api/api';
 
@@ -36,7 +37,7 @@ function App() {
 }, []);
 
 if (authLoading) {
-  return null;
+  return <LoadingScreen />;
 }
 
   const handleLogin = () => {

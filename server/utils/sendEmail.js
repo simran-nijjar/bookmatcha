@@ -1,14 +1,18 @@
-const sgMail = require('@sendgrid/mail');
-sgMail.setApiKey(process.env.EMAIL_API_KEY);
+const { Resend } = require('resend');
 
 const sendEmail = async ({ to, subject, html }) => {
-  const msg = {
+  const resend = new Resend(process.env.EMAIL_API_KEY);
+  const { error } = await resend.emails.send({
+    from: `bookmatcha <${process.env.EMAIL_USER}>`,
     to,
-    from: process.env.EMAIL_USER,
     subject,
     html
-  };
-  await sgMail.send(msg);
+  });
+
+  if (error) {
+    console.error('Email failed to send:', error.name, error.message);
+    throw new Error('Email failed to send');
+  }
 };
 
 module.exports = sendEmail;

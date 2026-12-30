@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { PASSWORD, setUp, emails, query, newClient, createUser, logIn, getEmailToken } = require('./helpers');
+const { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, getEmailToken } = require('./helpers');
 
 setUp();
 
@@ -29,7 +29,7 @@ test('signing up with a registered email looks the same and changes nothing', as
     const user = await createUser('existing');
     const before = await query('SELECT * FROM users ORDER BY user_id');
 
-    const taken = await newClient().post('/api/users').send({ username: 'someone', email: user.email, password: 'Other-pass1' }).expect(201);
+    const taken = await newClient().post('/api/users').send({ username: 'someone', email: user.email, password: randomPassword() }).expect(201);
     assert.deepEqual(await query('SELECT * FROM users ORDER BY user_id'), before);
     assert.equal(emails.at(-1).to, user.email);
     assert.doesNotMatch(emails.at(-1).html, /token=/);

@@ -231,6 +231,28 @@ body {
     transform: translateY(-4px);
 }
 
+.book-card:has(.card-action:focus-visible) {
+    outline: 3px solid #44624a;
+    outline-offset: 2px;
+}
+
+.card-action {
+    display: block;
+    padding: 0;
+    border: none;
+    background: none;
+    text-align: left;
+    text-decoration: none;
+}
+
+.card-action:focus-visible {
+    outline: none;
+}
+
+.book-card .stretched-link::after {
+    z-index: 10;
+}
+
 .book-cover {
     width: 100px;
     height: 150px;
@@ -303,6 +325,8 @@ body {
 }
 
 .book-content {
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -440,7 +464,8 @@ body {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
 
-.auth-card .form-label {
+.auth-card .form-label,
+.account-card .form-label {
     margin-bottom: 4px;
     font-size: 15px;
     font-weight: 600;
@@ -670,6 +695,12 @@ body {
         height: auto;
     }
 
+    .page-container .book-card .book-cover {
+        width: 100px !important;
+        height: 150px;
+        flex-shrink: 0;
+    }
+
     .page-container h1.title {
         font-size: 1.5rem;
         text-align: center;
@@ -693,6 +724,18 @@ body {
     button.theme-custom {
         width: 100%;
         font-size: 1rem;
+    }
+}
+
+@media (max-width: 400px) {
+    .book-card .star-rating,
+    .book-card .star-rating-stars {
+        gap: 3px;
+        font-size: 22px;
+    }
+
+    .book-card .star {
+        width: 22px;
     }
 }
 

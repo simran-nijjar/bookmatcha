@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import '../styles.css';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import api from '../api/api';
 
 const SYSTEM_SHELF_ORDER = ['read', 'want_to_read', 'reading', 'dnf'];
@@ -9,7 +9,6 @@ export const UserBooks = () => {
     const [shelves, setShelves] = useState([]);
     const [error, setError]     = useState('');
     const [loading, setLoading] = useState(true);
-    const navigate = useNavigate();
 
     useEffect(() => {
         fetchShelves();
@@ -77,8 +76,6 @@ export const UserBooks = () => {
                         <div
                             key={shelf.shelf_id}
                             className="book-card"
-                            onClick={() => navigate(`/shelf/${shelf.slug}`)}
-                            style={{ cursor: 'pointer' }}
                         >
                             {/* Cover previews */}
                             {(shelf.covers || []).length > 0 ? (
@@ -123,7 +120,7 @@ export const UserBooks = () => {
                             {/* Shelf info */}
                             <div className="book-content" style={{ flex: 1 }}>
                                 <div>
-                                    <div className="book-title">{shelf.name}</div>
+                                    <Link to={`/shelf/${shelf.slug}`} className="book-title card-action stretched-link">{shelf.name}</Link>
                                     <div className="book-author">
                                         {shelf.book_count} {shelf.book_count === 1 ? 'book' : 'books'}
                                     </div>

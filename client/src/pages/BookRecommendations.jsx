@@ -191,7 +191,7 @@ export const BookRecommendations = () => {
 
                 <div className="book-content">
                   <div>
-                    <div className="book-title">{book.title}</div>
+                    <button type="button" className="book-title card-action">{book.title}</button>
                     <div className="book-author">{book.author}</div>
                     <div><span><StarRating rating={averageRatings[book.book_id] || 0} readOnly /></span></div>
                       <div>{Number(averageRatings[book.book_id] || 0) > 0 ? Number(averageRatings[book.book_id]).toFixed(2) + '/5' : 'No ratings'}</div>

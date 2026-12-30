@@ -124,7 +124,7 @@ export function BookResults() {
 
                 <div className="book-content">
                   <div>
-                    <div className="book-title">{book.volumeInfo.title}</div>
+                    <button type="button" className="book-title card-action">{book.volumeInfo.title}</button>
                     <div className="book-author">By: {book.volumeInfo.authors?.join(', ') || 'Unknown'}</div>
                     <div><span><StarRating rating={averageRatings[book.id] || 0} readOnly /></span>
                       <div>{Number(averageRatings[book.id] || 0) > 0 ? Number(averageRatings[book.id]).toFixed(2) + '/5' : 'No ratings'}</div>

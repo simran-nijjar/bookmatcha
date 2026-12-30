@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../styles.css';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import StarRating from '../components/StarRating';
 import { BookCover } from '../components/BookCover';
 
@@ -10,7 +10,6 @@ import { BookCover } from '../components/BookCover';
 
 export const HomePage = () => {
     const [topBooks, setTopBooks] = useState([]);
-    const navigate = useNavigate();
 
     const fetchTopBooks = async () => {
         try {
@@ -39,7 +38,7 @@ export const HomePage = () => {
 
             <div className="recommendations-grid">
                 {topBooks.map(book => (
-                    <div key={book.BookID} className="book-card" onClick={() => navigate(`/books/${book.BookID}`)} style={{ cursor: 'pointer'}}>
+                    <div key={book.BookID} className="book-card">
 
                         <BookCover
                             src={book.ImageLink}
@@ -50,7 +49,7 @@ export const HomePage = () => {
 
                         <div className="book-content">
                             <div>
-                                <div className="book-title">{book.Title}</div>
+                                <Link to={`/books/${book.BookID}`} className="book-title card-action stretched-link">{book.Title}</Link>
                                 <div className="book-author"> {book.Author}</div>
                                 <div><span><StarRating rating={book.AverageRating || 0} readOnly /></span></div>
                             </div>

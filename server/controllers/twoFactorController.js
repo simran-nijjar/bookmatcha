@@ -1,8 +1,8 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const connection = require('../config/db');
 const { sendCode, checkCode } = require('../utils/twoFactor');
 const { startSession } = require('../utils/sessions');
+const { decryptUser, findUserById } = require('../utils/users');
 
 const PENDING_COOKIE = 'pendingLogin';
 const PENDING_LENGTH_MS = 30 * 60 * 1000;
@@ -23,11 +23,6 @@ const getCookieOptions = () => {
     return { httpOnly: true, secure: isProduction, sameSite: isProduction ? 'Strict' : 'Lax', path: '/api/users/login' };
 };
 
-const findUser = async (userId) => {
-    const [users] = await connection.promise().query('SELECT * FROM users WHERE user_id = ?', [userId]);
-    return users[0];
-};
-
 const getPendingUser = async (req) => {
     let pending;
     try {
@@ -35,7 +30,7 @@ const getPendingUser = async (req) => {
     } catch {
         return null;
     }
-    const user = await findUser(pending.pendingUserId);
+    const user = await findUserById(pending.pendingUserId);
     return user && getPasswordMark(user) === pending.passwordMark ? user : null;
 };
 
@@ -49,7 +44,7 @@ const handleErrors = (handler) => async (req, res) => {
 };
 
 exports.startTwoFactorLogin = handleErrors(async (req, res) => {
-    const user = req.loginUser;
+    const user = decryptUser(req.loginUser);
     const { status, resendIn, email } = await sendCode(user, 'login');
 
     if (status === 'limit') {

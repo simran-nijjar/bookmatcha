@@ -27,6 +27,8 @@ Object.assign(process.env, {
     MYSQLDATABASE: DATABASE,
     ACCESS_SECRET: crypto.randomBytes(32).toString('hex'),
     REFRESH_SECRET: crypto.randomBytes(32).toString('hex'),
+    DATA_KEK: crypto.randomBytes(32).toString('hex'),
+    EMAIL_INDEX_KEY: crypto.randomBytes(32).toString('hex'),
     FRONT_END_URL: 'http://localhost:3000',
     GOOGLE_BOOKS_API_KEY: 'test-key',
     EMAIL_API_KEY: 'test',
@@ -99,10 +101,8 @@ const newClient = () => {
 
 const createUser = async (username) => {
     const email = `${username}@example.com`;
-    const { insertId: userId } = await query(
-        'INSERT INTO users (user_name, email, password, is_verified) VALUES (?, ?, ?, TRUE)',
-        [username, email, await bcrypt.hash(PASSWORD, 4)]
-    );
+    const userId = await require('../utils/users').createUser({ username, email, hashedPassword: await bcrypt.hash(PASSWORD, 4) });
+    await query('UPDATE users SET is_verified = TRUE WHERE user_id = ?', [userId]);
     await new Promise((resolve, reject) => {
         require('../controllers/shelfController').createSystemShelves(userId, (err) => (err ? reject(err) : resolve()));
     });

@@ -8,8 +8,12 @@ const { isValidPassword } = require('../utils/validation');
 const { isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
 const { containsProfanity } = require('../utils/contentFilter');
 const { createSystemShelves } = require('./shelfController');
+const { findUserByEmail, findUserById, createUser, updateNames } = require('../utils/users');
+const { getEmailIndex } = require('../utils/encryption');
 const { startTwoFactorLogin } = require('./twoFactorController');
 const saltRounds = 12;
+const MAX_EMAIL_LENGTH = 255;
+const MAX_NAME_LENGTH = 100;
 const REGISTER_SUCCESS_MESSAGE = "Registration successful. Please check your email to verify your account.";
 
 // Register user
@@ -30,7 +34,7 @@ exports.register = (req, res) => {
     }
 
     const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,63}$/i;
-    if (!emailRegex.test(email)) {
+    if (email.length > MAX_EMAIL_LENGTH || !emailRegex.test(email)) {
         return res.status(400).json({ message: "Invalid email format" });
     }
 
@@ -53,18 +57,18 @@ exports.register = (req, res) => {
         }
 
         // If username is available, check email
-        const checkEmailQuery = 'SELECT * FROM users WHERE email = ?';
-        connection.query(checkEmailQuery, [email], async (err, result) => {
-            if (err) {
+        (async () => {
+            let existingUser;
+            try {
+                existingUser = await findUserByEmail(email);
+            } catch (error) {
                 return res.status(500).json({ message: "Error checking email" });
             }
 
             // If both are available, hash password and insert user
             const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-            if (result.length > 0) {
-                const existingUser = result[0];
-
+            if (existingUser) {
                 if (!existingUser.is_verified && new Date(existingUser.verification_token_expiry) < new Date()) {
                     try {
                         await connection.promise().query('DELETE FROM users WHERE user_id = ?', [existingUser.user_id]);
@@ -88,57 +92,55 @@ exports.register = (req, res) => {
                 }
             }
 
-            const insertQuery = 'INSERT INTO users (user_name, email, password) VALUES (?, ?, ?)';
-            connection.query(insertQuery, [username, email, hashedPassword], async (err, insertResult) => {
+            let userId;
+            try {
+                userId = await createUser({ username, email, hashedPassword });
+            } catch (error) {
+                return res.status(500).json({ message: "Failed to register user" });
+            }
+
+            createSystemShelves(userId, (err) => {
                 if (err) {
-                    return res.status(500).json({ message: "Failed to register user" });
+                    // Do nothing
+                }  
+            });
+
+            const verificationToken = crypto.randomBytes(32).toString('hex');
+            const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+            const saveTokenQuery = 'UPDATE users SET verification_token = ?, verification_token_expiry = ? WHERE user_id = ?';
+            connection.query(saveTokenQuery, [hashToken(verificationToken), tokenExpiry, userId], async (err) => {
+                if (err) {
+                    return res.status(500).json({ message: "Error saving verification token" });
                 }
 
-                const userId = insertResult.insertId;
+                const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
+                const emailContent = `
+                    <h2>Welcome to Bookmatcha!</h2>
+                    <p>Hi ${username},</p>
+                    <p>Thanks for signing up. Please verify your email address by clicking the button below:</p>
+                    <p style="text-align:center;">
+                        <a href="${verifyUrl}" style="
+                            background-color: #44624a;
+                            color: white;
+                            padding: 10px 20px;
+                            text-decoration: none;
+                            border-radius: 5px;
+                            font-weight: bold;
+                        ">Verify Email</a>
+                    </p>
+                    <p>This link will expire in 24 hours.</p>
+                    <p>If you did not create an account, please ignore this email.</p>
+                `;
 
-                createSystemShelves(userId, (err) => {
-                    if (err) {
-                        // Do nothing
-                    }  
-                });
-
-                const verificationToken = crypto.randomBytes(32).toString('hex');
-                const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-                const saveTokenQuery = 'UPDATE users SET verification_token = ?, verification_token_expiry = ? WHERE user_id = ?';
-                connection.query(saveTokenQuery, [hashToken(verificationToken), tokenExpiry, userId], async (err) => {
-                    if (err) {
-                        return res.status(500).json({ message: "Error saving verification token" });
-                    }
-
-                    const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
-                    const emailContent = `
-                        <h2>Welcome to Bookmatcha!</h2>
-                        <p>Hi ${username},</p>
-                        <p>Thanks for signing up. Please verify your email address by clicking the button below:</p>
-                        <p style="text-align:center;">
-                            <a href="${verifyUrl}" style="
-                                background-color: #44624a;
-                                color: white;
-                                padding: 10px 20px;
-                                text-decoration: none;
-                                border-radius: 5px;
-                                font-weight: bold;
-                            ">Verify Email</a>
-                        </p>
-                        <p>This link will expire in 24 hours.</p>
-                        <p>If you did not create an account, please ignore this email.</p>
-                    `;
-
-                    try {
-                        await sendEmail({ to: email, subject: 'Verify your Bookmatcha email', html: emailContent });
-                        return res.status(201).json({ message: REGISTER_SUCCESS_MESSAGE });
-                    } catch (error) {
-                        return res.status(500).json({ message: "Failed to send verification email" });
-                    }
-                });
+                try {
+                    await sendEmail({ to: email, subject: 'Verify your Bookmatcha email', html: emailContent });
+                    return res.status(201).json({ message: REGISTER_SUCCESS_MESSAGE });
+                } catch (error) {
+                    return res.status(500).json({ message: "Failed to send verification email" });
+                }
             });
-        });
+        })();
     });
 };
 
@@ -172,52 +174,53 @@ exports.verifyEmail = (req, res) => {
 };
 
 // Resend verification email
-exports.resendVerification = (req, res) => {
+exports.resendVerification = async (req, res) => {
     const { email } = req.body;
 
     if (!email || typeof email !== 'string') {
         return res.status(400).json({ message: "email is required" });
     }
 
-    const query = 'SELECT * FROM users WHERE email = ?';
-    connection.query(query, [email], async (err, results) => {
-        if (err) return res.status(500).json({ message: "Database error" });
+    let user;
+    try {
+        user = await findUserByEmail(email);
+    } catch (error) {
+        return res.status(500).json({ message: "Database error" });
+    }
 
-        if (results.length === 0 || results[0].is_verified) {
-            return res.status(200).end();
-        }
+    if (!user || user.is_verified) {
+        return res.status(200).end();
+    }
 
-        const user = results[0];
-        const verificationToken = crypto.randomBytes(32).toString('hex');
-        const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-        const updateQuery = 'UPDATE users SET verification_token = ?, verification_token_expiry = ? WHERE user_id = ?';
-        connection.query(updateQuery, [hashToken(verificationToken), tokenExpiry, user.user_id], async (err) => {
-            if (err) return res.status(500).json({ message: "Error updating token" });
+    const updateQuery = 'UPDATE users SET verification_token = ?, verification_token_expiry = ? WHERE user_id = ?';
+    connection.query(updateQuery, [hashToken(verificationToken), tokenExpiry, user.user_id], async (err) => {
+        if (err) return res.status(500).json({ message: "Error updating token" });
 
-            const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
-            const emailContent = `
-                <h2>Verify your Bookmatcha email</h2>
-                <p>Click the button below to verify your email address:</p>
-                <p style="text-align:center;">
-                    <a href="${verifyUrl}" style="
-                        background-color: #44624a;
-                        color: white;
-                        padding: 10px 20px;
-                        text-decoration: none;
-                        border-radius: 5px;
-                        font-weight: bold;
-                    ">Verify Email</a>
-                </p>
-                <p>This link will expire in 24 hours.</p>
-            `;
+        const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
+        const emailContent = `
+            <h2>Verify your Bookmatcha email</h2>
+            <p>Click the button below to verify your email address:</p>
+            <p style="text-align:center;">
+                <a href="${verifyUrl}" style="
+                    background-color: #44624a;
+                    color: white;
+                    padding: 10px 20px;
+                    text-decoration: none;
+                    border-radius: 5px;
+                    font-weight: bold;
+                ">Verify Email</a>
+            </p>
+            <p>This link will expire in 24 hours.</p>
+        `;
 
-            try {
-                await sendEmail({ to: user.email, subject: 'Verify your Bookmatcha email', html: emailContent });
-            } catch (e) {}
+        try {
+            await sendEmail({ to: user.email, subject: 'Verify your Bookmatcha email', html: emailContent });
+        } catch (e) {}
 
-            return res.status(200).end();
-        });
+        return res.status(200).end();
     });
 };
 
@@ -233,10 +236,10 @@ exports.login = async (req, res) => {
         const isEmail = username.includes('@');
 
         const query = isEmail ?
-        'SELECT * FROM users WHERE email = ?':
+        'SELECT * FROM users WHERE email_index = ?':
         'SELECT * FROM users WHERE user_name = ?';
 
-        connection.query(query, [username], async (err, results) => {
+        connection.query(query, [isEmail ? getEmailIndex(username) : username], async (err, results) => {
             if (err) {
                 return res.status(500).json({ message: "Error checking for user" });
             }
@@ -401,133 +404,120 @@ exports.updatePassword = (req, res) => {
 };
 
 // Get user information
-exports.getUserInformation = (req, res) => {
+exports.getUserInformation = async (req, res) => {
     const userId = req.user.userId;
 
     if (!userId) {
         return res.status(400).json({ message: "userId is required" });
     }
 
-    const query = 'SELECT * FROM users WHERE user_id = ?';
-    connection.query(query, [userId], (err, result) => {
-        if (err) {
-            return res.status(500).json({ message: "Error getting user information" });
-        }
-
-        if (result.length > 0) {
-            const user = result[0];
-            const formattedUser = {
-                userId: user.user_id,
-                username: user.user_name,
-                firstName: user.first_name,
-                lastName: user.last_name,
-                email: user.email,
-                profilePic: user.profile_pic,
-                createdAt: user.created_at,
-                updatedAt: user.updated_at
-            };
-            return res.status(200).json(formattedUser);
-        } else {
+    try {
+        const user = await findUserById(userId);
+        if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
-    });
+
+        return res.status(200).json({
+            userId: user.user_id,
+            username: user.user_name,
+            firstName: user.first_name,
+            lastName: user.last_name,
+            email: user.email,
+            createdAt: user.created_at,
+            updatedAt: user.updated_at
+        });
+    } catch (error) {
+        console.error('Error getting user information:', error.message);
+        return res.status(500).json({ message: "Error getting user information" });
+    }
 };
 
 // Update first or last name
-exports.updateUserInformation = (req, res) => {
+exports.updateUserInformation = async (req, res) => {
     const userId = req.user.userId;
-    const { firstName, lastName, profilePic } = req.body;
+    const { firstName, lastName } = req.body;
 
     if (!userId) {
         return res.status(400).json({ message: "userId is required" });
     }
 
-    if ([firstName, lastName, profilePic].some(value => value && typeof value !== 'string')) {
+    if ([firstName, lastName].some(value => value && typeof value !== 'string')) {
         return res.status(400).json({ message: "Fields must be text" });
     }
 
-    const fieldsToUpdate = [];
-    const values = [];
+    if ([firstName, lastName].some(value => value?.length > MAX_NAME_LENGTH)) {
+        return res.status(400).json({ message: `Names cannot exceed ${MAX_NAME_LENGTH} characters` });
+    }
 
-    if (firstName) { fieldsToUpdate.push('first_name = ?'); values.push(firstName); }
-    if (lastName) { fieldsToUpdate.push('last_name = ?'); values.push(lastName); }
-    if (profilePic) { fieldsToUpdate.push('profile_pic = ?'); values.push(profilePic); }
-
-    if (fieldsToUpdate.length === 0) {
+    if (!firstName && !lastName) {
         return res.status(400).json({ message: "At least one field to update must be provided" });
     }
 
-    const query = `UPDATE users SET ${fieldsToUpdate.join(', ')}, updated_at = NOW() WHERE user_id = ?`;
-    values.push(userId);
-
-    connection.query(query, values, (err, result) => {
-        if (err) {
-            return res.status(500).json({ message: "Error updating user information" });
-        }
-
-        if (result.affectedRows > 0) {
-            return res.status(200).json({ message: "User updated successfully" });
-        } else {
+    try {
+        if (!(await updateNames(userId, { firstName, lastName }))) {
             return res.status(404).json({ message: "User not found" });
         }
-    });
+        return res.status(200).json({ message: "User updated successfully" });
+    } catch (error) {
+        console.error('Error updating user information:', error.message);
+        return res.status(500).json({ message: "Error updating user information" });
+    }
 };
 
 // Send request to reset password
-exports.requestPasswordReset = (req, res) => {
+exports.requestPasswordReset = async (req, res) => {
     const { email } = req.body;
 
     if (!email || typeof email !== 'string') {
         return res.status(400).json({ message: "email is required" });
     }
 
-    const checkUserQuery = 'SELECT * FROM users WHERE email = ?';
-    connection.query(checkUserQuery, [email], (err, results) => {
+    let user;
+    try {
+        user = await findUserByEmail(email);
+    } catch (error) {
+        return res.status(500).json({ message: "Error checking user" });
+    }
+
+    if (!user) {
+        return res.status(200).end();
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const tokenExpiration = new Date(Date.now() + 3600000);
+
+    const updateTokenQuery = 'UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE user_id = ?';
+    connection.query(updateTokenQuery, [hashToken(resetToken), tokenExpiration, user.user_id], async (err) => {
         if (err) {
-            return res.status(500).json({ message: "Error checking user" });
+            return;
         }
 
-        if (results.length === 0) {
+        const resetUrl = `${process.env.FRONT_END_URL}/reset-password?token=${resetToken}`;
+        const emailContent = `
+            <h2>Bookmatcha Password Reset Request</h2>
+            <p>Hello,</p>
+            <p>We received a request to reset the password for your Bookmatcha account. Click the button below to reset your password:</p>
+            <p style="text-align:center;">
+                <a href="${resetUrl}" style="
+                    background-color: #44624a;
+                    color: white;
+                    padding: 10px 20px;
+                    text-decoration: none;
+                    border-radius: 5px;
+                    font-weight: bold;
+                ">Reset Password</a>
+            </p>
+            <p>This link will expire in 1 hour.</p>
+            <p>If you did not request a password reset, please ignore this email.</p>
+            <p>Do not reply to this email. This email is not monitored.</p>
+        `;
+
+        try {
+            await sendEmail({ to: user.email, subject: 'Bookmatcha Password Reset', html: emailContent });
             return res.status(200).end();
+        } catch (error) {
+            return res.status(500).json({ message: "Error sending reset email" });
         }
-
-        const user = results[0];
-        const resetToken = crypto.randomBytes(32).toString('hex');
-        const tokenExpiration = new Date(Date.now() + 3600000);
-
-        const updateTokenQuery = 'UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE user_id = ?';
-        connection.query(updateTokenQuery, [hashToken(resetToken), tokenExpiration, user.user_id], async (err) => {
-            if (err) {
-                return;
-            }
-
-            const resetUrl = `${process.env.FRONT_END_URL}/reset-password?token=${resetToken}`;
-            const emailContent = `
-                <h2>Bookmatcha Password Reset Request</h2>
-                <p>Hello,</p>
-                <p>We received a request to reset the password for your Bookmatcha account. Click the button below to reset your password:</p>
-                <p style="text-align:center;">
-                    <a href="${resetUrl}" style="
-                        background-color: #44624a;
-                        color: white;
-                        padding: 10px 20px;
-                        text-decoration: none;
-                        border-radius: 5px;
-                        font-weight: bold;
-                    ">Reset Password</a>
-                </p>
-                <p>This link will expire in 1 hour.</p>
-                <p>If you did not request a password reset, please ignore this email.</p>
-                <p>Do not reply to this email. This email is not monitored.</p>
-            `;
-
-            try {
-                await sendEmail({ to: user.email, subject: 'Bookmatcha Password Reset', html: emailContent });
-                return res.status(200).end();
-            } catch (error) {
-                return res.status(500).json({ message: "Error sending reset email" });
-            }
-        });
     });
 };
 
@@ -561,8 +551,8 @@ exports.resetPassword = (req, res) => {
                 return res.status(500).json({ message: "Failed to reset password" });
             }
 
-            const updateQuery = 'UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE email = ?';
-            connection.query(updateQuery, [hashedPassword, user.email], (err) => {
+            const updateQuery = 'UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE user_id = ?';
+            connection.query(updateQuery, [hashedPassword, user.user_id], (err) => {
                 if (err) {
                     return res.status(500).json({ message: "Failed to reset password" });
                 }

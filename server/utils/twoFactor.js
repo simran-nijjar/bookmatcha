@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const connection = require('../config/db');
 const sendEmail = require('./sendEmail');
+const { inTransaction } = require('./inTransaction');
 
 const CODE_LENGTH_MS = 10 * 60 * 1000;
 const RESEND_WAIT_MS = 60 * 1000;
@@ -19,21 +20,6 @@ const hashCode = (userId, purpose, code) => (
 const maskEmail = (email) => email.replace(/^(.).*@/, '$1***@');
 
 const secondsUntil = (time) => Math.max(0, Math.ceil((time - Date.now()) / 1000));
-
-const inTransaction = async (work) => {
-    const db = await connection.promise().getConnection();
-    try {
-        await db.beginTransaction();
-        const result = await work(db);
-        await db.commit();
-        return result;
-    } catch (error) {
-        await db.rollback().catch(() => {});
-        throw error;
-    } finally {
-        db.release();
-    }
-};
 
 const reserveCode = (userId, purpose, code) => inTransaction(async (db) => {
     await db.query(

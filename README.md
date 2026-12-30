@@ -38,6 +38,7 @@
 - JWT access and refresh tokens stored in httpOnly cookies
 - Password hashing with bcrypt (12 salt rounds)
 - Email verification required before login
+- Emails and names are encrypted with a separate key for each user (DEK), which is itself encrypted with a main key (KEK) kept outside the database
 - Two-factor login for every user, with one-time codes sent by email
 - Backend input validation on all endpoints
 - Parameterized SQL queries to prevent SQL injection
@@ -80,7 +81,7 @@ cp client/.env.example client/.env
 cp server/.env.example server/.env
 ```
 
-`ACCESS_SECRET` and `REFRESH_SECRET` should be two different random values. Run this once for each:
+`ACCESS_SECRET`, `REFRESH_SECRET`, `DATA_KEK` and `EMAIL_INDEX_KEY` should be four different random values. Run this once for each:
 
 ```bash
 openssl rand -hex 32

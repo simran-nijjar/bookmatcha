@@ -11,6 +11,7 @@ if (missingSettings.length > 0) {
 
 const app = require('./app');
 const connection = require('./config/db');
+const { secureUsers } = require('./utils/users');
 
 // Cleanup job - delete unverified accounts older than their verification token expiry date, runs at startup and once a day
 const runCleanup = () => {
@@ -44,6 +45,20 @@ process.on('unhandledRejection', (reason) => {
   process.exit(1);
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
-});
+const start = async () => {
+    try {
+        const updated = await secureUsers();
+        console.log(`User data is encrypted (${updated} updated)`);
+    } catch (error) {
+        console.error('Could not check the encrypted user data:', error.message);
+        if (process.env.NODE_ENV === 'production') {
+            process.exit(1);
+        }
+    }
+
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+};
+
+start();

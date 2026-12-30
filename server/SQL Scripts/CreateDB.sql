@@ -26,9 +26,11 @@ CREATE TABLE IF NOT EXISTS books (
 CREATE TABLE IF NOT EXISTS users (
     user_id INT(11) NOT NULL AUTO_INCREMENT,
     user_name VARCHAR(20) NOT NULL UNIQUE,
-    first_name VARCHAR(100) DEFAULT NULL,
-    last_name VARCHAR(100) DEFAULT NULL,
-    email VARCHAR(255) DEFAULT NULL,
+    first_name VARCHAR(1024) DEFAULT NULL,
+    last_name VARCHAR(1024) DEFAULT NULL,
+    email VARCHAR(1024) DEFAULT NULL,
+    email_index CHAR(64) DEFAULT NULL,
+    data_key VARCHAR(255) DEFAULT NULL,
     password VARCHAR(255) DEFAULT NULL,
     profile_pic TEXT DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -39,7 +41,7 @@ CREATE TABLE IF NOT EXISTS users (
     verification_token VARCHAR(64) DEFAULT NULL,
     verification_token_expiry DATETIME DEFAULT NULL,
     PRIMARY KEY (user_id),
-    UNIQUE KEY Email (email)
+    UNIQUE KEY unique_email_index (email_index)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------

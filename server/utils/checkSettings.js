@@ -9,6 +9,8 @@ const REQUIRED_SETTINGS = [
     'EMAIL_USER',
     'EMAIL_API_KEY',
     'GOOGLE_BOOKS_API_KEY',
+    'DATA_KEK',
+    'EMAIL_INDEX_KEY',
 ];
 
 const getMissingSettings = (env) => REQUIRED_SETTINGS.filter((name) => !env[name]?.trim());

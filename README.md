@@ -117,3 +117,25 @@ npm run dev
 
 The app will be available at `http://localhost:3000`.
 
+---
+
+## Tests
+
+Client tests and lint:
+
+```bash
+cd client
+npm test
+npm run lint
+```
+
+Server tests need a running MySQL server. They create a temporary database and delete it afterwards, so your own data is not touched.
+
+```bash
+cd server
+TEST_MYSQL_PASSWORD=your_password npm test
+```
+
+`TEST_MYSQL_HOST`, `TEST_MYSQL_PORT` and `TEST_MYSQL_USER` are optional. They default to `127.0.0.1`, `3306` and `root`.
+
+GitHub Actions runs all of these on every push to `main` and on pull requests.

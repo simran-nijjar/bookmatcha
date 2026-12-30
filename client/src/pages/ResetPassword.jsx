@@ -3,6 +3,8 @@ import '../styles.css';
 import { useNavigate, useSearchParams } from 'react-router';
 import PasswordChecklist from 'react-password-checklist';
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
+import { useBusy } from '../components/useBusy';
 import { PasswordInput } from '../components/PasswordInput';
 
 export const ResetPassword = () => {
@@ -10,6 +12,7 @@ export const ResetPassword = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
+    const { busy, run } = useBusy();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
 
@@ -57,7 +60,7 @@ export const ResetPassword = () => {
     </p>
 
     <div className="auth-wrapper">
-      <form className="auth-card" onSubmit={resetPassword} noValidate>
+      <form className="auth-card" onSubmit={(event) => run('reset', resetPassword, event)} noValidate>
 
         <PasswordInput
             id="password"
@@ -92,12 +95,9 @@ export const ResetPassword = () => {
           {message && <p className="success-text">{message}</p>}
         </div>
 
-        <button
-          type="submit"
-          className="theme-custom auth-button"
-        >
-          Reset Password
-        </button>
+        <LoadingButton type="submit" className="theme-custom auth-button" isLoading={busy !== null} loadingText="Resetting..." disabled={message !== ''}>
+                        Reset Password
+                    </LoadingButton>
 
         <div className="auth-links">
           <p>

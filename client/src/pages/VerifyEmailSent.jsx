@@ -1,7 +1,10 @@
 import '../styles.css';
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
+import { useBusy } from '../components/useBusy';
 
 export const VerifyEmailSent = () => {
+    const { busy, run } = useBusy();
 
     const resendEmail = async () => {
         const email = localStorage.getItem('pendingVerificationEmail');
@@ -25,9 +28,9 @@ export const VerifyEmailSent = () => {
             <div className="auth-wrapper">
                 <div className="auth-card">
                     <p style={{ textAlign: 'center' }}>Didn't receive an email?</p>
-                    <button className="theme-custom w-100" onClick={resendEmail}>
+                    <LoadingButton className="theme-custom w-100" isLoading={busy !== null} loadingText="Sending..." onClick={() => run('resend', resendEmail)}>
                         Resend verification email
-                    </button>
+                    </LoadingButton>
                     <div className="auth-links">
                         <p>Already verified? <a href="/login">Login</a></p>
                     </div>

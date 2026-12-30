@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import '../styles.css';
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
+import { useBusy } from '../components/useBusy';
 
 export const ForgotPassword = () => {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const { busy, run } = useBusy();
 
     const onChange = (event) => {
         setEmail(event.target.value);
@@ -46,7 +49,7 @@ export const ForgotPassword = () => {
       </p>
 
       <div className="auth-wrapper">
-        <form className="auth-card" onSubmit={requestPasswordReset} noValidate>
+        <form className="auth-card" onSubmit={(event) => run('request', requestPasswordReset, event)} noValidate>
           <label htmlFor="email" className="form-label">Email</label>
           <input
             id="email"
@@ -63,12 +66,9 @@ export const ForgotPassword = () => {
             {error && <p className="error-text">{error}</p>}
           </div>
 
-          <button
-            type="submit"
-            className="theme-custom auth-button"
-          >
-            Reset
-          </button>
+          <LoadingButton type="submit" className="theme-custom auth-button" isLoading={busy !== null} loadingText="Sending...">
+                        Reset
+                    </LoadingButton>
 
           <div className="auth-links">
             <p>

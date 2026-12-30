@@ -20,6 +20,8 @@ import { UserReview } from './pages/UserReview';
 import { BookRecommendations } from './pages/BookRecommendations';
 import SearchBar from './components/SearchBar';
 import { RequireAuth } from './components/RequireAuth';
+import { LoadingButton } from './components/LoadingButton';
+import { useBusy } from './components/useBusy';
 import { LoadingScreen } from './components/LoadingScreen';
 import './styles.css';
 import api from './api/api';
@@ -27,6 +29,7 @@ import api from './api/api';
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
+  const { busy, run } = useBusy();
 
   // Check login status by hitting the backend, not localStorage
   useEffect(() => {
@@ -98,12 +101,9 @@ if (authLoading) {
                   </li>
 
                   <li className="nav-item">
-                    <button
-                      className="nav-link cozy-link logout-btn"
-                      onClick={handleLogout}
-                    >
+                    <LoadingButton className="nav-link cozy-link logout-btn" isLoading={busy !== null} loadingText="Logging out..." onClick={() => run('logout', handleLogout)}>
                       Logout
-                    </button>
+                    </LoadingButton>
                   </li>
                 </>
               )}

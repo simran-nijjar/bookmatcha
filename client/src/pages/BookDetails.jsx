@@ -3,6 +3,7 @@ import '../styles.css';
 import { useParams } from 'react-router';
 import DOMPurify from 'dompurify';
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
 import StarRating from '../components/StarRating';
 import { BookCover } from '../components/BookCover';
 import { ShelfSelector } from '../components/ShelfSelector';
@@ -143,9 +144,9 @@ export function BookDetails() {
             fetchShelfEntry(bookId);
         } catch (err) {
             var message = err.response?.data?.message;
-            if (message.includes('rating')) {
+            if (message?.includes('rating')) {
                 setError('You must give the book a rating.');
-            } else if (message.includes('cannot exceed')) {
+            } else if (message?.includes('cannot exceed')) {
                 setError('Review cannot exceed 2000 characters');
             } else {
                 setError('Error saving rating. Please try again later.');
@@ -321,9 +322,9 @@ export function BookDetails() {
                         {writtenReview.length}/2000
                     </div> 
                     <div style={{textAlign: 'center'}}>
-                        <button className="theme-custom" type="submit" style={{ marginTop: '10px' }}>
+                        <LoadingButton type="submit" isLoading={submitting} loadingText="Saving..." style={{ marginTop: '10px' }}>
                             {existingReview ? 'Update Review' : 'Save Review'}
-                        </button>
+                        </LoadingButton>
                     </div>
                 </form>
                 {error && <p className="error-text">{error}</p>}

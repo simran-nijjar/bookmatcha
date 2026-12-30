@@ -172,6 +172,30 @@ body {
 }
 
 
+.button-spinner {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 8px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.125em;
+    animation: spin 0.8s linear infinite;
+}
+
+.theme-custom[aria-busy='true'] {
+    background-color: #44624a;
+    cursor: progress;
+    opacity: 0.85;
+}
+
+.book-card-loading {
+    cursor: progress !important;
+    opacity: 0.6;
+}
+
+
 /* ============================================================
    6. CARDS & GRID
    ============================================================ */

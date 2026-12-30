@@ -2,6 +2,8 @@ import { useState } from 'react';
 import '../styles.css';
 import { useLocation, useNavigate } from "react-router";
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
+import { useBusy } from '../components/useBusy';
 import { CodeForm } from '../components/CodeForm';
 import { PasswordInput } from '../components/PasswordInput';
 
@@ -12,6 +14,7 @@ export const Login = ({ onLogin }) => {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [codeStep, setCodeStep] = useState(null);
+    const { busy, run } = useBusy();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -100,7 +103,7 @@ export const Login = ({ onLogin }) => {
             <p className="subtitle">Welcome back to bookmatcha</p>
 
             <div className="auth-wrapper">
-                <form className="auth-card" onSubmit={login} noValidate>
+                <form className="auth-card" onSubmit={(event) => run('login', login, event)} noValidate>
 
                     <label htmlFor="username" className="form-label">Username or email</label>
                     <input
@@ -127,12 +130,9 @@ export const Login = ({ onLogin }) => {
                         {error && <p className="error-text">{error}</p>}
                     </div>
 
-                    <button
-                        type="submit"
-                        className="theme-custom w-100"
-                    >
+                    <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy !== null} loadingText="Logging in...">
                         Login
-                    </button>
+                    </LoadingButton>
 
                     <div className="auth-links">
                         <p>Forgot password? <a href="/forgot-password">Reset</a></p>

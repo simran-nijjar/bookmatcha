@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import '../styles.css';
 import { useNavigate } from 'react-router';
 import api from '../api/api';
+import { useBusy } from '../components/useBusy';
 import StarRating from '../components/StarRating';
 import { BookCover } from '../components/BookCover';
 
@@ -17,6 +18,7 @@ export const BookRecommendations = () => {
   const [averageRatings, setAverageRatings] = useState({});
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const { busy, run } = useBusy();
   const navigate = useNavigate();
 
   // Fetch user's books from backend
@@ -178,7 +180,7 @@ export const BookRecommendations = () => {
 
           <div className="recommendations-grid">
             {recommendedBooks.map(book => (
-              <div key={book.book_id} className="book-card" onClick={() => insertBook(book)} style={{ cursor: 'pointer'}}>
+              <div key={book.book_id} className={`book-card ${busy === book.book_id ? 'book-card-loading' : ''}`} aria-busy={busy === book.book_id} onClick={() => run(book.book_id, () => insertBook(book))} style={{ cursor: 'pointer'}}>
 
                 <BookCover
                     src={book.image_link}

@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import '../styles.css';
 import PasswordChecklist from "react-password-checklist";
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
+import { useBusy } from '../components/useBusy';
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 // On this page the user can update their informations
 
 export const UserAccount = () => {
     const [loading, setLoading] = useState(true);
+    const { busy, run } = useBusy();
     const [username, setUsername] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -40,13 +43,13 @@ export const UserAccount = () => {
     const handleNewConfirmPasswordChaange = (e) => setNewConfirmPassword(e.target.value);
 
     const handleUpdateFirstName = () => {
-        api.put('users/userid', { firstName })
+        return api.put('users/userid', { firstName })
             .then(() => setNameUpdateStatus({ text: 'First name updated successfully!', isError: false }))
             .catch(() => setNameUpdateStatus({ text: 'Error updating first name.', isError: true }));
     };
 
     const handleUpdateLastName = () => {
-        api.put('users/userid', { lastName })
+        return api.put('users/userid', { lastName })
             .then(() => setNameUpdateStatus({ text: 'Last name updated successfully!', isError: false }))
             .catch(() => setNameUpdateStatus({ text: 'Error updating last name.', isError: true }));
     };
@@ -82,7 +85,7 @@ export const UserAccount = () => {
 
     const handleUpdatePassword = async () => {
         if (await validateCurrentPassword() && validateNewPassword()) {
-            api.put('users/password', { currentPassword, newPassword })
+            await api.put('users/password', { currentPassword, newPassword })
                 .then(() => setPasswordUpdateStatus({ text: 'Password updated successfully!', isError: false }))
                 .catch(() => setPasswordUpdateStatus({ text: 'Error updating password.', isError: true }));
         }
@@ -107,9 +110,9 @@ export const UserAccount = () => {
                         onChange={handleFirstNameChange}
                         className="form-control mb-3"
                     />
-                    <button className="theme-custom" onClick={handleUpdateFirstName}>
+                    <LoadingButton isLoading={busy === 'firstName'} disabled={busy !== null} loadingText="Saving..." onClick={() => run('firstName', handleUpdateFirstName)}>
                         Update First Name
-                    </button>
+                    </LoadingButton>
 
                     <input
                         type="text"
@@ -119,9 +122,9 @@ export const UserAccount = () => {
                         className="form-control mb-3"
                         style={{ marginTop: '12px' }}
                     />
-                    <button className="theme-custom" onClick={handleUpdateLastName} style={{ marginTop: '8px' }}>
+                    <LoadingButton isLoading={busy === 'lastName'} disabled={busy !== null} loadingText="Saving..." onClick={() => run('lastName', handleUpdateLastName)} style={{ marginTop: '8px' }}>
                         Update Last Name
-                    </button>
+                    </LoadingButton>
 
                     {nameUpdateStatus && <p className={nameUpdateStatus.isError ? 'error-text' : 'success-text'} style={{ marginTop: '10px' }}>{nameUpdateStatus.text}</p>}
                 </div>
@@ -194,9 +197,9 @@ export const UserAccount = () => {
                         messages={{specialChar: "Password has a special character."}}
                     />
 
-                    <button className="theme-custom" onClick={handleUpdatePassword} style={{ marginTop: '12px' }}>
+                    <LoadingButton isLoading={busy === 'password'} disabled={busy !== null} loadingText="Updating..." onClick={() => run('password', handleUpdatePassword)} style={{ marginTop: '12px' }}>
                         Update Password
-                    </button>
+                    </LoadingButton>
 
                     {passwordUpdateStatus && <p className={passwordUpdateStatus.isError ? 'error-text' : 'success-text'} style={{ marginTop: '10px' }}>{passwordUpdateStatus.text}</p>}
                 </div>

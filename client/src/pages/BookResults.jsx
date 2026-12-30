@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import '../styles.css'
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import api from '../api/api';
+import { useBusy } from '../components/useBusy';
 import StarRating from '../components/StarRating';
 import { BookCover } from '../components/BookCover';
 import { fetchResults } from '../components/SearchUtilities';
@@ -17,6 +18,7 @@ export function BookResults() {
   const currentPage = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
   const [results, setResults] = useState([]);
   const [hasMore, setHasMore] = useState(false);
+  const { busy, run } = useBusy();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [averageRatings, setAverageRatings] = useState({});
@@ -112,7 +114,7 @@ export function BookResults() {
           {/* Display book thumbnail, title, and author */}
           <div className="recommendations-grid">
             {results.map((book, index) => (
-              <div key={index} className="book-card" onClick={() => insertBook(book)} style={{ cursor: 'pointer'}}>
+              <div key={index} className={`book-card ${busy === book.id ? 'book-card-loading' : ''}`} aria-busy={busy === book.id} onClick={() => run(book.id, () => insertBook(book))} style={{ cursor: 'pointer'}}>
 
                 <BookCover
                     src={book.volumeInfo.imageLinks?.thumbnail}

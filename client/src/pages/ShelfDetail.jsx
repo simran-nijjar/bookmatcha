@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import '../styles.css';
 import { useParams, useNavigate, Link } from 'react-router';
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
+import { useBusy } from '../components/useBusy';
 import StarRating from '../components/StarRating';
 import { BookCover } from '../components/BookCover';
 
@@ -18,6 +20,7 @@ export const ShelfDetail = () => {
     const [shelfName, setShelfName] = useState('');
     const [error, setError]         = useState('');
     const [loading, setLoading]     = useState(true);
+    const { busy, run } = useBusy();
 
     const fetchShelfBooks = useCallback(async () => {
         try {
@@ -51,7 +54,7 @@ export const ShelfDetail = () => {
         if (!confirm) return;
         try {
             await api.delete(`user-books/${bookId}`);
-            fetchShelfBooks();
+            await fetchShelfBooks();
         } catch {
             setError('Error removing book. Please try again.');
         }
@@ -218,8 +221,12 @@ export const ShelfDetail = () => {
                                         View Book
                                     </button>
 
-                                    <button
-                                        onClick={() => handleRemoveBook(book.book_id)}
+                                    <LoadingButton
+                                        className=""
+                                        isLoading={busy === book.book_id}
+                                        disabled={busy !== null}
+                                        loadingText="Removing..."
+                                        onClick={() => run(book.book_id, () => handleRemoveBook(book.book_id))}
                                         style={{
                                             background: 'none',
                                             border: 'none',
@@ -233,7 +240,7 @@ export const ShelfDetail = () => {
                                         }}
                                     >
                                         Remove
-                                    </button>
+                                    </LoadingButton>
                                 </div>
                             </div>
                         </div>

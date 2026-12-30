@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { LoadingButton } from './LoadingButton';
+import { useBusy } from './useBusy';
 
 const getSecondsLeft = (time) => Math.max(0, Math.ceil((time - Date.now()) / 1000));
 
@@ -6,7 +8,7 @@ export const CodeForm = ({ email, resendIn, submitLabel, onSubmit, onResend, onC
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
-    const [busy, setBusy] = useState(false);
+    const { busy, run } = useBusy();
     const [resendAt, setResendAt] = useState(() => Date.now() + resendIn * 1000);
     const [secondsLeft, setSecondsLeft] = useState(resendIn);
 
@@ -17,9 +19,7 @@ export const CodeForm = ({ email, resendIn, submitLabel, onSubmit, onResend, onC
         return () => clearInterval(timer);
     }, [resendAt]);
 
-    const run = async (action) => {
-        if (busy) return;
-        setBusy(true);
+    const attempt = (name, action) => run(name, async () => {
         setError('');
         setMessage('');
         try {
@@ -28,10 +28,8 @@ export const CodeForm = ({ email, resendIn, submitLabel, onSubmit, onResend, onC
             const data = err.response?.data;
             if (data?.resendIn) setResendAt(Date.now() + data.resendIn * 1000);
             setError(data?.message || 'Something went wrong. Please try again later.');
-        } finally {
-            setBusy(false);
         }
-    };
+    });
 
     const submit = (event) => {
         event.preventDefault();
@@ -40,10 +38,10 @@ export const CodeForm = ({ email, resendIn, submitLabel, onSubmit, onResend, onC
             setError('Please enter the 6-digit code.');
             return;
         }
-        run(() => onSubmit(code));
+        attempt('submit', () => onSubmit(code));
     };
 
-    const resend = () => run(async () => {
+    const resend = () => attempt('resend', async () => {
         const wait = await onResend();
         setCode('');
         setResendAt(Date.now() + wait * 1000);
@@ -71,13 +69,15 @@ export const CodeForm = ({ email, resendIn, submitLabel, onSubmit, onResend, onC
                 {message && <p>{message}</p>}
             </div>
 
-            <button type="submit" className="theme-custom w-100" disabled={busy}>{submitLabel}</button>
+            <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy === 'submit'} disabled={busy !== null} loadingText="Checking...">
+                {submitLabel}
+            </LoadingButton>
 
             <div className="code-actions">
-                <button type="button" className="text-button" onClick={resend} disabled={busy || secondsLeft > 0}>
+                <LoadingButton className="text-button" isLoading={busy === 'resend'} disabled={busy !== null || secondsLeft > 0} loadingText="Sending..." onClick={resend}>
                     {secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
-                </button>
-                <button type="button" className="text-button" onClick={onCancel}>Cancel</button>
+                </LoadingButton>
+                <button type="button" className="text-button" onClick={onCancel} disabled={busy !== null}>Cancel</button>
             </div>
         </form>
     );

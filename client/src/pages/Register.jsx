@@ -3,6 +3,8 @@ import '../styles.css';
 import { useNavigate } from 'react-router';
 import PasswordChecklist from "react-password-checklist";
 import api from '../api/api';
+import { LoadingButton } from '../components/LoadingButton';
+import { useBusy } from '../components/useBusy';
 import { PasswordInput } from '../components/PasswordInput';
 
 export const Register = () => {
@@ -11,6 +13,7 @@ export const Register = () => {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
+    const { busy, run } = useBusy();
     const navigate = useNavigate();
 
     const onChange = (event) => {
@@ -110,7 +113,7 @@ export const Register = () => {
             <p className="subtitle">Create your bookmatcha account</p>
 
             <div className="auth-wrapper">
-                <form className="auth-card" onSubmit={register} noValidate>
+                <form className="auth-card" onSubmit={(event) => run('register', register, event)} noValidate>
 
                     <label htmlFor="username" className="form-label">Username</label>
                     <input
@@ -167,12 +170,9 @@ export const Register = () => {
                         {error && <p className="error-text">{error}</p>}
                     </div>
 
-                    <button
-                        type="submit"
-                        className="theme-custom w-100"
-                    >
+                    <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy !== null} loadingText="Creating your account...">
                         Register
-                    </button>
+                    </LoadingButton>
 
                     <div className="auth-links">
                         <p>Already have an account? <a href="/login">Login</a></p>

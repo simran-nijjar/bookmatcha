@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, getEmailToken } = require('./helpers');
+const { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, getEmailToken, getLoginCode } = require('./helpers');
 
 setUp();
 
@@ -16,6 +16,8 @@ test('a new user can sign up, verify their email, log in and log out', async () 
     await client.post('/api/users/verify-email').send({ token: saved.verification_token }).expect(400);
     await client.post('/api/users/verify-email').send({ token }).expect(200);
     await client.post('/api/users/login').send({ username: 'newuser@example.online', password: PASSWORD }).expect(200);
+    await client.get('/api/users/userid').expect(401);
+    await client.post('/api/users/login/verify').send({ code: getLoginCode() }).expect(200);
 
     const me = await client.get('/api/users/userid').expect(200);
     assert.equal(me.body.username, 'newuser');
@@ -66,7 +68,8 @@ test('a login with a password that is not text is refused without crashing', asy
 test('logging out ends the session, even for a copied refresh cookie', async () => {
     await createUser('leaver');
     const client = newClient();
-    const login = await client.post('/api/users/login').send({ username: 'leaver', password: PASSWORD }).expect(200);
+    await client.post('/api/users/login').send({ username: 'leaver', password: PASSWORD }).expect(200);
+    const login = await client.post('/api/users/login/verify').send({ code: getLoginCode() }).expect(200);
     const copied = login.headers['set-cookie'].find((cookie) => cookie.startsWith('refreshToken=')).split(';')[0];
 
     await newClient().post('/api/users/refresh-token').set('Cookie', copied).expect(200);

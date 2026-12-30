@@ -13,6 +13,8 @@ const loginLimiter = createLimiter({ windowMs: 15 * MINUTE, limit: 10, skipSucce
 const passwordLimiter = createLimiter({ windowMs: 15 * MINUTE, limit: 10, skipSuccessfulRequests: true });
 const emailLimiter = createLimiter({ windowMs: 60 * MINUTE, limit: 5 });
 const registerLimiter = createLimiter({ windowMs: 60 * MINUTE, limit: 10 });
+const codeLimiter = createLimiter({ windowMs: 15 * MINUTE, limit: 10, skipSuccessfulRequests: true });
+const codeEmailLimiter = createLimiter({ windowMs: 60 * MINUTE, limit: 20 });
 const searchLimiter = createLimiter({ windowMs: MINUTE, limit: 60 });
 
-module.exports = { loginLimiter, passwordLimiter, emailLimiter, registerLimiter, searchLimiter };
+module.exports = { loginLimiter, passwordLimiter, emailLimiter, registerLimiter, codeLimiter, codeEmailLimiter, searchLimiter };

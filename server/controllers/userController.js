@@ -1,13 +1,14 @@
 const bcrypt = require("bcryptjs");
 const connection = require('../config/db');
-const { generateAccessToken, generateRefreshToken } = require('../utils/generateToken');
+const { generateAccessToken } = require('../utils/generateToken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
 const { hashToken } = require('../utils/hashToken');
 const { isValidPassword } = require('../utils/validation');
-const { createSession, isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
+const { isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
 const { containsProfanity } = require('../utils/contentFilter');
 const { createSystemShelves } = require('./shelfController');
+const { startTwoFactorLogin } = require('./twoFactorController');
 const saltRounds = 12;
 const REGISTER_SUCCESS_MESSAGE = "Registration successful. Please check your email to verify your account.";
 
@@ -255,32 +256,8 @@ exports.login = async (req, res) => {
                 return res.status(403).json({ message: "Please verify your email before logging in." });
             }
 
-            createSession(user.user_id, (err, sessionId) => {
-                if (err) {
-                    return res.status(500).json({ message: "Error creating session" });
-                }
-
-                const accessToken = generateAccessToken({ userId: user.user_id });
-                const refreshToken = generateRefreshToken({ userId: user.user_id, sessionId });
-
-                const isProduction = process.env.NODE_ENV === 'production';
-
-                res.cookie('token', accessToken, {
-                    httpOnly: true,
-                    secure: isProduction,
-                    sameSite: isProduction ? 'Strict' : 'Lax',
-                    maxAge: 3600000
-                });
-
-                res.cookie('refreshToken', refreshToken, {
-                    httpOnly: true,
-                    secure: isProduction,
-                    sameSite: isProduction ? 'Strict' : 'Lax',
-                    maxAge: 7 * 24 * 60 * 60 * 1000
-                });
-
-                return res.status(200).json({ message: "Logged in successfully" });
-            });
+            req.loginUser = user;
+            return startTwoFactorLogin(req, res);
         });
     } catch (error) {
         return res.status(500).json({ message: "Server error" });

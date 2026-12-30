@@ -2,6 +2,7 @@ import { useState } from 'react';
 import '../styles.css';
 import { useLocation, useNavigate } from "react-router";
 import api from '../api/api';
+import { CodeForm } from '../components/CodeForm';
 import { PasswordInput } from '../components/PasswordInput';
 
 // This file contains the form the user sees when they login and the login processes
@@ -10,6 +11,7 @@ export const Login = ({ onLogin }) => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [codeStep, setCodeStep] = useState(null);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -20,6 +22,20 @@ export const Login = ({ onLogin }) => {
         } else if (name === 'Password') {
             setPassword(value);
         }
+    };
+
+    const verifyCode = async (code) => {
+        await api.post('users/login/verify', { code });
+        onLogin?.();
+        navigate(location.state?.from || "/home", { replace: true });
+    };
+
+    const resendCode = async () => (await api.post('users/login/resend')).data.resendIn;
+
+    const cancelCode = () => {
+        setCodeStep(null);
+        setPassword('');
+        setError('');
     };
 
     // Method to handle login
@@ -40,22 +56,42 @@ export const Login = ({ onLogin }) => {
         try {
             const res = await api.post('users/login', { username, password });
 
-            if (res.status === 200) {
-                onLogin?.();
-                navigate(location.state?.from || "/home", { replace: true });
-            }
+            setCodeStep(res.data);
         } catch (err) {
             if (err.response?.status === 403) {
                 setError('Please verify your email before logging in. Check your inbox.');
             } else if (err.response?.status === 401) {
                 setError('Invalid username/email or password please try again.');
             } else if (err.response?.status === 429) {
-                setError('Too many login attempts. Please try again in 15 minutes.');
+                setError(err.response.data?.message?.includes('codes')
+                    ? err.response.data.message
+                    : 'Too many login attempts. Please try again in 15 minutes.');
             } else {
                 setError('Login failed. Please try again later.');
             }
         }
     };
+
+    if (codeStep) {
+        return (
+            <div className="page-container">
+                <h1 className="title">Check your email</h1>
+                <p className="subtitle">Enter your code to finish logging in</p>
+                <div className="auth-wrapper">
+                    <div className="auth-card">
+                        <CodeForm
+                            email={codeStep.email}
+                            resendIn={codeStep.resendIn}
+                            submitLabel="Verify"
+                            onSubmit={verifyCode}
+                            onResend={resendCode}
+                            onCancel={cancelCode}
+                        />
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="page-container">

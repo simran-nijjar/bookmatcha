@@ -56,6 +56,22 @@ CREATE TABLE IF NOT EXISTS sessions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
+-- Table: two_factor_codes
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS two_factor_codes (
+    user_id INT(11) NOT NULL,
+    purpose ENUM('login', 'settings') NOT NULL,
+    code_hash CHAR(64) DEFAULT NULL,
+    expires_at DATETIME(3) DEFAULT NULL,
+    sent_at DATETIME(3) DEFAULT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    send_count INT NOT NULL DEFAULT 0,
+    window_started_at DATETIME(3) DEFAULT NULL,
+    PRIMARY KEY (user_id, purpose),
+    CONSTRAINT fk_two_factor_codes_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
 -- Table: reviews
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS reviews (

@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const connection = require('../config/db');
+const { generateAccessToken, generateRefreshToken } = require('./generateToken');
 
 const SESSION_LENGTH_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -10,6 +11,18 @@ const createSession = (userId, callback) => {
 
     const query = 'INSERT INTO sessions (session_id, user_id, expires_at) VALUES (?, ?, ?)';
     connection.query(query, [sessionId, userId, expiresAt], (err) => callback(err, sessionId));
+};
+
+const startSession = async (res, userId) => {
+    const sessionId = await new Promise((resolve, reject) => {
+        createSession(userId, (err, id) => (err ? reject(err) : resolve(id)));
+    });
+
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cookieOptions = { httpOnly: true, secure: isProduction, sameSite: isProduction ? 'Strict' : 'Lax' };
+
+    res.cookie('token', generateAccessToken({ userId }), { ...cookieOptions, maxAge: 3600000 });
+    res.cookie('refreshToken', generateRefreshToken({ userId, sessionId }), { ...cookieOptions, maxAge: SESSION_LENGTH_MS });
 };
 
 const isSessionActive = (sessionId, userId, callback) => {
@@ -34,4 +47,4 @@ const getSessionId = (req) => {
     }
 };
 
-module.exports = { createSession, isSessionActive, deleteSession, deleteUserSessions, getSessionId };
+module.exports = { startSession, isSessionActive, deleteSession, deleteUserSessions, getSessionId };

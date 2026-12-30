@@ -23,6 +23,10 @@ const runCleanup = () => {
     connection.query('DELETE FROM sessions WHERE expires_at < ?', [new Date()], (err) => {
         if (err) console.error('Session cleanup failed:', err);
     });
+
+    connection.query('DELETE FROM two_factor_codes WHERE window_started_at < ?', [new Date(Date.now() - 24 * 60 * 60 * 1000)], (err) => {
+        if (err) console.error('Code cleanup failed:', err);
+    });
 };
 
 runCleanup();

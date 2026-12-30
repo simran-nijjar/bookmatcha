@@ -14,7 +14,7 @@ const mockApi = ({ loggedIn }) => {
         }
         return Promise.resolve({ data: [] });
     });
-    api.post.mockResolvedValue({ status: 200, data: {} });
+    api.post.mockResolvedValue({ status: 200, data: { email: 'a***@example.com', resendIn: 60 } });
 };
 
 const openApp = (path) => {
@@ -38,8 +38,12 @@ test('sends logged-out visitors to login, then back to the page they wanted', as
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 
+    fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '012345' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+
     expect(await screen.findByText('My Bookshelf', { selector: 'h1' })).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password });
+    expect(api.post).toHaveBeenCalledWith('users/login/verify', { code: '012345' });
 });
 
 test('loads a search from the URL and disables Next on the last page', async () => {

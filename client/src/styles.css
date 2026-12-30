@@ -449,6 +449,33 @@ body {
     margin-bottom: 10px;
 }
 
+.code-input {
+    font-size: 24px;
+    letter-spacing: 8px;
+    text-align: center;
+}
+
+.code-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 15px;
+}
+
+.text-button {
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: #44624a;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.text-button:disabled {
+    color: #5b6d5d;
+    text-decoration: none;
+}
+
 .auth-links {
     text-align: center;
     margin-top: 15px;

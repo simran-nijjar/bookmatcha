@@ -109,9 +109,12 @@ const createUser = async (username) => {
     return { userId, username, email };
 };
 
+const getLoginCode = () => emails.at(-1).html.match(/>([0-9]{6})</)[1];
+
 const logIn = async (username, password = PASSWORD) => {
     const client = newClient();
     await client.post('/api/users/login').send({ username, password }).expect(200);
+    await client.post('/api/users/login/verify').send({ code: getLoginCode() }).expect(200);
     return client;
 };
 
@@ -121,4 +124,4 @@ const getShelf = async (client, slug) => (await client.get('/api/shelves').expec
 
 const getEmailToken = (email) => email.html.match(/token=([0-9a-f]+)/)[1];
 
-module.exports = { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, createBook, getShelf, getEmailToken };
+module.exports = { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, createBook, getShelf, getEmailToken, getLoginCode };

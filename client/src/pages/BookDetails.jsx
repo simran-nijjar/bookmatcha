@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import DOMPurify from 'dompurify';
 import api from '../api/api';
 import StarRating from '../components/StarRating';
+import { BookCover } from '../components/BookCover';
 import { ShelfSelector } from '../components/ShelfSelector';
 import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
 
@@ -109,11 +110,11 @@ export function BookDetails() {
             }
             setRating(newRating);
             fetchReviews(bookId);
-            fetchExistingReview(bookId);
+            await fetchExistingReview(bookId);
             fetchShelfEntry(bookId);
         } catch (err) {
             var message = err.response?.data?.message;
-            if (message.includes('rating')) {
+            if (message?.includes('rating')) {
                 setError('You must give the book a rating');
             } else {
                 setError('Error saving rating. Please try again later.');
@@ -197,15 +198,11 @@ export function BookDetails() {
 
             {/* LEFT COLUMN — cover, shelf selector, rating */}
             <div style={{ width: '200px', flex: '0 0 200px',}}>
-                {book.volumeInfo?.imageLinks?.thumbnail ? (
-                    <img
-                        src={book.volumeInfo.imageLinks.thumbnail}
-                        alt={book.volumeInfo.title}
-                        style={{ width: '200px', borderRadius: '4px', display: 'block' }}
-                    />
-                ) : (
-                    <div style={{ width: '200px', height: '300px', backgroundColor: '#ccc', borderRadius: '4px' }} />
-                )}
+                <BookCover
+                    src={book.volumeInfo?.imageLinks?.thumbnail}
+                    title={book.volumeInfo?.title}
+                    style={{ width: '200px', borderRadius: '4px', verticalAlign: 'top' }}
+                />
 
                 {/* Shelf selector — desktop only, hidden on mobile */}
                 {isLoggedIn && (

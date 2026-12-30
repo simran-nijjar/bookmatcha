@@ -2,7 +2,7 @@ import { useState } from 'react';
 import '../styles.css';
 import { useLocation, useNavigate } from "react-router";
 import api from '../api/api';
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { PasswordInput } from '../components/PasswordInput';
 
 // This file contains the form the user sees when they login and the login processes
 
@@ -10,7 +10,6 @@ export const Login = ({ onLogin }) => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -67,34 +66,28 @@ export const Login = ({ onLogin }) => {
             <div className="auth-wrapper">
                 <form className="auth-card" onSubmit={login} noValidate>
 
+                    <label htmlFor="username" className="form-label">Username or email</label>
                     <input
+                        id="username"
                         type="text"
                         name="Username"
-                        placeholder="Username or Email"
+                        autoComplete="username"
+                        autoCapitalize="none"
                         value={username}
                         onChange={onChange}
                         className="form-control mb-3"
                     />
 
-                    <div className="password-wrapper">
-                        <input
-                            type={showPassword ? "text" : "password"}
-                            name="Password"
-                            placeholder="Password"
-                            value={password}
-                            onChange={onChange}
-                            className="form-control mb-3"
-                        />
-                        <button
-                            type="button"
-                            className="password-toggle"
-                            onClick={() => setShowPassword(!showPassword)}
-                        >
-                            {showPassword ? <FaEye /> : <FaEyeSlash />}
-                        </button>
-                    </div>
+                    <PasswordInput
+                        id="password"
+                        label="Password"
+                        name="Password"
+                        value={password}
+                        onChange={onChange}
+                        autoComplete="current-password"
+                    />
 
-                    <div className="auth-message">
+                    <div className="auth-message" role="alert">
                         {error && <p className="error-text">{error}</p>}
                     </div>
 

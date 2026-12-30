@@ -3,15 +3,13 @@ import '../styles.css';
 import { useNavigate, useSearchParams } from 'react-router';
 import PasswordChecklist from 'react-password-checklist';
 import api from '../api/api';
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { PasswordInput } from '../components/PasswordInput';
 
 export const ResetPassword = () => {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
 
@@ -61,41 +59,23 @@ export const ResetPassword = () => {
     <div className="auth-wrapper">
       <form className="auth-card" onSubmit={resetPassword} noValidate>
 
-        <div className="password-wrapper">
-            <input
-                type={showPassword ? "text" : "password"}
-                name="Password"
-                placeholder="New Password"
-                value={password}
-                onChange={onChange}
-                className="form-control mb-3"
-            />
-            <button
-                type="button"
-                className="password-toggle"
-                onClick={() => setShowPassword(!showPassword)}
-            >
-                {showPassword ? <FaEye /> : <FaEyeSlash />}
-            </button>
-        </div>
+        <PasswordInput
+            id="password"
+            label="New password"
+            name="Password"
+            value={password}
+            onChange={onChange}
+            autoComplete="new-password"
+        />
 
-        <div className="password-wrapper">
-            <input
-                type={showConfirmPassword ? "text" : "password"}
-                name="ConfirmPassword"
-                placeholder="Confirm New Password"
-                value={confirmPassword}
-                onChange={onChange}
-                className="form-control mb-3"
-            />
-            <button
-                type="button"
-                className="password-toggle"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-                {showConfirmPassword ? <FaEye /> : <FaEyeSlash />}
-            </button>
-        </div>
+        <PasswordInput
+            id="confirm-password"
+            label="Confirm new password"
+            name="ConfirmPassword"
+            value={confirmPassword}
+            onChange={onChange}
+            autoComplete="new-password"
+        />
 
         <div className="password-checklist-wrapper">
           <PasswordChecklist
@@ -107,7 +87,7 @@ export const ResetPassword = () => {
           />
         </div>
 
-        <div className="auth-message">
+        <div className="auth-message" role="alert">
           {error && <p className="error-text">{error}</p>}
           {message && <p className="success-text">{message}</p>}
         </div>

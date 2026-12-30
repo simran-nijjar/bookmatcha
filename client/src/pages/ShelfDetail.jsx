@@ -3,6 +3,7 @@ import '../styles.css';
 import { useParams, useNavigate, Link } from 'react-router';
 import api from '../api/api';
 import StarRating from '../components/StarRating';
+import { BookCover } from '../components/BookCover';
 
 const MEDIA_TYPE_LABELS = {
     print:     'Print',
@@ -123,15 +124,11 @@ export const ShelfDetail = () => {
                             style={{ alignItems: 'flex-start' }}
                         >
                             {/* Cover */}
-                            {book.bookImage ? (
-                                <img
-                                    src={book.bookImage}
-                                    alt={book.bookTitle}
-                                    className="book-cover"
-                                />
-                            ) : (
-                                <div className="book-cover" style={{ backgroundColor: '#dfe8dc' }} />
-                            )}
+                            <BookCover
+                                src={book.bookImage}
+                                title={book.bookTitle}
+                                className="book-cover"
+                            />
 
                             {/* Book info */}
                             <div className="book-content" style={{ flex: 1 }}>

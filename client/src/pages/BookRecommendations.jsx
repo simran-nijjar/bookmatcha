@@ -3,6 +3,7 @@ import '../styles.css';
 import { useNavigate } from 'react-router';
 import api from '../api/api';
 import StarRating from '../components/StarRating';
+import { BookCover } from '../components/BookCover';
 
 // This file contains the book recommendations page which recommends user books based on what they have in their library
 const maxResults = 20;
@@ -179,15 +180,12 @@ export const BookRecommendations = () => {
             {recommendedBooks.map(book => (
               <div key={book.book_id} className="book-card" onClick={() => insertBook(book)} style={{ cursor: 'pointer'}}>
 
-                {book.image_link ? (
-                  <img
+                <BookCover
                     src={book.image_link}
+                    title={book.title}
                     alt={`${book.title} cover`}
                     className="book-cover"
-                  />
-                ) : (
-                  <div className="book-cover" />
-                )}
+                />
 
                 <div className="book-content">
                   <div>

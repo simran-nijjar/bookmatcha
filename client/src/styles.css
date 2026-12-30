@@ -215,6 +215,69 @@ body {
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.15);
 }
 
+.book-cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 2 / 3;
+    padding: 8px;
+    overflow: hidden;
+    background-color: #c5d5c1;
+    color: #2f3e32;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.book-cover-placeholder span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.star-rating,
+.star-rating-stars {
+    display: flex;
+    gap: 6px;
+    font-size: 28px;
+}
+
+.star-rating {
+    position: relative;
+}
+
+.star-rating-editable {
+    cursor: pointer;
+}
+
+.star-rating input:focus-visible + .star-rating-stars {
+    outline: 3px solid #44624a;
+    outline-offset: 1px;
+    border-radius: 4px;
+}
+
+.star {
+    position: relative;
+    display: inline-block;
+    width: 28px;
+}
+
+.star-empty {
+    color: #ccc;
+}
+
+.star-filled {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    color: #FFD700;
+}
+
 .book-content {
     display: flex;
     flex-direction: column;
@@ -351,6 +414,12 @@ body {
     border-radius: 12px;
     background-color: white;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.auth-card .form-label {
+    margin-bottom: 4px;
+    font-size: 15px;
+    font-weight: 600;
 }
 
 .auth-input {
@@ -541,6 +610,11 @@ body {
     }
 
     .page-container img {
+        width: 150px !important;
+        height: auto;
+    }
+
+    .page-container .book-cover-placeholder {
         width: 150px !important;
         height: auto;
     }

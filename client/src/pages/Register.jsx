@@ -3,7 +3,7 @@ import '../styles.css';
 import { useNavigate } from 'react-router';
 import PasswordChecklist from "react-password-checklist";
 import api from '../api/api';
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { PasswordInput } from '../components/PasswordInput';
 
 export const Register = () => {
     const [username, setUsername] = useState('');
@@ -11,8 +11,6 @@ export const Register = () => {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const navigate = useNavigate();
 
     const onChange = (event) => {
@@ -114,59 +112,46 @@ export const Register = () => {
             <div className="auth-wrapper">
                 <form className="auth-card" onSubmit={register} noValidate>
 
+                    <label htmlFor="username" className="form-label">Username</label>
                     <input
+                        id="username"
                         type="text"
                         name="Username"
-                        placeholder="Username"
+                        autoComplete="username"
+                        autoCapitalize="none"
                         value={username}
                         onChange={onChange}
                         className="form-control mb-3"
                     />
 
+                    <label htmlFor="email" className="form-label">Email</label>
                     <input
+                        id="email"
                         type="email"
                         name="Email"
-                        placeholder="Email"
+                        autoComplete="email"
                         value={email}
                         onChange={onChange}
                         className="form-control mb-3"
                     />
 
-                    <div className="password-wrapper">
-                        <input
-                            type={showPassword ? "text" : "password"}
-                            name="Password"
-                            placeholder="Password"
-                            value={password}
-                            onChange={onChange}
-                            className="form-control mb-3"
-                        />
-                        <button
-                            type="button"
-                            className="password-toggle"
-                            onClick={() => setShowPassword(!showPassword)}
-                        >
-                            {showPassword ? <FaEye /> : <FaEyeSlash />}
-                        </button>
-                    </div>
+                    <PasswordInput
+                        id="password"
+                        label="Password"
+                        name="Password"
+                        value={password}
+                        onChange={onChange}
+                        autoComplete="new-password"
+                    />
 
-                    <div className="password-wrapper">
-                        <input
-                            type={showConfirmPassword ? "text" : "password"}
-                            name="ConfirmPassword"
-                            placeholder="Confirm Password"
-                            value={confirmPassword}
-                            onChange={onChange}
-                            className="form-control mb-3"
-                        />
-                        <button
-                            type="button"
-                            className="password-toggle"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        >
-                            {showConfirmPassword ? <FaEye /> : <FaEyeSlash />}
-                        </button>
-                    </div>
+                    <PasswordInput
+                        id="confirm-password"
+                        label="Confirm password"
+                        name="ConfirmPassword"
+                        value={confirmPassword}
+                        onChange={onChange}
+                        autoComplete="new-password"
+                    />
 
                     <div className="password-checklist-wrapper">
                         <PasswordChecklist
@@ -178,7 +163,7 @@ export const Register = () => {
                         />
                     </div>
 
-                    <div className="auth-message">
+                    <div className="auth-message" role="alert">
                         {error && <p className="error-text">{error}</p>}
                     </div>
 

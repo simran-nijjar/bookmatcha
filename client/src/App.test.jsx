@@ -34,8 +34,8 @@ test('sends logged-out visitors to login, then back to the page they wanted', as
 
     expect(await screen.findByText('Welcome back to bookmatcha')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText('Username or Email'), { target: { value: 'amy' } });
-    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: password } });
+    fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'amy' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 
     expect(await screen.findByText('My Bookshelf', { selector: 'h1' })).toBeInTheDocument();
@@ -46,7 +46,7 @@ test('loads a search from the URL and disables Next on the last page', async () 
     mockApi({ loggedIn: true });
     openApp('/search?q=dune&page=2');
 
-    expect(await screen.findByText('Dune')).toBeInTheDocument();
+    expect(await screen.findByText('Dune', { selector: '.book-title' })).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('google-books/search', { params: { query: 'dune', startIndex: 20 } });
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();

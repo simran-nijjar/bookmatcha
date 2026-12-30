@@ -3,6 +3,7 @@ import '../styles.css'
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import api from '../api/api';
 import StarRating from '../components/StarRating';
+import { BookCover } from '../components/BookCover';
 import { fetchResults } from '../components/SearchUtilities';
 
 // This file contains the details of the book results that the user searches for
@@ -113,15 +114,11 @@ export function BookResults() {
             {results.map((book, index) => (
               <div key={index} className="book-card" onClick={() => insertBook(book)} style={{ cursor: 'pointer'}}>
 
-                {book.volumeInfo.imageLinks?.thumbnail ? (
-                  <img
-                    src={book.volumeInfo.imageLinks.thumbnail}
-                    alt={book.volumeInfo.title}
+                <BookCover
+                    src={book.volumeInfo.imageLinks?.thumbnail}
+                    title={book.volumeInfo.title}
                     className="book-cover"
-                  />
-                ) : (
-                  <div className="book-cover" />
-                )}
+                />
 
                 <div className="book-content">
                   <div>

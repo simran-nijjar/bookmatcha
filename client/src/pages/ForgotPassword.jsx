@@ -47,16 +47,18 @@ export const ForgotPassword = () => {
 
       <div className="auth-wrapper">
         <form className="auth-card" onSubmit={requestPasswordReset} noValidate>
+          <label htmlFor="email" className="form-label">Email</label>
           <input
+            id="email"
             type="email"
             name="email"
-            placeholder="Email"
+            autoComplete="email"
             value={email}
             onChange={onChange}
             className="auth-input"
           />
 
-          <div className="auth-message">
+          <div className="auth-message" role="alert">
             {message && <p className="success-text">{message}</p>}
             {error && <p className="error-text">{error}</p>}
           </div>

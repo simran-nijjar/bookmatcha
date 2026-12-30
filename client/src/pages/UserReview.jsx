@@ -3,6 +3,7 @@ import '../styles.css';
 import { useParams, useNavigate } from 'react-router';
 import api from '../api/api';
 import StarRating from '../components/StarRating';
+import { BookCover } from '../components/BookCover';
 
 export const UserReview = () => {
     const { bookId } = useParams();
@@ -62,7 +63,7 @@ export const UserReview = () => {
                 });
             }
             setRating(newRating);
-            fetchExistingReview();
+            await fetchExistingReview();
         } catch {
             setError('Error saving rating. Please try again.');
         } finally {
@@ -125,15 +126,11 @@ export const UserReview = () => {
             {/* Book header */}
             {book && (
                 <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', marginBottom: '24px' }}>
-                    {book.volumeInfo?.imageLinks?.thumbnail ? (
-                        <img
-                            src={book.volumeInfo.imageLinks.thumbnail}
-                            alt={book.volumeInfo.title}
-                            style={{ width: '80px', borderRadius: '6px', boxShadow: '0 4px 10px rgba(0,0,0,0.12)', flexShrink: 0 }}
-                        />
-                    ) : (
-                        <div style={{ width: '80px', height: '120px', backgroundColor: '#dfe8dc', borderRadius: '6px', flexShrink: 0 }} />
-                    )}
+                    <BookCover
+                        src={book.volumeInfo?.imageLinks?.thumbnail}
+                        title={book.volumeInfo?.title}
+                        style={{ width: '80px', borderRadius: '6px', boxShadow: '0 4px 10px rgba(0,0,0,0.12)', flexShrink: 0 }}
+                    />
                     <div>
                         <h1 className="title" style={{ textAlign: 'left', marginTop: 0, fontSize: '22px' }}>
                             {book.volumeInfo?.title}

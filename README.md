@@ -72,28 +72,20 @@ cd ../server && npm install
 
 ### 3. Configure environment variables
 
-**`bookmatcha/client/.env`**
-```env
-VITE_API_URL=http://localhost:8080/api/
+Copy the example files, then fill in the blank values in `server/.env`:
+
+```bash
+cp client/.env.example client/.env
+cp server/.env.example server/.env
 ```
 
-**`bookmatcha/server/.env`**
-```env
-MYSQLHOST=
-MYSQLUSER=
-MYSQLPASSWORD=
-MYSQLDATABASE=
-MYSQLPORT=
-PORT=
-API_URL=http://localhost:8080/api/
-FRONT_END_URL=http://localhost:3000
-EMAIL_USER=
-EMAIL_API_KEY=
-GOOGLE_BOOKS_API_KEY=
-ACCESS_SECRET=
-REFRESH_SECRET=
-NODE_ENV=development
+`ACCESS_SECRET` and `REFRESH_SECRET` should be two different random values. Run this once for each:
+
+```bash
+openssl rand -hex 32
 ```
+
+Never commit your `.env` files.
 
 ### 4. Set up the database
 

@@ -3,6 +3,7 @@ import axios from 'axios';
 import '../styles.css';
 import { useNavigate } from 'react-router';
 import StarRating from '../components/StarRating';
+import { BookCover } from '../components/BookCover';
 
 // This file contains the details the user sees when they first login/register into bookmatcha
 // The homepage displays the top rated books
@@ -40,15 +41,12 @@ export const HomePage = () => {
                 {topBooks.map(book => (
                     <div key={book.BookID} className="book-card" onClick={() => navigate(`/books/${book.BookID}`)} style={{ cursor: 'pointer'}}>
 
-                        {book.ImageLink ? (
-                            <img
-                                src={book.ImageLink}
-                                alt={`${book.Title} cover`}
-                                className="book-cover"
-                            />
-                        ) : (
-                            <div className="book-cover" />
-                        )}
+                        <BookCover
+                            src={book.ImageLink}
+                            title={book.Title}
+                            alt={`${book.Title} cover`}
+                            className="book-cover"
+                        />
 
                         <div className="book-content">
                             <div>

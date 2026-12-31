@@ -44,7 +44,7 @@ const findOnGoogle = async ({ title, author, isbn }, countLookup) => {
     const isbn13 = toIsbn13(isbn);
     if (isbn13) {
         await countLookup();
-        const volumes = await searchVolumes(`isbn:${isbn13}`, 0, MAX_RESULTS);
+        const volumes = await searchVolumes(`isbn:${isbn13}`, 0, MAX_RESULTS, { purpose: 'import' });
         const match = volumes.find((volume) => hasIsbn(volume, isbn13)) ?? pickVolume(volumes, { title, author });
         if (match) return toBookRecord(match);
     }
@@ -53,7 +53,7 @@ const findOnGoogle = async ({ title, author, isbn }, countLookup) => {
     const clean = (text) => text.replace(/"/g, '').trim();
     const mainAuthor = getMainAuthor(author);
     const query = `intitle:"${clean(removeLabels(title).split(':')[0])}"${mainAuthor ? ` inauthor:"${clean(mainAuthor)}"` : ''}`;
-    const match = pickVolume(await searchVolumes(query, 0, MAX_RESULTS), { title, author });
+    const match = pickVolume(await searchVolumes(query, 0, MAX_RESULTS, { purpose: 'import' }), { title, author });
     return match ? toBookRecord(match) : null;
 };
 

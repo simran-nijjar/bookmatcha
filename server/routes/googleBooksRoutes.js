@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { searchLimiter } = require('../middleware/rateLimits');
 const { searchVolumes, getVolume, isMissingVolume } = require('../utils/googleBooks');
+const { searchWithoutGoogle } = require('../utils/backupSearch');
+const { logWarning } = require('../utils/log');
 const { isValidBookId } = require('../utils/validation');
 
 const maxResults = 20;
@@ -57,7 +59,14 @@ router.get('/search', async (req, res) => {
 
         res.json({ totalItems: uniqueResults.length, items: uniqueResults, hasMore });
     } catch (error) {
-        res.status(500).json({ message: "Failed to fetch books" });
+        logWarning('search.google_failed', { status: error.response?.status, code: error.code });
+        try {
+            const { items, hasMore } = await searchWithoutGoogle(query.trim(), startIndex, maxResults);
+            res.json({ totalItems: items.length, items, hasMore: hasMore && startIndex + maxResults <= maxStartIndex, isBackup: true });
+        } catch (backupError) {
+            logWarning('search.backup_failed', { status: backupError.response?.status, code: backupError.code });
+            res.status(503).json({ message: "Search is not available right now. Please try again later." });
+        }
     }
 });
 

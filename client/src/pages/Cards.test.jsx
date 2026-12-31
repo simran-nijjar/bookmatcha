@@ -52,6 +52,15 @@ test('shelf tabs switch between shelves, including custom ones', async () => {
     expect(screen.getByRole('heading', { name: 'Nothing here yet' })).toBeInTheDocument();
 });
 
+test('search says when its results do not come from Google', async () => {
+    api.get.mockImplementation((url) => Promise.resolve({
+        data: url === 'google-books/search' ? { items: [{ id: 'OL2W', volumeInfo: { title: 'Dune' } }], hasMore: false, isBackup: true } : [],
+    }));
+    open('/search?q=dune', <BookResults />, '/search');
+    expect(await screen.findByText(/Google Books isn’t available right now/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Dune/ })).toHaveAttribute('href', '/books/OL2W');
+});
+
 test('names are saved together, and can be cleared', async () => {
     api.put.mockResolvedValue({ status: 200 });
     const onUserChange = vi.fn();

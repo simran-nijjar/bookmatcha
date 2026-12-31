@@ -16,6 +16,7 @@ export function BookResults() {
     const pageParam = Number(searchParams.get('page'));
     const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
     const [results, setResults] = useState([]);
+    const [isBackup, setIsBackup] = useState(false);
     const [hasMore, setHasMore] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -39,6 +40,7 @@ export function BookResults() {
             setError('');
             setResults([]);
             setHasMore(false);
+            setIsBackup(false);
             setLoading(query !== '');
             if (!query) return;
 
@@ -47,6 +49,7 @@ export function BookResults() {
                 if (!isCurrent) return;
                 setResults(data.items || []);
                 setHasMore(Boolean(data.hasMore));
+                setIsBackup(Boolean(data.isBackup));
                 loadRatings(data.items || []);
             } catch (err) {
                 if (!isCurrent) return;
@@ -79,6 +82,7 @@ export function BookResults() {
                 : error ? <p className="error-text" role="alert">{error}</p>
                     : (
                         <>
+                            {isBackup && <p className="muted" role="status">Google Books isn’t available right now, so these results come from bookmatcha and Open Library.</p>}
                             {results.length === 0 && <p className="muted">{page > 1 ? 'No more results.' : 'No books found. Try another title or author.'}</p>}
                             <BookGrid books={results.map(({ id, volumeInfo }) => ({
                                 id,

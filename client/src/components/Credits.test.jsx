@@ -14,6 +14,8 @@ test('books link to Google, with its preview button only when there is a preview
     expect(screen.getByRole('link', { name: 'Google Preview of Dune' })).toHaveAttribute('href', 'https://books.google.com/books?id=b1&printsec=frontcover');
     rerender(<GoogleBooksLink bookId="b1" title="Dune" viewability="NO_PAGES" />);
     expect(screen.getByRole('link', { name: 'View on Google Books' })).toHaveAttribute('href', 'https://books.google.com/books?id=b1');
+    rerender(<GoogleBooksLink bookId="OL2W" title="Dune" viewability={null} />);
+    expect(screen.getByRole('link', { name: 'View on Open Library' })).toHaveAttribute('href', 'https://openlibrary.org/works/OL2W');
 });
 
 test('Open Library is only used for covers Google does not have', () => {

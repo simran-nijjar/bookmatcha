@@ -64,6 +64,37 @@ test('a book page has everything public in one reply, and nothing private', asyn
     assert.doesNotMatch(JSON.stringify(page), /@|2020-02|shelf|Secretname|user_id|userId/i);
 });
 
+test('crawlers never search Google for related books, and leave requests for readers', async () => {
+    const { DAILY_LIMITS, resetGoogleRequests } = require('../utils/googleBudget');
+    const original = axios.get;
+    let asked = [];
+    axios.get = (url, options) => {
+        asked.push(options.params.q ?? url.split('/').pop());
+        return original(url, options);
+    };
+    const visit = async (path, status) => {
+        asked = [];
+        return getPage(path, status);
+    };
+    try {
+        const page = await visit('books/messiah00001?crawler=1');
+        assert.ok(page.moreByAuthor.length > 0);
+        assert.deepEqual(asked, ['messiah00001']);
+
+        resetGoogleRequests(DAILY_LIMITS.crawler);
+        assert.equal((await visit('books/messiah00001?crawler=1')).book.title, 'Dune Messiah');
+        await visit('books/children0001?crawler=1', 503);
+        assert.deepEqual(asked, []);
+
+        resetGoogleRequests(DAILY_LIMITS.extra);
+        await visit('books/children0001');
+        assert.deepEqual(asked, ['children0001']);
+    } finally {
+        axios.get = original;
+        resetGoogleRequests();
+    }
+});
+
 test('missing books are 404, but an outage is not', async () => {
     assert.equal((await getPage('books/notInGoogle1', 404)).code, 'page_not_found');
     await getPage('books/bad%20id!', 404);

@@ -185,6 +185,41 @@ test('book search checks its input', async () => {
     }
 });
 
+test('when Google fails, search uses saved books, then Open Library, without repeats', async () => {
+    const visitor = newClient();
+    const original = axios.get;
+    let docs = [
+        { key: '/works/OL1W', title: 'Zeta 100%', author_name: ['Ann Author'] },
+        { key: '/works/OL2W', title: 'Zeta Two', author_name: ['Bo Li'], cover_i: 7, editions: { docs: [{ title: 'Zeta Two', isbn: ['9780441172719'] }] } },
+        { key: '/authors/OL3A', title: 'Not a book' },
+    ];
+    axios.get = async (url, { params }) => {
+        if (!url.includes('openlibrary')) throw Object.assign(new Error('Limit'), { response: { status: 429 } });
+        if (!docs) throw new Error('Offline');
+        return { data: { docs: params.q.startsWith('key:') ? docs.filter(({ key }) => params.q === `key:${key}`) : docs } };
+    };
+    const search = (query, status = 200) => visitor.get('/api/google-books/search').query({ query }).expect(status);
+    try {
+        await query("INSERT INTO books (book_id, name, author) VALUES ('zeta', 'Zeta 100%', 'Ann Author')");
+        const { body } = await search('zeta');
+        assert.deepEqual([body.items.map(({ id }) => id), body.isBackup, body.hasMore], [['zeta', 'OL2W'], true, false]);
+        assert.equal(body.items[1].volumeInfo.imageLinks.thumbnail, 'https://covers.openlibrary.org/b/id/7-L.jpg');
+
+        const page = (await visitor.get('/api/pages/books/OL2W').expect(200)).body;
+        assert.deepEqual([page.book.title, page.book.authors, page.book.isbn], ['Zeta Two', ['Bo Li'], '9780441172719']);
+        await visitor.get('/api/pages/books/OL9W').expect(404);
+        await reader.post('/api/books/insertbook').send({ bookId: 'OL2W' }).expect(201);
+
+        docs = null;
+        assert.deepEqual((await search('0%')).body.items.map(({ id }) => id), ['zeta']);
+        await search('a_b', 503);
+        await visitor.get('/api/pages/books/OL9W').expect(503);
+    } finally {
+        axios.get = original;
+        await query("DELETE FROM books WHERE book_id IN ('zeta', 'OL2W')");
+    }
+});
+
 test('Google replies are only reused for as long as Google allows', async () => {
     const visitor = newClient();
     const original = axios.get;

@@ -110,6 +110,7 @@ const fail = (res, error) => {
 
 exports.getBookPage = async (req, res) => {
     const { bookId } = req.params;
+    const isCrawler = req.query.crawler === '1';
     if (!isValidBookId(bookId)) return res.status(404).json(NOT_FOUND);
 
     try {
@@ -118,7 +119,7 @@ exports.getBookPage = async (req, res) => {
             select(REVIEWS_QUERY, [bookId]),
             getRatedBooks(),
             getSharedReaders(),
-            getVolume(bookId).then((volume) => ({ volume }), (error) => ({ error })),
+            getVolume(bookId, isCrawler ? 'crawler' : 'reader').then((volume) => ({ volume }), (error) => ({ error })),
         ]);
 
         const isMissing = Boolean(google.error) && isMissingVolume(bookId, google.error);
@@ -131,8 +132,9 @@ exports.getBookPage = async (req, res) => {
         const author = getMainAuthor(book.author);
         const [genre] = splitGenres(book.subGenre, book.genre);
 
-        const moreByAuthor = await fillUp(getMoreByAuthor(book, mains), [main ?? book, book], findMain, () => findOnGoogle('author', author));
-        const similarBooks = await fillUp(similar, [main ?? book, book, ...moreByAuthor], findMain, () => findOnGoogle('genre', genre));
+        const search = isCrawler ? () => [] : findOnGoogle;
+        const moreByAuthor = await fillUp(getMoreByAuthor(book, mains), [main ?? book, book], findMain, () => search('author', author));
+        const similarBooks = await fillUp(similar, [main ?? book, book, ...moreByAuthor], findMain, () => search('genre', genre));
 
         return res.status(200).json({
             book: {

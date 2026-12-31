@@ -9,7 +9,7 @@ export const BookCredits = () => {
     return (
         <div className="credits">
             <a href="https://www.google.com" target="_blank" rel="noreferrer"><img src="/google/powered-by-google.png" alt="Powered by Google" width="62" height="30" /></a>
-            <a href="https://openlibrary.org" target="_blank" rel="noreferrer">Some covers from Open Library</a>
+            <a href="https://openlibrary.org" target="_blank" rel="noreferrer">Some covers and books from Open Library</a>
         </div>
     );
 };

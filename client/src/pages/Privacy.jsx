@@ -61,7 +61,7 @@ export const Privacy = () => {
                     <li><strong>Vercel</strong> hosts our website, and <strong>Render</strong> hosts our server. Both handle your IP address and requests.</li>
                     <li><strong>TiDB Cloud</strong>, by PingCAP, stores our database.</li>
                     <li><strong>Resend</strong> sends our emails, so it receives your email address and the emails we send you.</li>
-                    <li><strong>Google Books</strong> receives book searches from our server, including the titles, authors, and ISBNs of books you import. We don’t tell Google who is searching.</li>
+                    <li><strong>Google Books</strong> receives book searches from our server, including the titles, authors, and ISBNs of books you import. If Google isn’t available, <strong>Open Library</strong> receives the search instead. We don’t tell either of them who is searching.</li>
                     <li><strong>Google and Open Library</strong> provide fonts and book covers. Your browser loads these directly, so they receive your IP address and basic browser details. They use them under their own privacy policies.</li>
                 </ul>
                 <p>We may also share information if the law requires it, or if bookmatcha gets a new owner.</p>

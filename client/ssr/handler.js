@@ -60,9 +60,11 @@ const getSitemap = ({ books }) => {
     ].join('\n');
 };
 
+const isCrawler = (request) => CRAWLER.test(request.headers.get('user-agent') ?? '');
+
 export const createHandler = ({ template, apiUrl, fetchPage = fetch }) => {
     const load = async (path, request, maxWait = CRAWLER_WAIT_MS) => {
-        const wait = CRAWLER.test(request.headers.get('user-agent') ?? '') ? CRAWLER_WAIT_MS : VISITOR_WAIT_MS;
+        const wait = isCrawler(request) ? CRAWLER_WAIT_MS : VISITOR_WAIT_MS;
         const response = await fetchPage(`${apiUrl.replace(/\/?$/, '/')}pages/${path}`, { signal: AbortSignal.timeout(Math.min(wait, maxWait)) });
         const data = await response.json();
         if (response.ok) return data;
@@ -72,12 +74,12 @@ export const createHandler = ({ template, apiUrl, fetchPage = fetch }) => {
 
     const getBookReply = async (path, [, id, isSimilar], request) => {
         const name = isSimilar ? 'similar' : 'book';
-        const page = await load(`books/${encodeURIComponent(id)}${isSimilar ?? ''}`, request);
+        const page = await load(`books/${encodeURIComponent(id)}${isSimilar ?? (isCrawler(request) ? '?crawler=1' : '')}`, request);
         if (!page) {
             return reply(renderPage({ template, name: 'missing', path, page: MISSING[name] }), { status: 404, cache: MISSING_CACHE_SECONDS });
         }
         const { cacheSeconds, ...shown } = page;
-        const cache = isSimilar ? { cache: SIMILAR_CACHE_SECONDS, stale: WEEK } : { cache: Math.min(cacheSeconds, MAX_CACHE_SECONDS) };
+        const cache = isSimilar ? { cache: SIMILAR_CACHE_SECONDS, stale: WEEK } : { cache: isCrawler(request) ? 0 : Math.min(cacheSeconds, MAX_CACHE_SECONDS) };
         return reply(renderPage({ template, name, path, page: shown }), cache);
     };
 

@@ -210,3 +210,12 @@ test('every page that needs JavaScript is hidden from search engines, and Vercel
         for (const path of [full, short]) expect(sources.some((source) => source.test(path)), path).toBe(true);
     }
 });
+
+test('crawlers ask for a page without extra Google searches, and it is not kept for readers', async () => {
+    replies['books/b1'] = { data: getBook({ cacheSeconds: 600 }) };
+    replies['books/b1?crawler=1'] = replies['books/b1'];
+    const crawler = await open('/books/b1', { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' } });
+    const reader = await open('/books/b1', { headers: { 'User-Agent': 'Mozilla/5.0 Safari/605' } });
+    expect(asked).toEqual(['books/b1?crawler=1', 'books/b1']);
+    expect([crawler.response.status, crawler.cache, reader.cache]).toEqual([200, 'no-store', 'max-age=600']);
+});

@@ -2,10 +2,11 @@ const { run } = require('./friends');
 const { findOnGoogle, createSavedBooks } = require('./findBook');
 const { addBook, markMissing } = require('./imports');
 const { getEditionKeys } = require('./relatedBooks');
+const { getDay } = require('./googleBudget');
 const { logInfo, logError } = require('./log');
 
 const MINUTE = 60 * 1000;
-const settings = { dailyLookups: 600, gapMs: 700, retryMs: 5000 };
+const settings = { dailyLookups: 300, gapMs: 700, retryMs: 5000 };
 const MAX_ATTEMPTS = 3;
 const MAX_FAILURES = 3;
 const OUTAGE_PAUSE_MS = 10 * MINUTE;
@@ -49,8 +50,6 @@ let timer = null;
 const failedRows = new Map();
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-
-const getDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 
 const countLookup = async () => {
     const day = getDay();

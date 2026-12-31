@@ -1,6 +1,11 @@
+const OPEN_LIBRARY_ID = /^OL[0-9]+W$/;
 const PREVIEWS = ['PARTIAL', 'ALL_PAGES'];
 
 export const GoogleBooksLink = ({ bookId, title, viewability }) => {
+    if (OPEN_LIBRARY_ID.test(bookId)) {
+        return <a className="google-link" href={`https://openlibrary.org/works/${bookId}`} target="_blank" rel="noreferrer">View on Open Library</a>;
+    }
+
     const link = `https://books.google.com/books?id=${encodeURIComponent(bookId)}`;
     const hasPreview = PREVIEWS.includes(viewability);
 

@@ -92,14 +92,14 @@ exports.getTopRatedBooks = (req, res) => {
 exports.getAverageRating = (req, res) => {
     const { bookIds } = req.query;
 
-    if (!bookIds) {
+    if (!bookIds || typeof bookIds !== 'string') {
         return res.status(400).json({ message: "BookIDs are required" });
     }
 
     const bookIdsArray = bookIds.split(",");
 
-    if (bookIdsArray.length === 0) {
-        return res.status(400).json({ message: "BookIDs are required" });
+    if (bookIdsArray.length > 100) {
+        return res.status(400).json({ message: "Too many BookIDs" });
     }
 
     const query = `

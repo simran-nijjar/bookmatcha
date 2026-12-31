@@ -4,6 +4,8 @@ const app = express();
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
+const { apiLimiter, writeLimiter } = require('./middleware/rateLimits');
+const { logRequests, blockBanned, checkOrigin, handleNotFound, handleErrors } = require('./middleware/security');
 
 const corsOptions = {
     origin: process.env.FRONT_END_URL,
@@ -16,8 +18,19 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 app.use(helmet());
+
+// Health check route for Render
+app.get('/', (req, res) => {
+  res.send('Server is alive');
+});
+
+app.use(logRequests);
 app.use(cors(corsOptions));
-app.use(express.json());
+app.use(blockBanned);
+app.use('/api', apiLimiter);
+app.use(checkOrigin);
+app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions'], writeLimiter);
+app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 
 app.use('/api/users', require('./routes/userRoutes'));
@@ -29,9 +42,7 @@ app.use('/api/user-books', require('./routes/userBookRoutes'));
 app.use('/api/reading-sessions', require('./routes/readingSessionRoutes'));
 app.use('/api/recommendations', require('./routes/recommendationRoutes'));
 
-// Health check route for Render
-app.get('/', (req, res) => {
-  res.send('Server is alive');
-});
+app.use(handleNotFound);
+app.use(handleErrors);
 
 module.exports = app;

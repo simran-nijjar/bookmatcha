@@ -8,13 +8,34 @@ const { isValidPassword } = require('../utils/validation');
 const { isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
 const { containsProfanity } = require('../utils/contentFilter');
 const { createSystemShelves } = require('./shelfController');
-const { findUserByEmail, findUserById, createUser, updateNames } = require('../utils/users');
+const { findUserByEmail, findUserById, decryptUser, createUser, updateNames } = require('../utils/users');
+const { reportAbuse } = require('../middleware/security');
+const { logInfo, logError } = require('../utils/log');
 const { getEmailIndex } = require('../utils/encryption');
 const { startTwoFactorLogin } = require('./twoFactorController');
 const saltRounds = 12;
 const MAX_EMAIL_LENGTH = 255;
 const MAX_NAME_LENGTH = 100;
 const REGISTER_SUCCESS_MESSAGE = "Registration successful. Please check your email to verify your account.";
+const unknownUserHash = bcrypt.hash(crypto.randomBytes(16).toString('hex'), saltRounds);
+
+const sendPasswordChangedEmail = async (savedUser) => {
+    try {
+        const user = decryptUser(savedUser);
+        await sendEmail({
+            to: user.email,
+            subject: 'Your Bookmatcha password was changed',
+            html: `
+                <h2>Your password was changed</h2>
+                <p>The password for your Bookmatcha account was just changed, and your other devices were logged out.</p>
+                <p>If this was you, there is nothing to do.</p>
+                <p>If this was not you, <a href="${process.env.FRONT_END_URL}/forgot-password">reset your password now</a> and change the password of your email account.</p>
+            `,
+        });
+    } catch (error) {
+        logError('password.email_failed', { userId: savedUser.user_id });
+    }
+};
 
 // Register user
 exports.register = (req, res) => {
@@ -135,6 +156,7 @@ exports.register = (req, res) => {
 
                 try {
                     await sendEmail({ to: email, subject: 'Verify your Bookmatcha email', html: emailContent });
+                    logInfo('account.registered', { ip: req.ip, userId });
                     return res.status(201).json({ message: REGISTER_SUCCESS_MESSAGE });
                 } catch (error) {
                     return res.status(500).json({ message: "Failed to send verification email" });
@@ -188,8 +210,10 @@ exports.resendVerification = async (req, res) => {
         return res.status(500).json({ message: "Database error" });
     }
 
+    res.status(200).end();
+
     if (!user || user.is_verified) {
-        return res.status(200).end();
+        return;
     }
 
     const verificationToken = crypto.randomBytes(32).toString('hex');
@@ -197,7 +221,7 @@ exports.resendVerification = async (req, res) => {
 
     const updateQuery = 'UPDATE users SET verification_token = ?, verification_token_expiry = ? WHERE user_id = ?';
     connection.query(updateQuery, [hashToken(verificationToken), tokenExpiry, user.user_id], async (err) => {
-        if (err) return res.status(500).json({ message: "Error updating token" });
+        if (err) return;
 
         const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
         const emailContent = `
@@ -218,9 +242,9 @@ exports.resendVerification = async (req, res) => {
 
         try {
             await sendEmail({ to: user.email, subject: 'Verify your Bookmatcha email', html: emailContent });
-        } catch (e) {}
-
-        return res.status(200).end();
+        } catch (error) {
+            logError('account.verification_email_failed', { userId: user.user_id });
+        }
     });
 };
 
@@ -234,35 +258,26 @@ exports.login = async (req, res) => {
         }
 
         const isEmail = username.includes('@');
-
         const query = isEmail ?
         'SELECT * FROM users WHERE email_index = ?':
         'SELECT * FROM users WHERE user_name = ?';
 
-        connection.query(query, [isEmail ? getEmailIndex(username) : username], async (err, results) => {
-            if (err) {
-                return res.status(500).json({ message: "Error checking for user" });
-            }
+        const [[user]] = await connection.promise().query(query, [isEmail ? getEmailIndex(username) : username]);
+        const isMatch = await bcrypt.compare(password, user?.password || await unknownUserHash);
 
-            if (results.length === 0) {
-                return res.status(401).json({ message: "Invalid credentials" });
-            }
+        if (!user || !isMatch) {
+            reportAbuse(req, 'login.failed', { reason: user ? 'wrong password' : 'unknown user', userId: user?.user_id });
+            return res.status(401).json({ message: "Invalid credentials" });
+        }
 
-            const user = results[0];
-            const isMatch = await bcrypt.compare(password, user.password);
+        if (!user.is_verified) {
+            return res.status(403).json({ message: "Please verify your email before logging in." });
+        }
 
-            if (!isMatch) {
-                return res.status(401).json({ message: "Invalid credentials" });
-            }
-
-            if (!user.is_verified) {
-                return res.status(403).json({ message: "Please verify your email before logging in." });
-            }
-
-            req.loginUser = user;
-            return startTwoFactorLogin(req, res);
-        });
+        req.loginUser = user;
+        return startTwoFactorLogin(req, res);
     } catch (error) {
+        logError('login.error', { message: error.message });
         return res.status(500).json({ message: "Server error" });
     }
 };
@@ -332,6 +347,7 @@ exports.validatePassword = (req, res) => {
         const isMatch = await bcrypt.compare(password, user.password);
 
         if (!isMatch) {
+            reportAbuse(req, 'password.wrong', { userId });
             return res.status(400).json({ message: "Current password is not correct" });
         }
 
@@ -360,7 +376,7 @@ exports.updatePassword = (req, res) => {
         return res.status(400).json({ message: "Password does not meet requirements" });
     }
 
-    const selectQuery = 'SELECT password FROM users WHERE user_id = ?';
+    const selectQuery = 'SELECT * FROM users WHERE user_id = ?';
     connection.query(selectQuery, [userId], (err, results) => {
         if (err) {
             return res.status(500).json({ message: "Error checking for user" });
@@ -372,6 +388,7 @@ exports.updatePassword = (req, res) => {
 
         bcrypt.compare(currentPassword, results[0].password, (err, isMatch) => {
             if (err || !isMatch) {
+                reportAbuse(req, 'password.wrong', { userId });
                 return res.status(400).json({ message: "Current password is not correct" });
             }
 
@@ -392,6 +409,8 @@ exports.updatePassword = (req, res) => {
                         }
 
                         if (result.affectedRows > 0) {
+                            logInfo('password.changed', { ip: req.ip, userId });
+                            sendPasswordChangedEmail(results[0]);
                             return res.status(200).json({ message: "Password updated successfully" });
                         } else {
                             return res.status(404).json({ message: "User not found" });
@@ -479,10 +498,13 @@ exports.requestPasswordReset = async (req, res) => {
         return res.status(500).json({ message: "Error checking user" });
     }
 
+    res.status(200).end();
+
     if (!user) {
-        return res.status(200).end();
+        return;
     }
 
+    logInfo('password.reset_requested', { ip: req.ip, userId: user.user_id });
     const resetToken = crypto.randomBytes(32).toString('hex');
     const tokenExpiration = new Date(Date.now() + 3600000);
 
@@ -514,9 +536,8 @@ exports.requestPasswordReset = async (req, res) => {
 
         try {
             await sendEmail({ to: user.email, subject: 'Bookmatcha Password Reset', html: emailContent });
-            return res.status(200).end();
         } catch (error) {
-            return res.status(500).json({ message: "Error sending reset email" });
+            logError('password.reset_email_failed', { userId: user.user_id });
         }
     });
 };
@@ -540,6 +561,7 @@ exports.resetPassword = (req, res) => {
         }
 
         if (results.length === 0) {
+            reportAbuse(req, 'password.bad_reset_link');
             return res.status(400).json({ message: "Invalid or expired token" });
         }
 
@@ -557,6 +579,8 @@ exports.resetPassword = (req, res) => {
                     return res.status(500).json({ message: "Failed to reset password" });
                 }
 
+                logInfo('password.reset', { ip: req.ip, userId: user.user_id });
+                sendPasswordChangedEmail(user);
                 return res.status(200).json({ message: "Password has been reset successfully" });
             });
         });

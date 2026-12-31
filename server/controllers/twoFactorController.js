@@ -2,6 +2,8 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { sendCode, checkCode } = require('../utils/twoFactor');
 const { startSession } = require('../utils/sessions');
+const { reportAbuse } = require('../middleware/security');
+const { logInfo } = require('../utils/log');
 const { decryptUser, findUserById } = require('../utils/users');
 
 const PENDING_COOKIE = 'pendingLogin';
@@ -80,10 +82,12 @@ exports.verifyLoginCode = handleErrors(async (req, res) => {
 
     const result = await checkCode(user.user_id, 'login', req.body.code);
     if (result !== 'correct') {
+        reportAbuse(req, 'login.wrong_code', { userId: user.user_id });
         return res.status(400).json({ message: CODE_ERRORS[result] });
     }
 
     await startSession(res, user.user_id);
+    logInfo('login.success', { ip: req.ip, userId: user.user_id });
     res.clearCookie(PENDING_COOKIE, getCookieOptions());
     return res.status(200).json({ message: 'Logged in successfully' });
 });

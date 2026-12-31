@@ -20,6 +20,7 @@ const mysqlSettings = {
 
 Object.assign(process.env, {
     NODE_ENV: 'test',
+    LOGGING: 'off',
     MYSQLHOST: mysqlSettings.host,
     MYSQLPORT: String(mysqlSettings.port),
     MYSQLUSER: mysqlSettings.user,
@@ -122,6 +123,14 @@ const createBook = (bookId) => query('INSERT INTO books (book_id, name, author) 
 
 const getShelf = async (client, slug) => (await client.get('/api/shelves').expect(200)).body.find((shelf) => shelf.slug === slug);
 
+const waitForEmail = async (count) => {
+    for (let i = 0; i < 100 && emails.length < count; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    if (emails.length < count) throw new Error('The email was not sent');
+    return emails[count - 1];
+};
+
 const getEmailToken = (email) => email.html.match(/token=([0-9a-f]+)/)[1];
 
-module.exports = { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, createBook, getShelf, getEmailToken, getLoginCode };
+module.exports = { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, createBook, getShelf, getEmailToken, getLoginCode, waitForEmail };

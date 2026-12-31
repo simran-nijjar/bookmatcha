@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, getEmailToken } = require('./helpers');
+const { PASSWORD, randomPassword, setUp, emails, query, newClient, createUser, logIn, getEmailToken, waitForEmail } = require('./helpers');
 
 setUp();
 
@@ -11,8 +11,10 @@ test('a reset link works once and logs out every device', async () => {
     const device = await logIn('forgetful');
     const client = newClient();
 
+    const sent = emails.length;
     await client.post('/api/users/request-password-reset').send({ email: user.email }).expect(200);
-    const token = getEmailToken(emails.at(-1));
+    const email = await waitForEmail(sent + 1);
+    const token = getEmailToken(email);
     const [saved] = await query('SELECT reset_token FROM users WHERE user_id = ?', [user.userId]);
     assert.notEqual(saved.reset_token, token);
 
@@ -29,9 +31,11 @@ test('a reset link works once and logs out every device', async () => {
 test('an expired reset link is refused', async () => {
     const user = await createUser('toolate');
     const client = newClient();
+    const sent = emails.length;
     await client.post('/api/users/request-password-reset').send({ email: user.email }).expect(200);
+    const email = await waitForEmail(sent + 1);
     await query("UPDATE users SET reset_token_expiry = '2020-01-01' WHERE user_id = ?", [user.userId]);
-    await client.post('/api/users/reset-password').send({ token: getEmailToken(emails.at(-1)), newPassword: NEW_PASSWORD }).expect(400);
+    await client.post('/api/users/reset-password').send({ token: getEmailToken(email), newPassword: NEW_PASSWORD }).expect(400);
 });
 
 test('reset links only go to the saved address, not a lookalike', async () => {

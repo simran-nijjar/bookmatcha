@@ -1,4 +1,5 @@
 const mysql = require('mysql2');
+const { logError } = require('../utils/log');
 
 const pool = mysql.createPool(
     process.env.NODE_ENV === 'production'
@@ -35,6 +36,20 @@ pool.getConnection((err, connection) => {
         connection.release();
     }
 });
+
+const runQuery = pool.query.bind(pool);
+pool.query = (...args) => {
+    const callback = args.at(-1);
+    if (typeof callback === 'function') {
+        args[args.length - 1] = (err, ...results) => {
+            if (err && err.code !== 'ER_DUP_ENTRY') {
+                logError('database.error', { code: err.code, query: String(args[0]?.sql || args[0]).replace(/\s+/g, ' ').trim().slice(0, 200) });
+            }
+            callback(err, ...results);
+        };
+    }
+    return runQuery(...args);
+};
 
 const connection = pool;
 module.exports = connection;

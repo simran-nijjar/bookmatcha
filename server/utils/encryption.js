@@ -52,14 +52,16 @@ const encryptField = (dataKey, userId, field, value) => (
     value ? `${VERSION}:${seal(dataKey, Buffer.from(value), `user:${userId}:${field}`)}` : null
 );
 
-const decryptField = (dataKey, userId, field, value) => {
+const decryptBytes = (dataKey, userId, field, value) => {
     if (!value) return null;
     if (!value.startsWith(`${VERSION}:`)) {
         throw new Error(`The saved ${field} is not encrypted`);
     }
-    return open(dataKey, value.slice(VERSION.length + 1), `user:${userId}:${field}`).toString();
+    return open(dataKey, value.slice(VERSION.length + 1), `user:${userId}:${field}`);
 };
+
+const decryptField = (...args) => decryptBytes(...args)?.toString() ?? null;
 
 const getEmailIndex = (email) => crypto.createHmac('sha256', readKey('EMAIL_INDEX_KEY')).update(email.toLowerCase()).digest('hex');
 
-module.exports = { createDataKey, getCurrentKeyPrefix, wrapDataKey, unwrapDataKey, encryptField, decryptField, getEmailIndex };
+module.exports = { createDataKey, getCurrentKeyPrefix, wrapDataKey, unwrapDataKey, encryptField, decryptBytes, decryptField, getEmailIndex };

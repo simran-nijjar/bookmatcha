@@ -1,4 +1,5 @@
 const { run, findReader, areFriends, handleErrors } = require('../utils/friends');
+const { getPictureId, getPicture, sendPicture } = require('../utils/pictures');
 const { SHELF_STATUSES } = require('../constants/shelfConstants');
 
 const BOOKS_QUERY = `
@@ -29,6 +30,10 @@ const forFriends = (handler) => handleErrors(async (req, res) => {
     }
     return handler(req, res, reader);
 });
+
+exports.getReader = forFriends(async (req, res, reader) => res.status(200).json({ username: reader.username, picture: await getPictureId(reader.userId) }));
+
+exports.getPicture = forFriends(async (req, res, reader) => sendPicture(res, await getPicture(reader.userId)));
 
 exports.getBooks = forFriends(async (req, res, reader) => {
     const rows = await run(BOOKS_QUERY, [reader.userId, SHELF_STATUSES]);

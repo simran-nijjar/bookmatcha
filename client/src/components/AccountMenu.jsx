@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { LoadingButton } from './LoadingButton';
+import { ProfilePicture } from './ProfilePicture';
 import { useBusy } from './useBusy';
 import { useDropdown } from './useDropdown';
 
 const CLOSE_DELAY_MS = 200;
 const HOVER_DEVICE = '(hover: hover) and (pointer: fine)';
 
-export const AccountMenu = ({ initial, onLogout }) => {
+export const AccountMenu = ({ name, picture, onLogout }) => {
     const { pathname } = useLocation();
     const { isOpen, setOpenedBy, toggle, close, handleBlur, container, button } = useDropdown();
     const { busy, run } = useBusy();
@@ -52,7 +53,7 @@ export const AccountMenu = ({ initial, onLogout }) => {
                 aria-controls="account-menu"
                 onClick={toggle}
             >
-                {initial}
+                <ProfilePicture src={picture} name={name} />
             </button>
             <div ref={panel} id="account-menu" className="account-menu-panel" hidden={!isOpen}>
                 <ul>

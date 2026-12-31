@@ -12,6 +12,7 @@ const { createSystemShelves } = require('./shelfController');
 const { findUserByEmail, findUserById, decryptUser, createUser, updateNames } = require('../utils/users');
 const { reportAbuse } = require('../middleware/security');
 const { logInfo, logError } = require('../utils/log');
+const { getPictureId } = require('../utils/pictures');
 const { getEmailIndex } = require('../utils/encryption');
 const { startTwoFactorLogin } = require('./twoFactorController');
 const saltRounds = 12;
@@ -392,6 +393,7 @@ exports.getUserInformation = async (req, res) => {
             firstName: user.first_name,
             lastName: user.last_name,
             email: user.email,
+            picture: await getPictureId(userId),
             createdAt: user.created_at,
             updatedAt: user.updated_at
         });

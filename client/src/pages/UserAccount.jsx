@@ -5,6 +5,7 @@ import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
 import { PageHeading } from '../components/PageHeading';
 import { PasswordFields } from '../components/PasswordFields';
+import { PictureSettings } from '../components/PictureSettings';
 import { Settings } from '../components/Settings';
 import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
@@ -64,6 +65,8 @@ export const UserAccount = ({ user, onUserChange }) => {
     return (
         <main className="page account">
             <PageHeading title={`Hello, ${user.firstName || user.username || 'reader'}`}>Manage your bookmatcha account here.</PageHeading>
+
+            <PictureSettings user={user} busy={busy} run={run} onUserChange={onUserChange} />
 
             <Settings title="Name" text="Your first and last name.">
                 <form className="form" onSubmit={(event) => run('name', saveName, event)}>

@@ -7,7 +7,7 @@ const mockDevice = (canHover) => vi.stubGlobal('matchMedia', vi.fn((query) => ({
 const open = (props) => {
     const { container } = render(
         <MemoryRouter initialEntries={['/home']}>
-            <AccountMenu initial="S" onLogout={vi.fn()} {...props} />
+            <AccountMenu name="Simran" onLogout={vi.fn()} {...props} />
             <button type="button">Outside</button>
         </MemoryRouter>
     );

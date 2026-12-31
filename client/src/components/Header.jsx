@@ -2,12 +2,12 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { AccountMenu } from './AccountMenu';
 import { RequestCount } from './RequestCount';
 import SearchBar from './SearchBar';
+import { getPictureUrl } from '../utils/pictures';
 
 const PAGES_WITHOUT_LOGIN = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/verify-email-sent'];
 
 export const Header = ({ user, requestCount, onLogout }) => {
     const { pathname } = useLocation();
-    const initial = [...(user?.firstName || user?.username || '?')][0];
 
     return (
         <header className="header">
@@ -22,7 +22,7 @@ export const Header = ({ user, requestCount, onLogout }) => {
                         </nav>
                         <div className="header-tools">
                             <SearchBar />
-                            <AccountMenu initial={initial} onLogout={onLogout} />
+                            <AccountMenu name={user.firstName || user.username} picture={getPictureUrl('users/picture', user.picture)} onLogout={onLogout} />
                         </div>
                     </>
                 ) : !PAGES_WITHOUT_LOGIN.includes(pathname) && (

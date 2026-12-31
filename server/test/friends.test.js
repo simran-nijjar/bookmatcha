@@ -53,7 +53,7 @@ test('the friends list only contains usernames and dates', async () => {
     await send(cat, 'ann');
     await ben.put('/api/friends/requests/ann').expect(200);
     const { friends, received } = (await ann.get('/api/friends').expect(200)).body;
-    assert.deepEqual(friends.map(Object.keys), [['username', 'acceptedAt']]);
+    assert.deepEqual(friends.map(Object.keys), [['username', 'acceptedAt', 'picture']]);
     assert.deepEqual(received.map(Object.keys), [['username', 'createdAt']]);
     assert.ok(Math.abs(Date.now() - new Date(friends[0].acceptedAt)) < 60000);
 });

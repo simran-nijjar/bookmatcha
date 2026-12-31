@@ -6,9 +6,11 @@ import { FriendActivity } from '../components/FriendActivity';
 import { NextIcon } from '../components/Icons';
 import { InviteLink } from '../components/InviteLink';
 import { LoadingButton } from '../components/LoadingButton';
+import { ProfilePicture } from '../components/ProfilePicture';
 import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
 import { FRIEND_ACTIONS, getErrorMessage } from '../utils/friendActions';
+import { getPictureUrl } from '../utils/pictures';
 
 const MAX_USERNAME_LENGTH = 30;
 
@@ -86,10 +88,10 @@ const FriendList = ({ friends, reading }) => (
     <section>
         <h2>Your friends <span className="muted">{friends.length}</span></h2>
         <ul>
-            {friends.map(({ username }) => (
+            {friends.map(({ username, picture }) => (
                 <li key={username}>
                     <Link className="person friend" to={`/readers/${username}`}>
-                        <span className="friend-initial" aria-hidden="true">{username[0]}</span>
+                        <span className="friend-initial" aria-hidden="true"><ProfilePicture src={getPictureUrl(`readers/${username}/picture`, picture)} name={username} /></span>
                         <span>
                             <strong>{username}</strong>
                             {reading && <span className="muted">{reading[username] ? `Reading ${reading[username]}` : 'Nothing in progress'}</span>}

@@ -1237,6 +1237,52 @@ img.cover {
 }
 
 
+/* Profile pictures */
+
+.profile-picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.picture-settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+}
+
+.picture-settings + .form-message {
+    margin-top: 16px;
+}
+
+.friend-initial.picture-large {
+    width: 96px;
+    height: 96px;
+    font-size: 32px;
+}
+
+.friend-initial.picture-medium {
+    width: 72px;
+    height: 72px;
+    font-size: 26px;
+}
+
+.reader-name {
+    display: flex;
+    flex: 1 1 280px;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+}
+
+.reader-name .page-heading {
+    min-width: 0;
+}
+
+
 /* Friends */
 
 .friends {

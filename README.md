@@ -12,6 +12,7 @@
 - **Personal Bookshelves** — Organize books into shelves: Want to Read, Reading, Read, and Did Not Finish
 - **Ratings & Reviews** — Submit, edit, and browse ratings and reviews from other users
 - **Friends** — Add friends by username to see each other's shelves, ratings, and reviews
+- **Profile pictures** — Add a picture that only you and your friends can see
 - **Live Average Ratings** — Average ratings update in real time as users add or change their scores
 - **Recommendations** — Get book suggestions based on the authors and genres you rate highly and what similar readers liked, with a reason for each one
 - **Email Verification** — Account verification via email before login is permitted
@@ -39,7 +40,7 @@
 - JWT access and refresh tokens stored in httpOnly cookies
 - Password hashing with bcrypt (12 salt rounds)
 - Email verification required before login
-- Emails and names are encrypted with a separate key for each user (DEK), which is itself encrypted with a main key (KEK) kept outside the database
+- Emails, names, and profile pictures are encrypted with a separate key for each user (DEK), which is itself encrypted with a main key (KEK) kept outside the database
 - Two-factor login for every user, with one-time codes sent by email
 - Backend input validation on all endpoints
 - Parameterized SQL queries to prevent SQL injection

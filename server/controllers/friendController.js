@@ -5,9 +5,10 @@ const READER_NOT_FOUND = 'No reader found with that username.';
 const REQUEST_NOT_FOUND = 'Friend request not found.';
 
 const FRIENDSHIPS_QUERY = `
-    SELECT u.user_name AS username, f.status, f.requested_by AS requestedBy, f.created_at AS createdAt, f.accepted_at AS acceptedAt
+    SELECT u.user_name AS username, f.status, f.requested_by AS requestedBy, f.created_at AS createdAt, f.accepted_at AS acceptedAt, p.picture_id AS picture
     FROM friendships f
     INNER JOIN users u ON u.user_id = IF(f.user_low_id = ?, f.user_high_id, f.user_low_id)
+    LEFT JOIN profile_pictures p ON p.user_id = u.user_id AND f.status = 'accepted'
     WHERE f.user_low_id = ? OR f.user_high_id = ?
     ORDER BY u.user_name
 `;
@@ -55,7 +56,7 @@ exports.getFriends = handleErrors(async (req, res) => {
     const toRequest = ({ username, createdAt }) => ({ username, createdAt });
 
     return res.status(200).json({
-        friends: rows.filter(({ status }) => status === 'accepted').map(({ username, acceptedAt }) => ({ username, acceptedAt })),
+        friends: rows.filter(({ status }) => status === 'accepted').map(({ username, acceptedAt, picture }) => ({ username, acceptedAt, picture })),
         received: pending.filter(({ requestedBy }) => requestedBy !== userId).map(toRequest),
         sent: pending.filter(({ requestedBy }) => requestedBy === userId).map(toRequest),
     });

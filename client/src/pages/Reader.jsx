@@ -6,6 +6,7 @@ import { BookGrid, BookGridLoading } from '../components/BookGrid';
 import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
 import { PageHeading } from '../components/PageHeading';
+import { ProfilePicture } from '../components/ProfilePicture';
 import { Rating } from '../components/Rating';
 import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
@@ -13,6 +14,7 @@ import { SHELVES } from '../constants/shelves';
 import { getCover } from '../utils/covers';
 import { formatTime } from '../utils/format';
 import { FRIEND_ACTIONS, getErrorMessage } from '../utils/friendActions';
+import { getPictureUrl } from '../utils/pictures';
 
 const REVIEWS_TAB = 'reviews';
 
@@ -48,8 +50,8 @@ const ReaderPage = ({ username, tab }) => {
     usePageTitle(library && !endedWith ? `${username}’s books` : 'Friends');
 
     useEffect(() => {
-        Promise.all([api.get(`readers/${username}/books`), api.get(`readers/${username}/reviews`)])
-            .then(([books, reviews]) => setLibrary({ books: books.data, reviews: reviews.data }))
+        Promise.all([api.get(`readers/${username}`), api.get(`readers/${username}/books`), api.get(`readers/${username}/reviews`)])
+            .then(([reader, books, reviews]) => setLibrary({ picture: reader.data.picture, books: books.data, reviews: reviews.data }))
             .catch((error) => setLoadError(error.response?.status === 404 ? 'not_friends' : 'failed'));
     }, [username]);
 
@@ -96,7 +98,10 @@ const ReaderPage = ({ username, tab }) => {
     return (
         <main className="page">
             <div className="reader-heading">
-                <PageHeading title={`${username}’s books`}>See what they’ve read, and what they thought of it.</PageHeading>
+                <div className="reader-name">
+                    <span className="friend-initial picture-medium" aria-hidden="true"><ProfilePicture src={getPictureUrl(`readers/${username}/picture`, library?.picture)} name={username} /></span>
+                    <PageHeading title={`${username}’s books`}>See what they’ve read, and what they thought of it.</PageHeading>
+                </div>
                 {library && (
                     <div className="person-actions">
                         {['remove', 'block'].map((name) => {

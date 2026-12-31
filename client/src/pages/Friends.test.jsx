@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 test('shows requests, friends with what they are reading, and blocked people', async () => {
-    lists.friends = people('dan', 'fay');
+    lists.friends = [{ username: 'dan', picture: 'abc' }, { username: 'fay', picture: null }];
     feed.reading = { dan: 'Dune' };
     await open();
     expect(button('Accept ben')).toHaveAccessibleDescription('You’ll see each other’s shelves, ratings, and reviews.');
@@ -60,6 +60,10 @@ test('shows requests, friends with what they are reading, and blocked people', a
     expect(dan).toHaveAttribute('href', '/readers/dan');
     expect(dan).toHaveTextContent('Reading Dune');
     expect(fay).toHaveTextContent('Nothing in progress');
+    expect(fay.querySelector('img')).toBeNull();
+    expect(dan.querySelector('img').src).toMatch(/readers\/dan\/picture\?v=abc$/);
+    fireEvent.error(dan.querySelector('img'));
+    expect(dan.querySelector('.friend-initial')).toHaveTextContent('d');
     expect(section('Blocked').getByText('eve')).toBeInTheDocument();
     expect(onRequestCountChange).toHaveBeenLastCalledWith(1);
 });

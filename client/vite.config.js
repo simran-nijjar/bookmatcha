@@ -13,6 +13,7 @@ export default defineConfig(({ command, mode }) => {
         server: { port: 3000, strictPort: true },
         preview: { port: 3000, strictPort: true },
         test: {
+            env: { VITE_API_URL: 'https://api.test/api/' },
             environment: 'jsdom',
             globals: true,
             setupFiles: './src/setupTests.js',

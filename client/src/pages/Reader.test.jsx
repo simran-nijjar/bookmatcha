@@ -25,7 +25,7 @@ const open = (path) => render(
 
 beforeEach(() => {
     vi.clearAllMocks();
-    api.get.mockImplementation(async (url) => ({ data: url.endsWith('/books') ? BOOKS : REVIEWS }));
+    api.get.mockImplementation(async (url) => ({ data: url.endsWith('/books') ? BOOKS : url.endsWith('/reviews') ? REVIEWS : { username: 'ben', picture: 'abc' } }));
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
@@ -36,13 +36,14 @@ test('shows a friend’s shelves with their ratings', async () => {
     expect(await screen.findByRole('link', { name: /Dune.*4.5 out of 5, their rating/ })).toHaveAttribute('href', '/books/b1');
     expect(screen.getByRole('heading', { name: 'ben’s books' })).toBeInTheDocument();
     expect(screen.queryByText('Circe')).not.toBeInTheDocument();
-    expect(api.get.mock.calls.flat()).toEqual(['readers/ben/books', 'readers/ben/reviews']);
+    expect(api.get.mock.calls.flat()).toEqual(['readers/ben', 'readers/ben/books', 'readers/ben/reviews']);
+    expect(document.querySelector('.reader-name img').src).toMatch(/readers\/ben\/picture\?v=abc$/);
 
     fireEvent.click(screen.getByRole('link', { name: 'Reading 1' }));
     expect(screen.getByText('Circe', { selector: '.book-title' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Did not finish 0' }));
     expect(screen.getByText('Nothing here yet.')).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.get).toHaveBeenCalledTimes(3);
 });
 
 test('shows a friend’s ratings and reviews as plain text', async () => {

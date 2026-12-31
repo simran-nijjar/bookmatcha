@@ -29,5 +29,6 @@ const searchLimiter = createLimiter({ name: 'search', windowMs: MINUTE, limit: 6
 const apiLimiter = createLimiter({ name: 'api', windowMs: MINUTE, limit: 300 });
 const writeLimiter = createLimiter({ name: 'write', windowMs: MINUTE, limit: 60, countsTowardBan: false, skip: (req) => req.method === 'GET' });
 const friendRequestLimiter = createLimiter({ name: 'friendRequest', windowMs: 60 * MINUTE, limit: 30, countsTowardBan: false, keyGenerator: (req) => `user:${req.user.userId}` });
+const pictureLimiter = createLimiter({ name: 'picture', windowMs: 60 * MINUTE, limit: 30, countsTowardBan: false, keyGenerator: (req) => `user:${req.user.userId}` });
 
-module.exports = { loginLimiter, passwordLimiter, emailLimiter, registerLimiter, codeLimiter, codeEmailLimiter, searchLimiter, apiLimiter, writeLimiter, friendRequestLimiter };
+module.exports = { loginLimiter, passwordLimiter, emailLimiter, registerLimiter, codeLimiter, codeEmailLimiter, searchLimiter, apiLimiter, writeLimiter, friendRequestLimiter, pictureLimiter };

@@ -62,7 +62,7 @@ function App() {
     return (
         <BrowserRouter>
             <ScrollToTop />
-            <Header user={user} />
+            <Header user={user} onLogout={handleLogout} />
             <Routes>
                 <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <LandingPage />} />
                 <Route path="/home" element={<HomePage isLoggedIn={isLoggedIn} />} />
@@ -72,7 +72,7 @@ function App() {
                     <Route path="/recommendations" element={<BookRecommendations />} />
                     <Route path="/shelf/:shelfSlug?" element={<UserBooks />} />
                     <Route path="/review/:bookId" element={<ReviewRedirect />} />
-                    <Route path="/account" element={<UserAccount user={user} onUserChange={setUser} onLogout={handleLogout} />} />
+                    <Route path="/account" element={<UserAccount user={user} onUserChange={setUser} />} />
                 </Route>
                 <Route path="/login" element={<Login onLogin={handleLogin} />} />
                 <Route path="/register" element={<Register />} />

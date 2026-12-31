@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 import api from './api/api';
 
@@ -44,7 +44,7 @@ test('sends logged-out visitors to login, then back to the page they wanted', as
 
     expect(await screen.findByRole('heading', { name: 'My bookshelf' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/shelf/reading');
-    expect(screen.getByRole('link', { name: 'Your account' })).toHaveTextContent('a');
+    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('a');
     expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password });
     expect(api.post).toHaveBeenCalledWith('users/login/verify', { code: '012345' });
 });
@@ -64,4 +64,15 @@ test('old shelf and review links still work', async () => {
     openApp('/review/b1');
     await screen.findByRole('link', { name: 'Bookshelf' });
     expect(window.location.pathname).toBe('/books/b1');
+});
+
+test('Log out in the account menu ends the session on the server', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockApi({ loggedIn: true });
+    openApp('/account');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('users/logout'));
+    vi.restoreAllMocks();
 });

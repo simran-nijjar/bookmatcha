@@ -24,7 +24,7 @@ const PASSWORD_ERRORS = {
     429: 'Too many attempts. Please try again in 15 minutes.',
 };
 
-export const UserAccount = ({ user, onUserChange, onLogout }) => {
+export const UserAccount = ({ user, onUserChange }) => {
     const [firstName, setFirstName] = useState(user.firstName || '');
     const [lastName, setLastName] = useState(user.lastName || '');
     const [nameStatus, setNameStatus] = useState({});
@@ -96,10 +96,6 @@ export const UserAccount = ({ user, onUserChange, onLogout }) => {
                     <FormMessage {...passwordStatus} />
                     <LoadingButton type="submit" className="button button-start" isLoading={busy === 'password'} disabled={busy !== null} loadingText="Updating...">Update password</LoadingButton>
                 </form>
-            </Settings>
-
-            <Settings title="Log out" text="You’ll need your password to get back in.">
-                <LoadingButton className="button button-secondary" isLoading={busy === 'logout'} disabled={busy !== null} loadingText="Logging out..." onClick={() => run('logout', onLogout)}>Log out</LoadingButton>
             </Settings>
         </main>
     );

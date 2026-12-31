@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
 const emailTemplates = require('../utils/emailTemplates');
 const { hashToken } = require('../utils/hashToken');
-const { isValidPassword } = require('../utils/validation');
+const { isValidPassword, isValidUsername } = require('../utils/validation');
 const { isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
 const { containsProfanity } = require('../utils/contentFilter');
 const { createSystemShelves } = require('./shelfController');
@@ -39,8 +39,7 @@ exports.register = (req, res) => {
         return res.status(400).json({ message: "All fields are required" });
     }
 
-    const usernameRegex = /^[a-z0-9._]{3,20}$/;
-    if (!usernameRegex.test(username)) {
+    if (!isValidUsername(username)) {
         return res.status(400).json({ message: "Invalid username format" });
     }
 

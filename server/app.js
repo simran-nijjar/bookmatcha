@@ -29,7 +29,7 @@ app.use(cors(corsOptions));
 app.use(blockBanned);
 app.use('/api', apiLimiter);
 app.use(checkOrigin);
-app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions'], writeLimiter);
+app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions', '/api/friends', '/api/blocks'], writeLimiter);
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 
@@ -41,6 +41,8 @@ app.use('/api/shelves', require('./routes/shelfRoutes'));
 app.use('/api/user-books', require('./routes/userBookRoutes'));
 app.use('/api/reading-sessions', require('./routes/readingSessionRoutes'));
 app.use('/api/recommendations', require('./routes/recommendationRoutes'));
+app.use('/api/friends', require('./routes/friendRoutes'));
+app.use('/api/blocks', require('./routes/blockRoutes'));
 
 app.use(handleNotFound);
 app.use(handleErrors);

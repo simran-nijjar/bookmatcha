@@ -13,7 +13,7 @@ const getUrl = (path) => escapeHtml(`${process.env.FRONT_END_URL}${path}`);
 
 const paragraph = (content) => `<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.6; color: ${TEXT}">${content}</p>`;
 
-const greeting = (name) => paragraph(`Hi ${escapeHtml(name)},`);
+const greeting = (name) => paragraph(`Hi ${escapeHtml(name).replace(/\./g, '.&#8203;')},`);
 
 const link = (path, label) => `<a href="${getUrl(path)}" style="color: ${GREEN}; font-weight: 700">${label}</a>`;
 

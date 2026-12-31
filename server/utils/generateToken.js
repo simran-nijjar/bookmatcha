@@ -6,7 +6,7 @@ const REFRESH_SECRET = process.env.REFRESH_SECRET;
 
 // Generate Access Token
 const generateAccessToken = (user) => {
-    const payload = { userId: user.userId };
+    const payload = { userId: user.userId, sessionId: user.sessionId };
     return jwt.sign(payload, ACCESS_SECRET, { expiresIn: '15m' });
 };
 

@@ -1,6 +1,6 @@
 const connection = require('../config/db');
 const { MEDIA_TYPES } = require ('../constants/shelfConstants');
-const { isValidDay } = require('../utils/validation');
+const { isValidBookId, isValidId, isValidDay } = require('../utils/validation');
 
 const SHELVES_WITHOUT_FINISHED = ['want_to_read', 'reading', 'dnf'];
 
@@ -13,8 +13,8 @@ exports.upsertUserBook = (req, res) => {
         return res.status(400).json({ message: "userId is required" });
     }
 
-    if (!bookId || !shelfId) {
-        return res.status(400).json({ message: "bookId and shelfId are required"});
+    if (!isValidBookId(bookId) || !isValidId(shelfId)) {
+        return res.status(400).json({ message: "A valid bookId and shelfId are required"});
     }
 
     if (mediaType && !MEDIA_TYPES.includes(mediaType)) {

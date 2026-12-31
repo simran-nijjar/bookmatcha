@@ -108,9 +108,7 @@ exports.register = (req, res) => {
             }
 
             createSystemShelves(userId, (err) => {
-                if (err) {
-                    // Do nothing
-                }  
+                if (err) logError('account.shelves_failed', { userId });
             });
 
             const verificationToken = crypto.randomBytes(32).toString('hex');
@@ -158,7 +156,10 @@ exports.verifyEmail = (req, res) => {
                 return res.status(500).json({ message: "Error verifying email" });
             }
 
-            return res.status(200).json({ message: "Email verified successfully. You can now log in." });
+            createSystemShelves(results[0].user_id, (err) => {
+                if (err) logError('account.shelves_failed', { userId: results[0].user_id });
+                return res.status(200).json({ message: "Email verified successfully. You can now log in." });
+            });
         });
     });
 };
@@ -258,7 +259,7 @@ exports.refreshToken = (req, res) => {
 
             const isProduction = process.env.NODE_ENV === 'production';
 
-            const newAccessToken = generateAccessToken({ userId: user.userId });
+            const newAccessToken = generateAccessToken({ userId: user.userId, sessionId: user.sessionId });
             res.cookie('token', newAccessToken, {
                 httpOnly: true,
                 secure: isProduction,
@@ -348,12 +349,12 @@ exports.updatePassword = (req, res) => {
                     return res.status(500).json({ message: "Error hashing password" });
                 }
 
-                deleteUserSessions(userId, getSessionId(req), (err) => {
+                deleteUserSessions(userId, req.user.sessionId, (err) => {
                     if (err) {
                         return res.status(500).json({ message: "Error ending other sessions" });
                     }
 
-                    const query = 'UPDATE users SET password = ? WHERE user_id = ?';
+                    const query = 'UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE user_id = ?';
                     connection.query(query, [hashedPassword, userId], (err, result) => {
                         if (err) {
                             return res.status(500).json({ message: "Error updating password" });

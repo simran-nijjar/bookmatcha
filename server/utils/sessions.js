@@ -21,7 +21,7 @@ const startSession = async (res, userId) => {
     const isProduction = process.env.NODE_ENV === 'production';
     const cookieOptions = { httpOnly: true, secure: isProduction, sameSite: isProduction ? 'Strict' : 'Lax' };
 
-    res.cookie('token', generateAccessToken({ userId }), { ...cookieOptions, maxAge: 3600000 });
+    res.cookie('token', generateAccessToken({ userId, sessionId }), { ...cookieOptions, maxAge: 3600000 });
     res.cookie('refreshToken', generateRefreshToken({ userId, sessionId }), { ...cookieOptions, maxAge: SESSION_LENGTH_MS });
 };
 

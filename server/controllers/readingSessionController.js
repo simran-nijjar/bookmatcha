@@ -1,4 +1,5 @@
 const connection = require('../config/db');
+const { isValidBookId, isValidDay } = require('../utils/validation');
 const { MEDIA_TYPES } = require ('../constants/shelfConstants');
 
 // Add reading session
@@ -10,12 +11,16 @@ exports.addReadingSession = (req, res) => {
         return res.status(400).json({ message: "userId is required" });
     }
 
-    if (!bookId) {
-        return res.status(400).json({ message: "bookId is required"});
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "A valid bookId is required"});
     }
 
     if (mediaType && !MEDIA_TYPES.includes(mediaType)) {
         return res.status(400).json({ message: 'Invalid media type' });
+    }
+
+    if ([startDate, finishedDate].some((day) => day && !isValidDay(day))) {
+        return res.status(400).json({ message: 'Invalid date' });
     }
 
     if (finishedDate && startDate && new Date(finishedDate) < new Date(startDate)) {
@@ -74,8 +79,8 @@ exports.getReadingSessionsByBook = (req, res) => {
         return res.status(400).json({ message: "userId is required" });
     }
 
-    if (!bookId) {
-        return res.status(400).json({ message: "bookId is required"});
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "A valid bookId is required"});
     }
 
     const query = `
@@ -118,6 +123,10 @@ exports.updateReadingSession = (req, res) => {
 
     if (mediaType && !MEDIA_TYPES.includes(mediaType)) {
         return res.status(400).json({ message: 'Invalid media type' });
+    }
+
+    if ([startDate, finishedDate].some((day) => day && !isValidDay(day))) {
+        return res.status(400).json({ message: 'Invalid date' });
     }
 
     if (finishedDate && startDate && new Date(finishedDate) < new Date(startDate)) {

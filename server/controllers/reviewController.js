@@ -1,5 +1,5 @@
 const connection = require('../config/db');
-const { isValidRating } = require('../utils/validation');
+const { isValidBookId, isValidRating } = require('../utils/validation');
 const { logError } = require('../utils/log');
 
 const MAX_REVIEW_LENGTH = 2000;
@@ -47,8 +47,8 @@ exports.addReview = (req, res) => {
     const { bookId, rating } = req.body;
 
     // Validate input
-    if (!bookId || !userId) {
-        return res.status(400).json({ message: "bookId, and userId are required" });
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "A valid bookId is required" });
     }
 
     const reviewError = getReviewError(req.body);
@@ -59,6 +59,9 @@ exports.addReview = (req, res) => {
     const query = 'INSERT INTO reviews (book_id, written_review, rating, user_id) VALUES (?, ?, ?, ?)';
 
     connection.query(query, [bookId, writtenReview, rating, userId], async (err) => {
+        if (err?.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ message: "You have already reviewed this book" });
+        }
         if (err) {
             return res.status(500).json({ message: "Error saving review" });
         }
@@ -74,8 +77,8 @@ exports.updateReview = (req, res) => {
     const writtenReview = req.body.writtenReview || '';
     const { bookId, rating } = req.body;
 
-    if (!bookId || !userId) {
-        return res.status(400).json({ message: "bookId, and userId are required" });
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "A valid bookId is required" });
     }
 
     const reviewError = getReviewError(req.body);
@@ -89,9 +92,12 @@ exports.updateReview = (req, res) => {
         WHERE book_id = ? AND user_id = ?
     `;
 
-    connection.query(query, [writtenReview, rating, bookId, userId], async (err) => {
+    connection.query(query, [writtenReview, rating, bookId, userId], async (err, result) => {
         if (err) {
             return res.status(500).json({ message: "Error updating review" });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: "Review not found" });
         }
         await syncToReadShelf(userId, bookId);
 
@@ -103,8 +109,8 @@ exports.updateReview = (req, res) => {
 exports.getBookReviews = (req, res) => {
     const { bookId } = req.query;
 
-    if (!bookId) {
-        return res.status(400).json({ message: "bookId is required" });
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "A valid bookId is required" });
     }
 
     const query = `
@@ -182,8 +188,8 @@ exports.getReviewForBookByUser = (req, res) => {
     const userId = req.user.userId;
     const { bookId } = req.query;
 
-    if (!bookId || !userId) {
-        return res.status(400).json({ message: "bookId and userId are required" });
+    if (!isValidBookId(bookId)) {
+        return res.status(400).json({ message: "A valid bookId is required" });
     }
 
     const query = 'SELECT * FROM reviews WHERE book_id = ? AND user_id = ?';

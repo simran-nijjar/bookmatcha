@@ -44,7 +44,7 @@
 - Two-factor login for every user, with one-time codes sent by email
 - Backend input validation on all endpoints
 - Parameterized SQL queries to prevent SQL injection
-- User text is escaped by React when shown, and book descriptions are sanitized with DOMPurify
+- User text is escaped by React when shown, including book descriptions, which are shown as plain text
 - Vague authentication error messages to prevent user enumeration
 
 ---

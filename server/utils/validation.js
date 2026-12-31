@@ -13,6 +13,8 @@ const isValidUsername = (username) => typeof username === 'string' && USERNAME_R
 
 const isValidBookId = (bookId) => typeof bookId === 'string' && BOOK_ID_REGEX.test(bookId);
 
+const isValidId = (id) => (typeof id === 'number' || typeof id === 'string') && /^[1-9][0-9]{0,9}$/.test(String(id));
+
 const isValidDay = (day) => (
     typeof day === 'string'
     && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)
@@ -28,4 +30,4 @@ const isValidRating = (rating) => {
     return value >= 0.5 && value <= 5 && Number.isInteger(value * 2);
 };
 
-module.exports = { isValidPassword, isValidUsername, isValidBookId, isValidDay, isValidRating };
+module.exports = { isValidPassword, isValidUsername, isValidBookId, isValidId, isValidDay, isValidRating };

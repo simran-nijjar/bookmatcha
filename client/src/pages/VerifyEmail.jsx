@@ -21,7 +21,10 @@ export const VerifyEmail = () => {
 
         setStatus('verifying');
         api.post('users/verify-email', { token })
-            .then(() => setStatus('success'))
+            .then(() => {
+                localStorage.removeItem('pendingVerificationEmail');
+                setStatus('success');
+            })
             .catch(() => setStatus('error'));
     };
 

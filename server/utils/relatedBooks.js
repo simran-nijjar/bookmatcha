@@ -58,4 +58,4 @@ const getSimilar = (book, mains, sharedReaders = new Map()) => {
         .map(({ other }) => other);
 };
 
-module.exports = { MIN_SIMILAR_BOOKS, groupEditions, uniqueEditions, getMoreByAuthor, getSimilar };
+module.exports = { MIN_SIMILAR_BOOKS, getEditionKeys, groupEditions, uniqueEditions, getMoreByAuthor, getSimilar };

@@ -33,5 +33,6 @@ const friendRequestLimiter = createLimiter({ name: 'friendRequest', windowMs: 60
 const pictureLimiter = createLimiter({ name: 'picture', windowMs: 60 * MINUTE, limit: 30, countsTowardBan: false, keyGenerator: (req) => `user:${req.user.userId}` });
 const inviteLimiter = createLimiter({ name: 'invite', windowMs: 15 * MINUTE, limit: 20, countsTowardBan: false, skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => res.statusCode !== 404 });
 const inviteResetLimiter = createLimiter({ name: 'inviteReset', windowMs: 60 * MINUTE, limit: 20, countsTowardBan: false, keyGenerator: (req) => `user:${req.user.userId}` });
+const importLimiter = createLimiter({ name: 'import', windowMs: 60 * MINUTE, limit: 10, countsTowardBan: false, keyGenerator: (req) => `user:${req.user.userId}` });
 
-module.exports = { loginLimiter, passwordLimiter, emailLimiter, registerLimiter, codeLimiter, codeEmailLimiter, searchLimiter, apiLimiter, pageLimiter, writeLimiter, friendRequestLimiter, pictureLimiter, inviteLimiter, inviteResetLimiter };
+module.exports = { loginLimiter, passwordLimiter, emailLimiter, registerLimiter, codeLimiter, codeEmailLimiter, searchLimiter, apiLimiter, pageLimiter, writeLimiter, friendRequestLimiter, pictureLimiter, inviteLimiter, inviteResetLimiter, importLimiter };

@@ -3,15 +3,18 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType,
 import api from './api/api';
 import { BookCredits } from './components/BookCredits';
 import { Header } from './components/Header';
+import { ImportNotice } from './components/ImportNotice';
 import { LoadingScreen } from './components/LoadingScreen';
 import { PageHead } from './components/PageHead';
 import { RequireAuth } from './components/RequireAuth';
+import { isActive, useBookImport } from './components/useBookImport';
 import { BookDetails } from './pages/BookDetails';
 import { BookRecommendations } from './pages/BookRecommendations';
 import { BookResults } from './pages/BookResults';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { Friends } from './pages/Friends';
 import { HomePage } from './pages/HomePage';
+import { ImportBooks } from './pages/ImportBooks';
 import { Invite } from './pages/Invite';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
@@ -80,6 +83,8 @@ export function AppContent({ pageData = null }) {
         if (isLoggedIn) loadFriendNews();
     }, [isLoggedIn, loadFriendNews]);
 
+    const bookImport = useBookImport(isLoggedIn);
+
     const handleLogin = () => loadUser().catch(() => setUser({}));
 
     const handleLogout = async () => {
@@ -102,6 +107,7 @@ export function AppContent({ pageData = null }) {
             <ScrollToTop />
             <PageHead />
             <Header user={user} requestCount={requestCount} newFriendCount={newFriendCount} onLogout={handleLogout} />
+            <ImportNotice {...bookImport} />
             <Routes>
                 <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <LandingPage />} />
                 <Route path="/home" element={<HomePage isLoggedIn={isLoggedIn} />} />
@@ -110,7 +116,8 @@ export function AppContent({ pageData = null }) {
                 <Route path="/books/:id/similar" element={<SimilarBooks initialPage={initialPage} />} />
                 <Route element={<RequireAuth isLoggedIn={isLoggedIn} isLoading={authLoading} />}>
                     <Route path="/recommendations/hidden?" element={<BookRecommendations />} />
-                    <Route path="/shelf/:shelfSlug?" element={<UserBooks />} />
+                    <Route path="/shelf/:shelfSlug?" element={<UserBooks isImporting={isActive(bookImport.bookImport)} />} />
+                    <Route path="/import" element={<ImportBooks {...bookImport} />} />
                     <Route path="/review/:bookId" element={<ReviewRedirect />} />
                     <Route path="/friends" element={<Friends user={user} onNewsChange={showFriendNews} />} />
                     <Route path="/readers/:username/:tab?" element={<Reader user={user} />} />

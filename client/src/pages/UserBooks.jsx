@@ -16,7 +16,7 @@ const describeBook = (book) => {
     return [date, MEDIA_TYPE_LABELS[book.media_type]].filter(Boolean).join(' · ');
 };
 
-export const UserBooks = () => {
+export const UserBooks = ({ isImporting = false }) => {
     const { shelfSlug = SHELVES[0].slug } = useParams();
     const [shelves, setShelves] = useState(null);
     const [books, setBooks] = useState([]);
@@ -30,14 +30,17 @@ export const UserBooks = () => {
                 setShelves(arrangeShelves(shelvesRes.data));
             })
             .catch(() => setError('Your bookshelf could not be loaded. Please try again later.'));
-    }, []);
+    }, [isImporting]);
 
     const shelf = shelves?.find(({ slug }) => slug === shelfSlug);
     const shelfBooks = shelf ? books.filter((book) => book.shelf_id === shelf.shelf_id) : [];
 
     return (
         <main className="page">
-            <PageHeading title="My bookshelf">Here you can organize all of your books.</PageHeading>
+            <div className="shelf-heading">
+                <PageHeading title="My bookshelf">Here you can organize all of your books.</PageHeading>
+                {books.length > 0 && <Link to="/import" className="button button-secondary">Import books</Link>}
+            </div>
 
             {error ? <p className="error-text" role="alert">{error}</p> : !shelves ? <BookGridLoading /> : (
                 <>
@@ -58,6 +61,17 @@ export const UserBooks = () => {
                             ratingNote: 'your rating',
                             note: describeBook(book),
                         }))} />
+                    ) : shelf && books.length === 0 ? (
+                        <section className="import-welcome">
+                            <div>
+                                <h2>Start with the books you’ve read</h2>
+                                <p>Already track your books on Goodreads? Bring them with you, and we’ll have recommendations ready.</p>
+                            </div>
+                            <div className="import-actions">
+                                <Link to="/import" className="button">Import from Goodreads</Link>
+                                <Link to="/search" className="button button-secondary">Search for a book</Link>
+                            </div>
+                        </section>
                     ) : (
                         <div className="empty-state">
                             <div>

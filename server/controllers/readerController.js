@@ -9,7 +9,7 @@ const BOOKS_QUERY = `
     INNER JOIN books b ON b.book_id = ub.book_id
     LEFT JOIN reviews r ON r.book_id = ub.book_id AND r.user_id = ub.user_id
     WHERE ub.user_id = ? AND s.shelf_type = 'system' AND s.slug IN (?)
-    ORDER BY ub.updated_at DESC, ub.id DESC
+    ORDER BY COALESCE(ub.updated_at, ub.created_at) DESC, ub.id DESC
 `;
 
 const REVIEWS_QUERY = `

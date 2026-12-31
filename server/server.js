@@ -12,6 +12,7 @@ if (missingSettings.length > 0) {
 const app = require('./app');
 const connection = require('./config/db');
 const { secureUsers } = require('./utils/users');
+const { wakeImports } = require('./utils/importWorker');
 
 // Cleanup job - delete unverified accounts older than their verification token expiry date, runs at startup and once a day
 const runCleanup = () => {
@@ -27,6 +28,10 @@ const runCleanup = () => {
 
     connection.query('DELETE FROM two_factor_codes WHERE window_started_at < ?', [new Date(Date.now() - 24 * 60 * 60 * 1000)], (err) => {
         if (err) console.error('Code cleanup failed:', err);
+    });
+
+    connection.query("DELETE FROM imports WHERE status <> 'running' AND finished_at < ?", [new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)], (err) => {
+        if (err) console.error('Import cleanup failed:', err);
     });
 };
 
@@ -58,6 +63,7 @@ const start = async () => {
 
     app.listen(PORT, '0.0.0.0', () => {
         console.log(`Server running on port ${PORT}`);
+        wakeImports();
     });
 };
 

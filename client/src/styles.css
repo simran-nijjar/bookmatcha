@@ -1562,6 +1562,320 @@ img.cover {
 }
 
 
+/* Import */
+
+.shelf-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+}
+
+.import-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 36px;
+    border-radius: 12px;
+    background: #EEF3EC;
+}
+
+.import-welcome h2 {
+    margin-bottom: 8px;
+}
+
+.import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+}
+
+.import-page {
+    max-width: 680px;
+    padding-top: 40px;
+}
+
+.import-page .back-link {
+    margin-top: 0;
+}
+
+.import-page h1:focus,
+.import-page h2:focus {
+    outline: none;
+}
+
+.import-page section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.import-page section > * {
+    max-width: 100%;
+}
+
+.import-page section > div,
+.import-page section > ul,
+.import-page fieldset {
+    width: 100%;
+}
+
+.import-page section > div:empty,
+.import-page .form-message:empty {
+    display: none;
+}
+
+.import-page h2 {
+    font-size: 24px;
+}
+
+.import-page ol {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding-left: 24px;
+}
+
+.import-page section > a.button {
+    padding: 8px 16px;
+}
+
+.import-page a.button svg {
+    flex: none;
+    margin-left: 8px;
+}
+
+.import-page .import-divided {
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+}
+
+.import-page .import-small {
+    font-size: 14px;
+}
+
+.import-page fieldset .import-small {
+    margin-top: 12px;
+}
+
+.import-error {
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: #FBEDEA;
+    color: #7A2318;
+    overflow-wrap: anywhere;
+}
+
+.import-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 36px 20px;
+    border: 1.5px dashed #9DAF9C;
+    border-radius: 12px;
+    background: var(--field);
+    text-align: center;
+}
+
+.import-drop-over {
+    border-color: var(--green);
+    background: var(--green-pale);
+}
+
+.import-drop svg {
+    color: var(--green);
+}
+
+.import-page fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.import-choice {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 58px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.import-choice input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--green);
+}
+
+.import-choice > span:nth-child(2) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.import-choice strong,
+.import-missing strong {
+    font-weight: 600;
+}
+
+.import-choice .muted {
+    font-size: 14px;
+}
+
+.import-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+    border-radius: 12px;
+    background: #EEF3EC;
+    overflow-wrap: anywhere;
+}
+
+.import-progress > p:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.import-progress [role='progressbar'] {
+    height: 12px;
+    border-radius: 6px;
+    background: #D3DED0;
+    overflow: hidden;
+}
+
+.import-progress [role='progressbar'] span {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--green);
+    transition: width 0.4s;
+}
+
+.import-page ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.import-missing > ul > li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.import-row,
+.find-book li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.import-row > div,
+.find-book li > div:not(.cover) {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.import-row .muted,
+.find-book li .muted {
+    font-size: 14px;
+}
+
+.import-row .button,
+.find-book li .button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+}
+
+.find-book {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.find-book form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+}
+
+.find-book input {
+    flex: 1 1 220px;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.find-book li {
+    padding: 10px 0;
+}
+
+.find-book .cover {
+    flex: none;
+    width: 48px;
+    border-radius: 2px;
+    box-shadow: none;
+}
+
+.import-undo,
+.import-stopped {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+}
+
+.import-stopped {
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--field);
+}
+
+.import-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 24px;
+    padding: 8px 20px;
+    background: var(--green-pale);
+}
+
+.import-notice > div {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.import-notice a {
+    padding: 10px 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+
 /* Friends */
 
 .friends {

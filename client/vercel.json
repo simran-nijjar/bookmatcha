@@ -26,7 +26,7 @@
       "destination": "/api/page?path=/sitemap.xml"
     },
     {
-      "source": "/:page(home|search|login|register|forgot-password|reset-password|verify-email|verify-email-sent|recommendations|shelf|friends|account)",
+      "source": "/:page(home|search|login|register|forgot-password|reset-password|verify-email|verify-email-sent|recommendations|shelf|import|friends|account)",
       "destination": "/app.html"
     },
     {

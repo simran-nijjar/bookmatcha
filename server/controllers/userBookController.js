@@ -95,7 +95,7 @@ exports.getUserBooks = (req, res) => {
         INNER JOIN shelves s ON ub.shelf_id = s.shelf_id
         LEFT JOIN reviews r ON ub.book_id = r.book_id AND r.user_id = ?
         WHERE ub.user_id = ?
-        ORDER BY s.created_at ASC, ub.updated_at DESC
+        ORDER BY s.created_at ASC, COALESCE(ub.updated_at, ub.created_at) DESC, ub.id DESC
     `;
 
     connection.query(query, [userId, userId], (err, result) => {
@@ -141,7 +141,7 @@ exports.getBooksByShelf = (req, res) => {
         INNER JOIN shelves s ON ub.shelf_id = s.shelf_id
         LEFT JOIN reviews r ON ub.book_id = r.book_id AND r.user_id = ?
         WHERE ub.user_id = ? AND s.slug = ?
-        ORDER BY ub.updated_at DESC
+        ORDER BY COALESCE(ub.updated_at, ub.created_at) DESC, ub.id DESC
     `;
 
     connection.query(query, [userId, userId, shelfSlug], (err, result) => {

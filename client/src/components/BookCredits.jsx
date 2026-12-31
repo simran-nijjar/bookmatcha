@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router';
 
-const PAGES_WITH_BOOKS = /^\/(home|search|books|recommendations|shelf|friends|readers)(\/|$)/;
+const PAGES_WITH_BOOKS = /^\/(home|search|books|recommendations|shelf|import|friends|readers)(\/|$)/;
 
 export const BookCredits = () => {
     const { pathname } = useLocation();

@@ -43,6 +43,10 @@ export const TickIcon = () => <LineIcon size={18}><path d="M5 12.5l4.5 4.5L19 7.
 
 export const BackIcon = () => <LineIcon size={16}><path d="M15 6l-6 6 6 6" /></LineIcon>;
 
+export const UploadIcon = () => <LineIcon size={34}><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15.5v4h15v-4" /></LineIcon>;
+
+export const ExternalIcon = () => <LineIcon size={16}><path d="M14 5h5v5M19 5l-8 8M10 6H5v13h13v-5" /></LineIcon>;
+
 export const NextIcon = () => <LineIcon size={16}><path d="M9 6l6 6-6 6" /></LineIcon>;
 
 export const ChevronIcon = () => <LineIcon size={18}><path d="M6 9.5l6 6 6-6" /></LineIcon>;

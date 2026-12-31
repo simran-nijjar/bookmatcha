@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT NULL,
     spoiler_flag TINYINT(1) DEFAULT 0,
+    is_imported BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (BookReviewID),
     UNIQUE KEY UniqueReview (book_id, user_id),
     KEY fk_reviews_user (user_id),
@@ -146,6 +147,7 @@ CREATE TABLE IF NOT EXISTS user_books (
     finished_date DATE DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT NULL,
+    is_imported BOOLEAN NOT NULL DEFAULT FALSE,
 
     UNIQUE KEY unique_user_book (user_id, book_id),
 
@@ -221,4 +223,43 @@ CREATE TABLE IF NOT EXISTS hidden_recommendations (
     KEY idx_hidden_recommendations_book (book_id),
     CONSTRAINT fk_hidden_recommendations_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_hidden_recommendations_book FOREIGN KEY (book_id) REFERENCES books (book_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS imports (
+    import_id INT(11) NOT NULL AUTO_INCREMENT,
+    user_id INT(11) NOT NULL,
+    status ENUM('running', 'stopped', 'done') NOT NULL DEFAULT 'running',
+    is_seen BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    finished_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (import_id),
+    KEY idx_imports_user (user_id),
+    KEY idx_imports_status (status),
+    CONSTRAINT fk_imports_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS import_books (
+    id INT(11) NOT NULL AUTO_INCREMENT,
+    import_id INT(11) NOT NULL,
+    position INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    isbn VARCHAR(13) DEFAULT NULL,
+    shelf VARCHAR(20) NOT NULL,
+    rating DECIMAL(2,1) DEFAULT NULL,
+    review TEXT DEFAULT NULL,
+    finished_date DATE DEFAULT NULL,
+    added_date DATE DEFAULT NULL,
+    status ENUM('waiting', 'added', 'existing', 'missing') NOT NULL DEFAULT 'waiting',
+    book_id VARCHAR(50) DEFAULT NULL,
+    was_removed BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (id),
+    KEY idx_import_books_status (import_id, status, position),
+    CONSTRAINT fk_import_books_import FOREIGN KEY (import_id) REFERENCES imports (import_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS import_lookups (
+    day DATE NOT NULL,
+    lookups INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (day)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

@@ -15,7 +15,7 @@ const READING_QUERY = `
     INNER JOIN shelves s ON s.shelf_id = ub.shelf_id AND s.user_id = ub.user_id
     INNER JOIN books b ON b.book_id = ub.book_id
     WHERE ub.user_id IN (?) AND s.shelf_type = 'system' AND s.slug = 'reading'
-    ORDER BY ub.updated_at DESC, ub.id DESC
+    ORDER BY COALESCE(ub.updated_at, ub.created_at) DESC, ub.id DESC
 `;
 
 const ACTIVITY_QUERY = `
@@ -27,14 +27,14 @@ const ACTIVITY_QUERY = `
             IF(TRIM(COALESCE(r.written_review, '')) = '', 'rated', 'reviewed') AS type,
             COALESCE(r.updated_at, r.created_at) AS happenedAt, r.rating, r.written_review AS review
         FROM reviews r
-        WHERE r.user_id IN (?)
+        WHERE r.user_id IN (?) AND (r.is_imported = FALSE OR r.updated_at IS NOT NULL)
         UNION ALL
         SELECT ub.user_id, ub.book_id, IF(s.slug = 'reading', 'started', 'read'),
             COALESCE(ub.updated_at, ub.created_at), NULL, NULL
         FROM user_books ub
         INNER JOIN shelves s ON s.shelf_id = ub.shelf_id AND s.user_id = ub.user_id
         LEFT JOIN reviews r ON r.user_id = ub.user_id AND r.book_id = ub.book_id
-        WHERE ub.user_id IN (?) AND s.shelf_type = 'system' AND (s.slug = 'reading' OR (s.slug = 'read' AND r.BookReviewID IS NULL))
+        WHERE ub.user_id IN (?) AND (ub.is_imported = FALSE OR ub.updated_at IS NOT NULL) AND s.shelf_type = 'system' AND (s.slug = 'reading' OR (s.slug = 'read' AND r.BookReviewID IS NULL))
     ) a
     INNER JOIN books b ON b.book_id = a.bookId
     LEFT JOIN user_books mb ON mb.user_id = ? AND mb.book_id = a.bookId

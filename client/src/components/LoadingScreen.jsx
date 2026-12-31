@@ -11,9 +11,9 @@ export const LoadingScreen = () => {
     }, []);
 
     return (
-        <div className="loading-container" role="status">
+        <div className="loading" role="status">
             <div className="loading-spinner" />
-            <p className="empty-message">
+            <p>
                 {isSlow ? 'Waking up bookmatcha. This can take about a minute.' : 'Loading...'}
             </p>
         </div>

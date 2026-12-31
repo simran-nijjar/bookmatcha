@@ -103,7 +103,7 @@ exports.getAverageRating = (req, res) => {
     }
 
     const query = `
-        SELECT book_id AS BookID, AVG(rating) AS AverageRating
+        SELECT book_id AS BookID, AVG(rating) AS AverageRating, COUNT(rating) AS RatingCount
         FROM reviews
         WHERE book_id IN (?)
         GROUP BY book_id

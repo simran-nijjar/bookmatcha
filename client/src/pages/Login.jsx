@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import '../styles.css';
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from 'react-router';
 import api from '../api/api';
-import { LoadingButton } from '../components/LoadingButton';
-import { useBusy } from '../components/useBusy';
+import { AuthPage } from '../components/AuthPage';
 import { CodeForm } from '../components/CodeForm';
-import { PasswordInput } from '../components/PasswordInput';
-
-// This file contains the form the user sees when they login and the login processes
+import { Field } from '../components/Field';
+import { FormMessage } from '../components/FormMessage';
+import { LoadingButton } from '../components/LoadingButton';
+import { PasswordFields } from '../components/PasswordFields';
+import { useBusy } from '../components/useBusy';
 
 export const Login = ({ onLogin }) => {
     const [username, setUsername] = useState('');
@@ -29,7 +29,7 @@ export const Login = ({ onLogin }) => {
 
     const verifyCode = async (code) => {
         await api.post('users/login/verify', { code });
-        onLogin?.();
+        await onLogin?.();
         navigate(location.state?.from || "/home", { replace: true });
     };
 
@@ -41,9 +41,9 @@ export const Login = ({ onLogin }) => {
         setError('');
     };
 
-    // Method to handle login
     const login = async (event) => {
         event.preventDefault();
+        setError('');
 
         if (!username || !password) {
             setError('Please enter both username or email and password.');
@@ -64,7 +64,7 @@ export const Login = ({ onLogin }) => {
             if (err.response?.status === 403) {
                 setError('Please verify your email before logging in. Check your inbox.');
             } else if (err.response?.status === 401) {
-                setError('Invalid username/email or password please try again.');
+                setError('That username, email or password is not correct. Please try again.');
             } else if (err.response?.status === 429) {
                 setError(err.response.data?.message?.includes('codes')
                     ? err.response.data.message
@@ -77,71 +77,38 @@ export const Login = ({ onLogin }) => {
 
     if (codeStep) {
         return (
-            <div className="page-container">
-                <h1 className="title">Check your email</h1>
-                <p className="subtitle">Enter your code to finish logging in</p>
-                <div className="auth-wrapper">
-                    <div className="auth-card">
-                        <CodeForm
-                            email={codeStep.email}
-                            resendIn={codeStep.resendIn}
-                            submitLabel="Verify"
-                            onSubmit={verifyCode}
-                            onResend={resendCode}
-                            onCancel={cancelCode}
-                        />
-                    </div>
-                </div>
-            </div>
+            <AuthPage title="Check your email" intro="Enter your code to finish logging in.">
+                <CodeForm
+                    email={codeStep.email}
+                    resendIn={codeStep.resendIn}
+                    submitLabel="Verify"
+                    onSubmit={verifyCode}
+                    onResend={resendCode}
+                    onCancel={cancelCode}
+                />
+            </AuthPage>
         );
     }
 
     return (
-        <div className="page-container">
-
-            <h1 className="title">Login</h1>
-            <p className="subtitle">Welcome back to bookmatcha</p>
-
-            <div className="auth-wrapper">
-                <form className="auth-card" onSubmit={(event) => run('login', login, event)} noValidate>
-
-                    <label htmlFor="username" className="form-label">Username or email</label>
-                    <input
-                        id="username"
-                        type="text"
-                        name="Username"
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        value={username}
-                        onChange={onChange}
-                        className="form-control mb-3"
-                    />
-
-                    <PasswordInput
-                        id="password"
-                        label="Password"
-                        name="Password"
-                        value={password}
-                        onChange={onChange}
-                        autoComplete="current-password"
-                    />
-
-                    <div className="auth-message" role="alert">
-                        {error && <p className="error-text">{error}</p>}
-                    </div>
-
-                    <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy !== null} loadingText="Logging in...">
-                        Login
-                    </LoadingButton>
-
-                    <div className="auth-links">
-                        <p>Forgot password? <a href="/forgot-password">Reset</a></p>
-                        <p>Don't have an account? <a href="/register">Register</a></p>
-                    </div>
-
-                </form>
-            </div>
-
-        </div>
+        <AuthPage title="Log in" intro="Welcome back to bookmatcha." footer={<>New here? <Link to="/register">Create an account</Link></>}>
+            <form className="form" onSubmit={(event) => run('login', login, event)} noValidate>
+                <Field
+                    id="username"
+                    label="Username or email"
+                    type="text"
+                    name="Username"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    value={username}
+                    onChange={onChange}
+                />
+                <PasswordFields fields={[{ id: 'password', label: 'Password', name: 'Password', value: password, onChange, autoComplete: 'current-password' }]}>
+                    <Link to="/forgot-password">Forgot password?</Link>
+                </PasswordFields>
+                <FormMessage error={error} />
+                <LoadingButton type="submit" isLoading={busy !== null} loadingText="Logging in...">Log in</LoadingButton>
+            </form>
+        </AuthPage>
     );
 };

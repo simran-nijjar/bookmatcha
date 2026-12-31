@@ -25,9 +25,3 @@ test('Enter saves straight away, and only once', async () => {
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(setRating.mock.calls).toEqual([[4]]);
 });
-
-test('read-only ratings are described but cannot be changed', () => {
-    render(<StarRating rating="4.5" readOnly />);
-    expect(screen.getByRole('img', { name: '4.5 out of 5 stars' })).toBeInTheDocument();
-    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
-});

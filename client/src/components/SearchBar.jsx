@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import '../styles.css'
-
-// This file handles the users query in the search bar
+import { SearchIcon } from './Icons';
 
 export default function SearchBar() {
     const navigate = useNavigate();
@@ -10,12 +8,9 @@ export default function SearchBar() {
     const [query, setQuery] = useState('');
 
     useEffect(() => {
-        if (pathname === '/search') {
-            setQuery(new URLSearchParams(search).get('q') || '');
-        }
+        setQuery(pathname === '/search' ? new URLSearchParams(search).get('q') || '' : '');
     }, [pathname, search]);
 
-    // Navigates to book results page
     const handleSearch = (event) => {
         event.preventDefault();
         const trimmedQuery = query.trim();
@@ -25,9 +20,19 @@ export default function SearchBar() {
     };
 
     return (
-        <form className="d-flex form-inline my-2 my-lg-0 theme-custom" onSubmit={handleSearch}>
-        <input  className="form-control me-sm-2 text-custom" type="search" placeholder="Search Books" aria-label="Search" maxLength={200} value={query} onChange={(event) => setQuery(event.target.value)} />
-      <button className="btn btn-outline-light theme-custom" type="submit">Search</button>
-    </form>
-    )
+        <form className="search" role="search" onSubmit={handleSearch}>
+            <label>
+                <SearchIcon />
+                <input
+                    type="search"
+                    aria-label="Search books"
+                    placeholder="Search by title or author"
+                    enterKeyHint="search"
+                    maxLength={200}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                />
+            </label>
+        </form>
+    );
 }

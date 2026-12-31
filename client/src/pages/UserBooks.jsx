@@ -1,138 +1,78 @@
 import { useEffect, useState } from 'react';
-import '../styles.css';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import api from '../api/api';
+import { BookGrid, BookGridLoading } from '../components/BookGrid';
+import { PageHeading } from '../components/PageHeading';
+import { usePageTitle } from '../components/usePageTitle';
+import { SHELVES, arrangeShelves } from '../constants/shelves';
+import { formatDay, formatTime } from '../utils/format';
 
-const SYSTEM_SHELF_ORDER = ['read', 'want_to_read', 'reading', 'dnf'];
+const MEDIA_TYPE_LABELS = { print: 'Print', ebook: 'E-book', audiobook: 'Audiobook' };
+
+const describeBook = (book) => {
+    const date = book.finished_date ? `Finished ${formatDay(book.finished_date)}`
+        : book.start_date ? `Started ${formatDay(book.start_date)}`
+            : `Added ${formatTime(book.created_at)}`;
+    return [date, MEDIA_TYPE_LABELS[book.media_type]].filter(Boolean).join(' · ');
+};
 
 export const UserBooks = () => {
-    const [shelves, setShelves] = useState([]);
-    const [error, setError]     = useState('');
-    const [loading, setLoading] = useState(true);
+    const { shelfSlug = SHELVES[0].slug } = useParams();
+    const [shelves, setShelves] = useState(null);
+    const [books, setBooks] = useState([]);
+    const [error, setError] = useState('');
+    usePageTitle('My bookshelf');
 
     useEffect(() => {
-        fetchShelves();
+        Promise.all([api.get('shelves'), api.get('user-books')])
+            .then(([shelvesRes, booksRes]) => {
+                setBooks(booksRes.data);
+                setShelves(arrangeShelves(shelvesRes.data));
+            })
+            .catch(() => setError('Your bookshelf could not be loaded. Please try again later.'));
     }, []);
 
-    const fetchShelves = async () => {
-        try {
-            const [shelvesRes, booksRes] = await Promise.all([
-                api.get('shelves'),
-                api.get('user-books'),
-            ]);
-
-            const system = SYSTEM_SHELF_ORDER
-                .map(slug => shelvesRes.data.find(s => s.slug === slug))
-                .filter(Boolean);
-
-            const custom = shelvesRes.data
-                .filter(s => s.shelf_type === 'custom')
-                .sort((a, b) => a.name.localeCompare(b.name));
-
-            const allShelves = [...system, ...custom];
-
-            const shelvesWithCovers = allShelves.map(shelf => {
-                const shelfBooks = (booksRes.data || []).filter(b => b.shelf_id === shelf.shelf_id);
-                const covers = shelfBooks
-                    .filter(b => b.bookImage)
-                    .slice(0, 3)
-                    .map(b => b.bookImage);
-                return { ...shelf, covers: covers || [] };
-            });
-
-            setShelves(shelvesWithCovers);
-            setError('');
-        } catch (err) {
-            if (err.response?.status === 401) {
-                setError('Please log in to view your books.');
-            } else {
-                setError('Error fetching your shelves. Please try again later.');
-            }
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    if (loading) {
-        return (
-            <div className="loading-container">
-                <div className="loading-spinner" />
-            </div>
-        );
-    }
+    const shelf = shelves?.find(({ slug }) => slug === shelfSlug);
+    const shelfBooks = shelf ? books.filter((book) => book.shelf_id === shelf.shelf_id) : [];
 
     return (
-        <div className="page-container">
-            <h1 className="title">My Bookshelf</h1>
-            <p className="subtitle">Here you can organize all of your books</p>
+        <main className="page">
+            <PageHeading title="My bookshelf">Here you can organize all of your books.</PageHeading>
 
-            {error ? (
-                <p className="error-text" style={{ textAlign: 'center' }}>{error}</p>
-            ) : shelves.length === 0 ? (
-                <p className="empty-message">No shelves found. Try logging in again.</p>
-            ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '20px' }}>
-                    {shelves.map(shelf => (
-                        <div
-                            key={shelf.shelf_id}
-                            className="book-card"
-                        >
-                            {/* Cover previews */}
-                            {(shelf.covers || []).length > 0 ? (
-                                <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, maxWidth: '100px', overflow: 'hidden' }}>
-                                    {(shelf.covers || []).map((cover, idx) => (
-                                        <img
-                                            key={idx}
-                                            src={cover}
-                                            alt=""
-                                            style={{
-                                                width: '40px',
-                                                height: '58px',
-                                                borderRadius: '4px',
-                                                objectFit: 'cover',
-                                                marginLeft: idx === 0 ? '0' : '-10px',
-                                                border: '2px solid #f7f5ef',
-                                                boxShadow: '1px 1px 4px rgba(0,0,0,0.15)',
-                                                zIndex: (shelf.covers || []).length - idx,
-                                                position: 'relative',
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-                            ) : (
-                                <div style={{
-                                    width: '40px',
-                                    height: '58px',
-                                    borderRadius: '4px',
-                                    background: '#dfe8dc',
-                                    border: '2px dashed #c8d9c4',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '18px',
-                                    color: '#c8d9c4',
-                                    flexShrink: 0,
-                                }}>
-                                    +
-                                </div>
-                            )}
-
-                            {/* Shelf info */}
-                            <div className="book-content" style={{ flex: 1 }}>
-                                <div>
-                                    <Link to={`/shelf/${shelf.slug}`} className="book-title card-action stretched-link">{shelf.name}</Link>
-                                    <div className="book-author">
-                                        {shelf.book_count} {shelf.book_count === 1 ? 'book' : 'books'}
-                                    </div>
-                                </div>
+            {error ? <p className="error-text" role="alert">{error}</p> : !shelves ? <BookGridLoading /> : (
+                <>
+                    <nav className="tabs" aria-label="Shelves">
+                        {shelves.map(({ slug, name, shelf_id: shelfId }) => (
+                            <Link key={slug} to={`/shelf/${slug}`} aria-current={slug === shelfSlug ? 'page' : undefined}>
+                                {name} <span>{books.filter((book) => book.shelf_id === shelfId).length}</span>
+                            </Link>
+                        ))}
+                    </nav>
+                    {shelfBooks.length > 0 ? (
+                        <BookGrid books={shelfBooks.map((book) => ({
+                            id: book.book_id,
+                            title: book.bookTitle,
+                            author: book.bookAuthor,
+                            image: book.bookImage,
+                            rating: book.rating,
+                            ratingNote: 'your rating',
+                            note: describeBook(book),
+                        }))} />
+                    ) : (
+                        <div className="empty-state">
+                            <div>
+                                <h2>{shelf ? 'Nothing here yet' : 'Shelf not found'}</h2>
+                                <p className="muted">
+                                    {shelf
+                                        ? SHELVES.find(({ slug }) => slug === shelfSlug)?.empty ?? 'Books you add to this shelf will show up here.'
+                                        : 'Choose one of your shelves above.'}
+                                </p>
                             </div>
-
-                            {/* Arrow */}
-                            <div style={{ color: '#c8d9c4', fontSize: '24px', alignSelf: 'center' }}>›</div>
+                            {shelf && <Link to="/recommendations" className="button button-secondary">Browse recommendations</Link>}
                         </div>
-                    ))}
-                </div>
+                    )}
+                </>
             )}
-        </div>
+        </main>
     );
 };

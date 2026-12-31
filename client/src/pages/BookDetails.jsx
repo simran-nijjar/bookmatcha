@@ -1,383 +1,239 @@
-import { useEffect, useState, useCallback } from 'react';
-import '../styles.css';
-import { useParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import DOMPurify from 'dompurify';
 import api from '../api/api';
-import { LoadingButton } from '../components/LoadingButton';
-import StarRating from '../components/StarRating';
 import { BookCover } from '../components/BookCover';
+import { Field } from '../components/Field';
+import { FormMessage } from '../components/FormMessage';
+import { StarIcon } from '../components/Icons';
+import { LoadingButton } from '../components/LoadingButton';
+import { Rating } from '../components/Rating';
 import { ShelfSelector } from '../components/ShelfSelector';
+import StarRating from '../components/StarRating';
+import { useBusy } from '../components/useBusy';
+import { usePageTitle } from '../components/usePageTitle';
 import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
+import { getCover } from '../utils/covers';
+import { countOf, formatRating, formatTime } from '../utils/format';
 
 const DESCRIPTION_HTML = {
     ALLOWED_TAGS: ['b', 'strong', 'i', 'em', 'u', 'p', 'br', 'ul', 'ol', 'li'],
     ALLOWED_ATTR: [],
 };
+const LONG_DESCRIPTION = 360;
+const MAX_REVIEW_LENGTH = 2000;
 
-export function BookDetails() {
-    const { id } = useParams();
-    const [book, setBook] = useState(null);
-    const [bookId, setBookId] = useState('');
-    const [writtenReview, setWrittenReview] = useState('');
-    const [rating, setRating] = useState(0);
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [error, setError] = useState('');
-    const [reviews, setReviews] = useState([]);
-    const [averageRating, setAverageRating] = useState(null);
-    const [existingReview, setExistingReview] = useState(null);
-    const [submitting, setSubmitting] = useState(false);
-    const [showFullDescription, setShowFullDescription] = useState(false);
-    const [shelfEntry, setShelfEntry] = useState(null);
-    const [sortBy, setSortBy] = useState('newest');
+const SORT_REVIEWS = {
+    newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
+    oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
+    highest: (a, b) => b.rating - a.rating,
+    lowest: (a, b) => a.rating - b.rating,
+};
 
-    const fetchBookDetails = useCallback(async (bookId) => {
+const Description = ({ html }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    if (!html) return <p className="muted">No description available.</p>;
+
+    const isLong = html.length > LONG_DESCRIPTION;
+    return (
+        <>
+            <div
+                className={`description ${isLong && !isOpen ? 'description-short' : ''}`}
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html, DESCRIPTION_HTML) }}
+            />
+            {isLong && (
+                <button type="button" className="text-button button-start" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+                    {isOpen ? 'Read less' : 'Read more'}
+                </button>
+            )}
+        </>
+    );
+};
+
+const YourReview = ({ bookId, savedReview, onBeforeSave, onUpdate }) => {
+    const [text, setText] = useState(savedReview?.written_review || '');
+    const [rating, setRating] = useState(Number(savedReview?.rating) || 0);
+    const [status, setStatus] = useState({});
+    const { busy, run } = useBusy();
+
+    const save = (review, success) => run('save', async () => {
+        setStatus({});
         try {
-            const response = await api.get(`google-books/books/${bookId}`);
-            setBook(response.data);
-            setBookId(response.data.id);
-            fetchReviews(response.data.id);
-        } catch {
-            setError('Failed to load book details.');
-        }
-    }, []);
-
-    const fetchReviews = async (bookId) => {
-        try {
-            const res = await api.get('reviews', { params: { bookId } });
-            setReviews(res.data);
-            const ratings = res.data.map(r => Number(r.rating)).filter(r => !isNaN(r) && r > 0);
-            const avg = ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
-            setAverageRating(avg !== null ? parseFloat(avg.toFixed(2)) : 0);
-        } catch {
-            setError('Failed to fetch reviews. Please try again later.');
-        }
-    };
-
-    const fetchExistingReview = async (bookId) => {
-        try {
-            const res = await api.get('reviews/books/user', { params: { bookId } });
-            setIsLoggedIn(true);
-            if (res.data.length > 0) {
-                setExistingReview(res.data[0]);
-                setWrittenReview(res.data[0].written_review || '');
-                setRating(res.data[0].rating || 0);
-            }
-        } catch {
-            setIsLoggedIn(false);
-        }
-    };
-
-    const fetchShelfEntry = useCallback(async (bookId) => {
-        try {
-            const res = await api.get(`user-books/${bookId}`);
-            setShelfEntry(res.data);
-        } catch {
-            setShelfEntry(null);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (id) {
-            fetchBookDetails(id);
-            fetchExistingReview(id);
-            fetchShelfEntry(id);
-        }
-    }, [id, fetchBookDetails, fetchShelfEntry]);
-
-    const onChange = (e) => {
-        const { name, value } = e.target;
-        if (name === 'WrittenReview') setWrittenReview(value);
-    };
-
-    const saveRating = async (newRating) => {
-        if (submitting) {
-            return;
-        }
-        setSubmitting(true);
-        setError('');
-        try {
-            if (existingReview) {
-                await api.put('reviews', {
-                    bookId,
-                    writtenReview: writtenReview|| '',
-                    rating: newRating
-                });
-            } else {
-                await api.post('reviews', {
-                    bookId,
-                    writtenReview: writtenReview,
-                    rating: newRating
-                });
-            }
-            setRating(newRating);
-            fetchReviews(bookId);
-            await fetchExistingReview(bookId);
-            fetchShelfEntry(bookId);
+            await onBeforeSave();
+            await (savedReview ? api.put : api.post)('reviews', { bookId, ...review });
+            setRating(review.rating);
+            setStatus({ success });
+            await onUpdate().catch(() => {});
         } catch (err) {
-            var message = err.response?.data?.message;
-            if (message?.includes('rating')) {
-                setError('You must give the book a rating');
-            } else {
-                setError('Error saving rating. Please try again later.');
-            }
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const saveReview = async (e) => {
-        e.preventDefault();
-        if (submitting) {
-            return;
-        }
-
-        setSubmitting(true);
-        setError('');
-        try {
-            if (existingReview) {
-                await api.put('reviews', { bookId, writtenReview, rating });
-            } else {
-                await api.post('reviews', { bookId, writtenReview, rating });
-            }
-            fetchReviews(bookId);
-            fetchExistingReview(bookId);
-            fetchShelfEntry(bookId);
-        } catch (err) {
-            var message = err.response?.data?.message;
-            if (message?.includes('rating')) {
-                setError('You must give the book a rating.');
-            } else if (message?.includes('cannot exceed')) {
-                setError('Review cannot exceed 2000 characters');
-            } else {
-                setError('Error saving rating. Please try again later.');
-            }
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const formatDescription = (raw) => {
-        if (!raw) return <p>No description available.</p>;
-        const paragraphs = raw.split(/<br\s*\/?>/i).filter(p => p.trim() !== '');
-        return paragraphs.map((p, idx) => (
-            <p key={idx} style={{ marginBottom: '12px', lineHeight: '1.6' }}
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(p, DESCRIPTION_HTML) }} />
-        ));
-    };
-
-    if (!book) { 
-        return <p className="empty-message">Loading book details...</p>;
-    }
-
-    const shortDescription =
-        (book.volumeInfo?.description?.slice(0, 300) || '') +
-        (book.volumeInfo?.description?.length > 300 ? '...' : '');
-
-    const writtenReviews = reviews.filter(r => r.written_review && r.written_review.trim() !== '');
-    const ratingCount = reviews.filter(r => r.rating > 0).length;
-
-    const sortedReviews = [...writtenReviews].sort((a, b) => {
-        switch (sortBy) {
-            case 'newest':  
-                return new Date(b.created_at) - new Date(a.created_at);
-            case 'oldest':  
-                return new Date(a.created_at) - new Date(b.created_at);
-            case 'highest': 
-                return b.rating - a.rating;
-            case 'lowest':  
-                return a.rating - b.rating;
-            default:        
-                return 0;
+            setStatus({ error: err.response?.status === 400 && err.response.data?.message ? err.response.data.message : 'That could not be saved. Please try again later.' });
         }
     });
 
-   return (
-    <div className="page-container">
+    const saveReview = (event) => {
+        event.preventDefault();
+        if (rating === 0) {
+            setStatus({ error: 'Please choose a star rating first.' });
+            return;
+        }
+        save({ writtenReview: text, rating }, text.trim() ? 'Your review was posted.' : 'Your rating was saved.');
+    };
 
-        {/* TOP SECTION */}
-        <div style={{ display: 'flex', gap: '25px', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap',}}>
+    return (
+        <form className="book-section" onSubmit={saveReview}>
+            <h2>Your review</h2>
+            <StarRating rating={rating} setRating={(newRating) => save({ writtenReview: savedReview?.written_review || '', rating: newRating }, 'Your rating was saved.')} />
+            <Field
+                id="review"
+                label="Review (optional)"
+                as="textarea"
+                rows={4}
+                maxLength={MAX_REVIEW_LENGTH}
+                placeholder="What stayed with you?"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+            />
+            <FormMessage {...status} />
+            <div className="form-actions">
+                <LoadingButton type="submit" isLoading={busy !== null} loadingText="Saving...">{savedReview?.written_review ? 'Update review' : 'Post review'}</LoadingButton>
+                <span className="muted">{text.length} / {MAX_REVIEW_LENGTH}</span>
+            </div>
+        </form>
+    );
+};
 
-            {/* LEFT COLUMN — cover, shelf selector, rating */}
-            <div style={{ width: '200px', flex: '0 0 200px',}}>
-                <BookCover
-                    src={book.volumeInfo?.imageLinks?.thumbnail}
-                    title={book.volumeInfo?.title}
-                    style={{ width: '200px', borderRadius: '4px', verticalAlign: 'top' }}
-                />
+const ReaderReviews = ({ reviews }) => {
+    const [sortBy, setSortBy] = useState('newest');
+    const sortedReviews = [...reviews].sort(SORT_REVIEWS[sortBy]);
 
-                {/* Shelf selector — desktop only, hidden on mobile */}
-                {isLoggedIn && (
-                    <div className="desktop-only" style={{ marginTop: '12px', textAlign: 'center' }}>
-                        <ShelfSelector
-                            bookId={bookId}
-                            initialEntry={shelfEntry}
-                            onUpdate={() => fetchShelfEntry(bookId)}
-                        />
-                    </div>
-                )}
-
-                {/* Rating */}
-                {isLoggedIn && (
-                    <div className="desktop-only" style={{ marginTop: '12px', alignItems: 'center', display: 'flex', flexDirection: 'column'}}>
-                        <strong>{rating > 0 ? 'Your rating:' : 'Rate this book'}</strong>
-                        <StarRating rating={rating} setRating={saveRating} />
-                    </div>
+    return (
+        <section className="book-section">
+            <div className="reviews-heading">
+                <h2>Reader reviews</h2>
+                {reviews.length > 1 && (
+                    <select className="select" aria-label="Sort reviews" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                        {REVIEW_SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
                 )}
             </div>
-
-            {/* RIGHT COLUMN */}
-            <div style={{ flex: 1, minWidth: '250px' }}>
-                <h1 className="title" style={{ textAlign: 'center', marginTop: '0' }}>
-                    {book.volumeInfo?.title || 'No Title Available'}
-                </h1>
-                <h3 className="subtitle" style={{ textAlign: 'center', marginBottom: '10px' }}>
-                    {book.volumeInfo?.authors?.join(', ') || 'Unknown Author'}
-                </h3>
-
-                {/* Community rating */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', justifyContent: 'center' }}>
-                    <StarRating rating={averageRating || 0} readOnly />
-                    <strong>{averageRating !== null ? averageRating.toFixed(2) : '0.00'}</strong>
-                    <span style={{ color: '#6b7d6d', fontSize: '15px' }}>
-                        {ratingCount} {ratingCount === 1 ? 'rating' : 'ratings'} &bull; {writtenReviews.length} {writtenReviews.length === 1 ? 'review' : 'reviews'}
-                    </span>
-                </div>
-
-                {/* Shelf selector — mobile only, shown in right column flow */}
-                {isLoggedIn && (
-                    <div className="mobile-only" style={{ marginBottom: '12px', textAlign: 'center' }}>
-                        <ShelfSelector
-                            bookId={bookId}
-                            initialEntry={shelfEntry}
-                            onUpdate={() => fetchShelfEntry(bookId)}
-                        />
-                    </div>
-                )}
-
-                {/* Description */}
-                <div style={{
-                    backgroundColor: '#fffdf7',
-                    borderRadius: '10px',
-                    padding: '16px',
-                    marginBottom: '10px',
-                }}>
-                    {showFullDescription
-                        ? formatDescription(book.volumeInfo?.description)
-                        : formatDescription(shortDescription)
-                    }
-                    {book.volumeInfo?.description?.length > 300 && (
-                    <div style ={{ textAlign: 'center', marginTop: '4px'}}>
-                        <button
-                            className="theme-custom"
-                            onClick={() => setShowFullDescription(!showFullDescription)}
-                            style={{
-                                    background: '#dfe8dc',
-                                    border: 'none',
-                                    color: '#2f3e32',
-                                    fontWeight: 600,
-                                    fontSize: '16px',
-                                    cursor: 'pointer',
-                                    padding: '5px 14px',
-                                    borderRadius: '20px',
-                                    fontFamily: 'inherit',
-                                    transition: '0.2s',
-                                    marginTop: '4px',
-                                }}                        >
-                            {showFullDescription ? 'Show Less' : 'Read More'}
-                        </button>
-                    </div>
-                    )}
-                </div>
-            </div>
-        </div>
-
-        <hr />
-
-        {/* REVIEW SECTION */}
-        {isLoggedIn && (
-            <>
-                <h2 className="title">Write a Review</h2>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', justifyContent: 'center' }}>
-                    <span style={{ fontWeight: 600, fontSize: '15px', color: '#44624a' }}>
-                        {rating > 0 ? 'Your rating:' : 'Rate this book:'}
-                    </span>
-                    <StarRating rating={rating} setRating={saveRating} />
-                </div>
-                <form onSubmit={saveReview}>
-                    <textarea
-                        className="auth-input"
-                        name="WrittenReview"
-                        value={writtenReview}
-                        onChange={onChange}
-                        rows="6"
-                        maxLength={2000}
-                        placeholder="Write a review (optional)"
-                    />
-                    <div style={{
-                        textAlign: 'right',
-                        fontSize: '13px',
-                        color: writtenReview.length > 1800 ? '#c0392b' : '#6b7d6d',
-                        marginTop: '4px'
-                    }}>
-                        {writtenReview.length}/2000
-                    </div> 
-                    <div style={{textAlign: 'center'}}>
-                        <LoadingButton type="submit" isLoading={submitting} loadingText="Saving..." style={{ marginTop: '10px' }}>
-                            {existingReview ? 'Update Review' : 'Save Review'}
-                        </LoadingButton>
-                    </div>
-                </form>
-                {error && <p className="error-text">{error}</p>}
-                <hr />
-            </>
-        )}
-
-        {/* POSTED REVIEWS */}
-        <h2 className="title">Posted Reviews</h2>
-            {sortedReviews.length > 0 && (
-            <select
-                    value={sortBy}
-                    onChange={e => setSortBy(e.target.value)}
-                    style={{
-                        backgroundColor: '#dfe8dc',
-                        color: '#2f3e32',
-                        border: 'solid',
-                        borderWidth: 'thin',
-                        padding: '7px 16px',
-                        borderRadius: '20px',
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        fontFamily: 'inherit',
-                        appearance: 'auto',
-                    }}
-                >
-                    <option value="" disabled>Sort by</option>
-                    {REVIEW_SORT_OPTIONS.map(option => (
-                        <option key={option.value} value={option.value}>
-                            {option.label}
-                        </option>
+            {reviews.length === 0 ? <p className="muted">No written reviews yet.</p> : (
+                <div>
+                    {sortedReviews.map((review) => (
+                        <article key={review.BookReviewID} className="review">
+                            <div className="review-heading">
+                                <strong>{review.user_name}</strong>
+                                <Rating rating={review.rating} />
+                                <span className="muted">{formatTime(review.created_at)}</span>
+                            </div>
+                            <p className="review-text">{review.written_review}</p>
+                        </article>
                     ))}
-                </select>
+                </div>
             )}
-        <div className="reviews-grid">
-            {sortedReviews.length === 0 ? (
-                <p className="empty-message">No written reviews yet.</p>
-            ) : (
-                sortedReviews.map((review) => (
-                    <div className="review-card" key={review.book_review_id}>
-                        <div className="review-header">
-                            <strong>{review.user_name}</strong>
-                            <StarRating rating={review.rating || 0} readOnly />
-                        </div>
-                        <p className="review-text">{review.written_review}</p>
-                        <div className="review-date">
-                            {new Date(review.created_at).toDateString()}
-                        </div>
+        </section>
+    );
+};
+
+const BookPage = ({ id, isLoggedIn }) => {
+    const location = useLocation();
+    const [book, setBook] = useState(null);
+    const [bookError, setBookError] = useState('');
+    const [reviews, setReviews] = useState([]);
+    const [reviewsError, setReviewsError] = useState('');
+    const [mine, setMine] = useState(null);
+    const isInDatabase = useRef(false);
+    usePageTitle(book?.volumeInfo?.title);
+
+    const loadReviews = useCallback(async () => {
+        try {
+            setReviews((await api.get('reviews', { params: { bookId: id } })).data);
+            setReviewsError('');
+        } catch {
+            setReviewsError('Reviews could not be loaded. Please try again later.');
+        }
+    }, [id]);
+
+    const loadMine = useCallback(async () => {
+        const [review, entry] = await Promise.all([
+            api.get('reviews/books/user', { params: { bookId: id } }),
+            api.get(`user-books/${id}`),
+        ]);
+        setMine({ review: review.data[0] || null, entry: entry.data });
+    }, [id]);
+
+    useEffect(() => {
+        api.get(`google-books/books/${id}`)
+            .then((res) => setBook(res.data))
+            .catch((err) => setBookError(err.response?.status === 404 ? 'We couldn’t find that book.' : 'This book could not be loaded. Please try again later.'));
+        loadReviews();
+        if (isLoggedIn) loadMine().catch(() => setMine({ hasFailed: true }));
+    }, [id, isLoggedIn, loadReviews, loadMine]);
+
+    const addToDatabase = async () => {
+        if (isInDatabase.current) return;
+        await api.post('books/insertbook', { bookId: id });
+        isInDatabase.current = true;
+    };
+
+    if (bookError) {
+        return <main className="page"><p className="error-text" role="alert">{bookError}</p></main>;
+    }
+
+    if (!book) {
+        return <main className="loading" role="status"><div className="loading-spinner" /><p>Loading book...</p></main>;
+    }
+
+    const { title = 'Untitled', authors, description, imageLinks } = book.volumeInfo || {};
+    const author = authors?.join(', ') || 'Unknown author';
+    const ratings = reviews.map((review) => Number(review.rating)).filter((rating) => rating > 0);
+    const writtenReviews = reviews.filter((review) => review.written_review?.trim());
+
+    return (
+        <main className="book-page">
+            <aside className="book-side">
+                <BookCover src={getCover(imageLinks?.thumbnail, 560)} fallbackSrc={imageLinks?.thumbnail} title={title} author={author} alt={`Cover of ${title}`} />
+                {mine && !mine.hasFailed && (
+                    <ShelfSelector bookId={id} entry={mine.entry} onBeforeSave={addToDatabase} onUpdate={loadMine} />
+                )}
+            </aside>
+
+            <div className="book-main">
+                <section className="book-section">
+                    <div className="page-heading">
+                        <h1>{title}</h1>
+                        <p className="book-byline">{author}</p>
                     </div>
-                ))
-            )}
-        </div>
-    </div>
-);
-}
+                    {ratings.length > 0 ? (
+                        <div className="rating book-rating">
+                            <StarIcon size={18} />
+                            <strong>{formatRating(ratings.reduce((total, rating) => total + rating, 0) / ratings.length)}</strong>
+                            <span className="muted">{countOf(ratings.length, 'rating')}, {countOf(writtenReviews.length, 'review')}</span>
+                        </div>
+                    ) : !reviewsError && <p className="muted">No ratings yet</p>}
+                    <Description html={description} />
+                </section>
+
+                {mine && !mine.hasFailed && (
+                    <YourReview bookId={id} savedReview={mine.review} onBeforeSave={addToDatabase} onUpdate={() => Promise.all([loadReviews(), loadMine()])} />
+                )}
+                {mine?.hasFailed && (
+                    <section className="book-section"><p className="error-text" role="alert">Your shelf and review could not be loaded. Please try again later.</p></section>
+                )}
+                {!isLoggedIn && (
+                    <section className="book-section">
+                        <h2>Your review</h2>
+                        <p className="muted"><Link to="/login" state={{ from: location }}>Log in</Link> to rate this book or add it to a shelf.</p>
+                    </section>
+                )}
+
+                {reviewsError
+                    ? <section className="book-section"><p className="error-text" role="alert">{reviewsError}</p></section>
+                    : <ReaderReviews reviews={writtenReviews} />}
+            </div>
+        </main>
+    );
+};
+
+export const BookDetails = ({ isLoggedIn }) => {
+    const { id } = useParams();
+    return <BookPage key={id} id={id} isLoggedIn={isLoggedIn} />;
+};

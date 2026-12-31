@@ -1,119 +1,51 @@
-import { useState, useEffect } from 'react';
-import '../styles.css';
-import { useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
 import api from '../api/api';
-import { useBusy } from '../components/useBusy';
-import StarRating from '../components/StarRating';
-import { BookCover } from '../components/BookCover';
+import { BookGrid, BookGridLoading } from '../components/BookGrid';
+import { PageHeading } from '../components/PageHeading';
+import { Pagination } from '../components/Pagination';
+import { usePageTitle } from '../components/usePageTitle';
 
-// This file contains the book recommendations page which recommends user books based on what they have in their library
-const booksPerPage = 20;
+const BOOKS_PER_PAGE = 20;
 
 export const BookRecommendations = () => {
-  const [books, setBooks] = useState([]);
-  const [personalized, setPersonalized] = useState(true);
-  const [error, setError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const { busy, run } = useBusy();
-  const navigate = useNavigate();
+    const [books, setBooks] = useState(null);
+    const [personalized, setPersonalized] = useState(true);
+    const [error, setError] = useState('');
+    const [page, setPage] = useState(1);
+    usePageTitle('For you');
 
-  useEffect(() => {
-    const fetchRecommendations = async () => {
-      try {
-        const response = await api.get('recommendations');
-        setBooks(response.data.books);
-        setPersonalized(response.data.personalized);
-      } catch {
-        setError('Error fetching recommendations.');
-      } finally {
-        setLoading(false);
-      }
+    useEffect(() => {
+        api.get('recommendations')
+            .then((res) => {
+                setBooks(res.data.books);
+                setPersonalized(res.data.personalized);
+            })
+            .catch(() => setError('Your recommendations could not be loaded. Please try again later.'));
+    }, []);
+
+    const goToPage = (newPage) => {
+        setPage(newPage);
+        window.scrollTo(0, 0);
     };
-    fetchRecommendations();
-  }, []);
 
-  const visibleBooks = books.slice((currentPage - 1) * booksPerPage, currentPage * booksPerPage);
-  const hasMore = books.length > currentPage * booksPerPage;
+    const visibleBooks = (books || []).slice((page - 1) * BOOKS_PER_PAGE, page * BOOKS_PER_PAGE);
 
-  const insertBook = async (book) => {
-    try {
-     const response = await api.post('books/insertbook', { bookId: book.bookId });
-
-      if (response.status === 200 || response.status === 201) {
-        navigate(`/books/${book.bookId}`, { state: { book } });
-      }
-    } catch { }
-  };
-
-  const goToPage = (page) => {
-    setCurrentPage(page);
-    window.scrollTo(0, 0);
-  };
-
-  return (
-    <div className="page-container">
-      <h1 className="title">Book Recommendations</h1>
-
-      {error ? (
-        <p className="error-text" style={{ textAlign: 'center' }}>{error}</p>
-      ) : loading? (
-          <div className="loading-container">
-                <div className="loading-spinner" />
-                <p className="subtitle">Finding your recommendations...</p>
-            </div>
-      ) : books.length === 0 ? (
-        <p className="empty-message">
-          Search and add more books to your library to get recommendations.
-        </p>
-      ) : (
-        <>
-          <p className="subtitle">
-            {personalized ? "Here are some books we've matcha-ed for you." : 'Rate or shelve a few books to get your own matches. Until then, here are some popular ones.'}
-          </p>
-
-          <div className="recommendations-grid">
-            {visibleBooks.map(book => (
-              <div key={book.bookId} className={`book-card ${busy === book.bookId ? 'book-card-loading' : ''}`} aria-busy={busy === book.bookId} onClick={() => run(book.bookId, () => insertBook(book))} style={{ cursor: 'pointer'}}>
-
-                <BookCover
-                    src={book.imageLink}
-                    title={book.title}
-                    alt={`${book.title} cover`}
-                    className="book-cover"
-                />
-
-                <div className="book-content">
-                  <div>
-                    <button type="button" className="book-title card-action">{book.title}</button>
-                    <div className="book-author">{book.author}</div>
-                    <div className="book-reason">{book.reason}</div>
-                    <div><span><StarRating rating={book.averageRating || 0} readOnly /></span></div>
-                      <div>{Number(book.averageRating || 0) > 0 ? Number(book.averageRating).toFixed(2) + '/5' : 'No ratings'}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="pagination">
-            <button
-              className="theme-custom"
-              onClick={() => goToPage(currentPage - 1)}
-              disabled={currentPage === 1}
-            >
-              Previous
-            </button>
-            <button
-              className="theme-custom"
-              onClick={() => goToPage(currentPage + 1)}
-              disabled={!hasMore}
-            >
-              Next
-            </button>
-          </div>
-        </>
-      )}
-    </div>
-  );
+    return (
+        <main className="page">
+            <PageHeading title="Your recommendations">
+                {personalized
+                    ? 'Here are some books we’ve matcha-ed for you.'
+                    : 'Rate or shelve a few books to get your own matches. Until then, here are some popular ones.'}
+            </PageHeading>
+            {error ? <p className="error-text" role="alert">{error}</p>
+                : !books ? <BookGridLoading count={12} text="Finding your recommendations..." />
+                    : books.length === 0 ? <p className="muted">Search for books you’ve read and rate them to get recommendations.</p>
+                        : (
+                            <>
+                                <BookGrid books={visibleBooks.map((book) => ({ ...book, id: book.bookId, image: book.imageLink, rating: book.averageRating, note: book.reason }))} />
+                                <Pagination page={page} hasMore={books.length > page * BOOKS_PER_PAGE} onChange={goToPage} />
+                            </>
+                        )}
+        </main>
+    );
 };

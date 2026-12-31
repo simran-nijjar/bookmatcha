@@ -1,187 +1,106 @@
-import { useEffect, useState } from 'react';
-import '../styles.css';
-import PasswordChecklist from "react-password-checklist";
+import { useState } from 'react';
 import api from '../api/api';
+import { Field } from '../components/Field';
+import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
+import { PageHeading } from '../components/PageHeading';
+import { PasswordFields } from '../components/PasswordFields';
 import { useBusy } from '../components/useBusy';
-import { PasswordInput } from '../components/PasswordInput';
+import { usePageTitle } from '../components/usePageTitle';
+import { getPasswordError } from '../utils/passwords';
 
-// On this page the user can update their informations
+const Settings = ({ title, text, children }) => (
+    <section className="settings">
+        <div className="settings-heading">
+            <h2>{title}</h2>
+            <p className="muted">{text}</p>
+        </div>
+        <div className="settings-content">{children}</div>
+    </section>
+);
 
-export const UserAccount = () => {
-    const [loading, setLoading] = useState(true);
-    const { busy, run } = useBusy();
-    const [username, setUsername] = useState('');
-    const [firstName, setFirstName] = useState('');
-    const [lastName, setLastName] = useState('');
-    const [nameUpdateStatus, setNameUpdateStatus] = useState(null);
+const PASSWORD_ERRORS = {
+    400: 'Your current password is not correct.',
+    429: 'Too many attempts. Please try again in 15 minutes.',
+};
+
+export const UserAccount = ({ user, onUserChange, onLogout }) => {
+    const [firstName, setFirstName] = useState(user.firstName || '');
+    const [lastName, setLastName] = useState(user.lastName || '');
+    const [nameStatus, setNameStatus] = useState({});
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
-    const [newConfirmPassword, setNewConfirmPassword] = useState('');
-    const [passwordUpdateStatus, setPasswordUpdateStatus] = useState(null);
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [passwordStatus, setPasswordStatus] = useState({});
+    const { busy, run } = useBusy();
+    usePageTitle('Your account');
 
-    useEffect(() => {
-        api.get('users/userid')
-            .then((response) => {
-                if (response.data) {
-                    const user = response.data;
-                    setUsername(user.username);
-                    setFirstName(user.firstName || '');
-                    setLastName(user.lastName || '');
-                } 
-            })
-            .finally(() => setLoading(false));
-    }, []);
-
-    const handleFirstNameChange = (e) => setFirstName(e.target.value);
-    const handleLastNameChange = (e) => setLastName(e.target.value);
-    const handleCurrentPasswordChange = (e) => setCurrentPassword(e.target.value);
-    const handleNewPasswordChange = (e) => setNewPassword(e.target.value);
-    const handleNewConfirmPasswordChaange = (e) => setNewConfirmPassword(e.target.value);
-
-    const handleUpdateFirstName = () => {
-        return api.put('users/userid', { firstName })
-            .then(() => setNameUpdateStatus({ text: 'First name updated successfully!', isError: false }))
-            .catch(() => setNameUpdateStatus({ text: 'Error updating first name.', isError: true }));
-    };
-
-    const handleUpdateLastName = () => {
-        return api.put('users/userid', { lastName })
-            .then(() => setNameUpdateStatus({ text: 'Last name updated successfully!', isError: false }))
-            .catch(() => setNameUpdateStatus({ text: 'Error updating last name.', isError: true }));
-    };
-
-    const validateCurrentPassword = async () => {
+    const saveName = async () => {
+        const names = { firstName: firstName.trim(), lastName: lastName.trim() };
+        setNameStatus({});
         try {
-            const res = await api.post('users/validate-password', { password: currentPassword });
-            return res.status === 200;
-        } catch (error) {
-            if (error.response?.status === 400) {
-                setPasswordUpdateStatus({ text: 'Current password does not match our records.', isError: true });
-            } else if (error.response?.status === 429) {
-                setPasswordUpdateStatus({ text: 'Too many attempts. Please try again in 15 minutes.', isError: true });
-            } else {
-                setPasswordUpdateStatus({ text: 'Updating password failed. Please try again later.', isError: true });
-            }
-            return false;
+            await api.put('users/userid', names);
+            onUserChange({ ...user, ...names });
+            setNameStatus({ success: 'Your name was saved.' });
+        } catch {
+            setNameStatus({ error: 'Your name could not be saved. Please try again later.' });
         }
     };
 
-    const validateNewPassword = () => {
-        if (newPassword !== newConfirmPassword){
-            setPasswordUpdateStatus({ text: 'The new passwords do not match', isError: true });
-            return false;
-        }
-        const regex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*\W)(?!.* ).{8,72}$/;
-        if (!regex.test(newPassword)) {
-            setPasswordUpdateStatus({ text: 'New password does not meet requirements.', isError: true });
-            return false;
-        }
-        return true;
-    };
+    const updatePassword = async () => {
+        const error = currentPassword ? getPasswordError(newPassword, confirmPassword) : 'Please enter your current password.';
+        setPasswordStatus({ error });
+        if (error) return;
 
-    const handleUpdatePassword = async () => {
-        if (await validateCurrentPassword() && validateNewPassword()) {
-            await api.put('users/password', { currentPassword, newPassword })
-                .then(() => setPasswordUpdateStatus({ text: 'Password updated successfully!', isError: false }))
-                .catch(() => setPasswordUpdateStatus({ text: 'Error updating password.', isError: true }));
+        try {
+            await api.post('users/validate-password', { password: currentPassword });
+        } catch (err) {
+            setPasswordStatus({ error: PASSWORD_ERRORS[err.response?.status] || 'Your password could not be updated. Please try again later.' });
+            return;
+        }
+
+        try {
+            await api.put('users/password', { currentPassword, newPassword });
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmPassword('');
+            setPasswordStatus({ success: 'Your password was updated.' });
+        } catch (err) {
+            setPasswordStatus({ error: err.response?.data?.message || 'Your password could not be updated. Please try again later.' });
         }
     };
-
-    if (loading) return <h1 className="title">Loading...</h1>;
 
     return (
-        <div className="page-container">
-            <h1 className="title">Hello {username || 'Guest'}!</h1>
-            <p className="subtitle">Manage your bookmatcha account here.</p>
+        <main className="page account">
+            <PageHeading title={`Hello, ${user.firstName || user.username || 'reader'}`}>Manage your bookmatcha account here.</PageHeading>
 
-            <div className="account-grid">
-                {/* Name Section */}
-                <div className="account-card">
-                    <h2 className="subtitle">Update Name</h2>
+            <Settings title="Name" text="Your first and last name.">
+                <form className="form" onSubmit={(event) => run('name', saveName, event)}>
+                    <Field id="first-name" label="First name" type="text" autoComplete="given-name" maxLength={100} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+                    <Field id="last-name" label="Last name" type="text" autoComplete="family-name" maxLength={100} value={lastName} onChange={(event) => setLastName(event.target.value)} />
+                    <FormMessage {...nameStatus} />
+                    <LoadingButton type="submit" className="button button-start" isLoading={busy === 'name'} disabled={busy !== null} loadingText="Saving...">Save name</LoadingButton>
+                </form>
+            </Settings>
 
-                    <form onSubmit={(event) => run('firstName', handleUpdateFirstName, event)}>
-                        <label htmlFor="first-name" className="form-label">First name</label>
-                        <input
-                            id="first-name"
-                            type="text"
-                            value={firstName}
-                            onChange={handleFirstNameChange}
-                            autoComplete="given-name"
-                            maxLength={100}
-                            className="form-control"
-                        />
-                        <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy === 'firstName'} disabled={busy !== null} loadingText="Saving...">
-                            Update First Name
-                        </LoadingButton>
-                    </form>
+            <Settings title="Password" text="Enter your current password to choose a new one.">
+                <form className="form" onSubmit={(event) => run('password', updatePassword, event)} noValidate>
+                    <PasswordFields
+                        fields={[
+                            { id: 'current-password', label: 'Current password', value: currentPassword, onChange: (event) => setCurrentPassword(event.target.value), autoComplete: 'current-password' },
+                            { id: 'new-password', label: 'New password', value: newPassword, onChange: (event) => setNewPassword(event.target.value), autoComplete: 'new-password' },
+                            { id: 'confirm-password', label: 'Confirm password', value: confirmPassword, onChange: (event) => setConfirmPassword(event.target.value), autoComplete: 'new-password' },
+                        ]}
+                        checklist={{ password: newPassword, confirmation: confirmPassword }}
+                    />
+                    <FormMessage {...passwordStatus} />
+                    <LoadingButton type="submit" className="button button-start" isLoading={busy === 'password'} disabled={busy !== null} loadingText="Updating...">Update password</LoadingButton>
+                </form>
+            </Settings>
 
-                    <form onSubmit={(event) => run('lastName', handleUpdateLastName, event)} style={{ marginTop: '20px' }}>
-                        <label htmlFor="last-name" className="form-label">Last name</label>
-                        <input
-                            id="last-name"
-                            type="text"
-                            value={lastName}
-                            onChange={handleLastNameChange}
-                            autoComplete="family-name"
-                            maxLength={100}
-                            className="form-control"
-                        />
-                        <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy === 'lastName'} disabled={busy !== null} loadingText="Saving...">
-                            Update Last Name
-                        </LoadingButton>
-                    </form>
-
-                    {nameUpdateStatus && <p className={nameUpdateStatus.isError ? 'error-text' : 'success-text'} role="status" style={{ marginTop: '10px' }}>{nameUpdateStatus.text}</p>}
-                </div>
-
-                {/* Password Section */}
-                <div className="account-card">
-                    <h2 className="subtitle">Update Password</h2>
-
-                    <form onSubmit={(event) => run('password', handleUpdatePassword, event)} noValidate>
-                        <PasswordInput
-                            id="current-password"
-                            label="Current password"
-                            value={currentPassword}
-                            onChange={handleCurrentPasswordChange}
-                            autoComplete="current-password"
-                        />
-
-                        <PasswordInput
-                            id="new-password"
-                            label="New password"
-                            value={newPassword}
-                            onChange={handleNewPasswordChange}
-                            autoComplete="new-password"
-                        />
-
-                        <PasswordInput
-                            id="confirm-password"
-                            label="Confirm new password"
-                            value={newConfirmPassword}
-                            onChange={handleNewConfirmPasswordChaange}
-                            autoComplete="new-password"
-                        />
-
-                        <PasswordChecklist
-                            rules={["minLength", "specialChar", "number", "capital", "match"]}
-                            minLength={8}
-                            value={newPassword}
-                            valueAgain={newConfirmPassword}
-                            onChange={() => {}}
-                            style={{ marginTop: '10px' }}
-                            messages={{specialChar: "Password has a special character."}}
-                        />
-
-                        <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy === 'password'} disabled={busy !== null} loadingText="Updating..." style={{ marginTop: '12px' }}>
-                            Update Password
-                        </LoadingButton>
-                    </form>
-
-                    {passwordUpdateStatus && <p className={passwordUpdateStatus.isError ? 'error-text' : 'success-text'} role="status" style={{ marginTop: '10px' }}>{passwordUpdateStatus.text}</p>}
-                </div>
-            </div>
-        </div>
+            <Settings title="Log out" text="You’ll need your password to get back in.">
+                <LoadingButton className="button button-secondary" isLoading={busy === 'logout'} disabled={busy !== null} loadingText="Logging out..." onClick={() => run('logout', onLogout)}>Log out</LoadingButton>
+            </Settings>
+        </main>
     );
 };

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Field } from './Field';
+import { FormMessage } from './FormMessage';
 import { LoadingButton } from './LoadingButton';
 import { useBusy } from './useBusy';
 
@@ -49,31 +51,28 @@ export const CodeForm = ({ email, resendIn, submitLabel, onSubmit, onResend, onC
     });
 
     return (
-        <form onSubmit={submit} noValidate>
+        <form className="form" onSubmit={submit} noValidate>
             <p>We sent a 6-digit code to <strong>{email}</strong>. It expires in 10 minutes.</p>
 
-            <label htmlFor="two-factor-code" className="form-label">6-digit code</label>
-            <input
+            <Field
                 id="two-factor-code"
+                label="6-digit code"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 autoFocus
                 value={code}
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="form-control code-input mb-3"
+                className="code-input"
             />
 
-            <div className="auth-message" role="alert">
-                {error && <p className="error-text">{error}</p>}
-                {message && <p>{message}</p>}
-            </div>
+            <FormMessage error={error} success={message} />
 
-            <LoadingButton type="submit" className="theme-custom w-100" isLoading={busy === 'submit'} disabled={busy !== null} loadingText="Checking...">
+            <LoadingButton type="submit" isLoading={busy === 'submit'} disabled={busy !== null} loadingText="Checking...">
                 {submitLabel}
             </LoadingButton>
 
-            <div className="code-actions">
+            <div className="form-actions">
                 <LoadingButton className="text-button" isLoading={busy === 'resend'} disabled={busy !== null || secondsLeft > 0} loadingText="Sending..." onClick={resend}>
                     {secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
                 </LoadingButton>

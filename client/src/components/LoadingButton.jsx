@@ -1,4 +1,4 @@
-export const LoadingButton = ({ isLoading, loadingText, disabled, type = 'button', className = 'theme-custom', children, ...props }) => (
+export const LoadingButton = ({ isLoading, loadingText, disabled, type = 'button', className = 'button', children, ...props }) => (
     <button type={type} className={className} disabled={disabled || isLoading} aria-busy={isLoading} {...props}>
         {isLoading ? (
             <>

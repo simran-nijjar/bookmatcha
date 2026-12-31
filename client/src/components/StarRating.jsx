@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { StarIcon } from './Icons';
 
 const SAVE_DELAY_MS = 800;
 
@@ -9,7 +10,7 @@ const getPointerRating = (event, index) => {
 
 const describeRating = (rating, max) => (rating > 0 ? `${rating} out of ${max} stars` : 'No rating');
 
-function StarRating({ rating, setRating, max = 5, readOnly = false }) {
+function StarRating({ rating, setRating, max = 5 }) {
     const [hoverRating, setHoverRating] = useState(0);
     const [draftRating, setDraftRating] = useState(null);
     const timer = useRef(null);
@@ -52,30 +53,22 @@ function StarRating({ rating, setRating, max = 5, readOnly = false }) {
         if (displayRating >= index + 1) fillPercent = 100;
         else if (displayRating >= index + 0.5) fillPercent = 50;
 
-        const pointerHandlers = readOnly ? {} : {
-            onClick: (event) => save(getPointerRating(event, index)),
-            onMouseMove: (event) => setHoverRating(getPointerRating(event, index)),
-            onMouseLeave: () => setHoverRating(0),
-        };
-
         return (
-            <span key={index} className="star" {...pointerHandlers}>
-                <span className="star-empty">★</span>
-                <span className="star-filled" style={{ width: `${fillPercent}%` }}>★</span>
+            <span
+                key={index}
+                className="star"
+                onClick={(event) => save(getPointerRating(event, index))}
+                onMouseMove={(event) => setHoverRating(getPointerRating(event, index))}
+                onMouseLeave={() => setHoverRating(0)}
+            >
+                <StarIcon size={26} />
+                <span className="star-filled" style={{ width: `${fillPercent * 0.26}px` }}><StarIcon size={26} /></span>
             </span>
         );
     });
 
-    if (readOnly) {
-        return (
-            <div className="star-rating" role="img" aria-label={describeRating(value, max)}>
-                {stars}
-            </div>
-        );
-    }
-
     return (
-        <div className="star-rating star-rating-editable">
+        <div className="star-rating">
             <input
                 type="range"
                 className="visually-hidden"

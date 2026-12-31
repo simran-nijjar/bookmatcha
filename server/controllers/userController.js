@@ -419,7 +419,7 @@ exports.updateUserInformation = async (req, res) => {
         return res.status(400).json({ message: `Names cannot exceed ${MAX_NAME_LENGTH} characters` });
     }
 
-    if (!firstName && !lastName) {
+    if (firstName === undefined && lastName === undefined) {
         return res.status(400).json({ message: "At least one field to update must be provided" });
     }
 

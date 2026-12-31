@@ -1,62 +1,64 @@
-import { useState, useEffect } from 'react';
-import axios from 'axios';
-import '../styles.css';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import StarRating from '../components/StarRating';
-import { BookCover } from '../components/BookCover';
+import api from '../api/api';
+import { BookGrid, BookGridLoading } from '../components/BookGrid';
+import { PageHeading } from '../components/PageHeading';
+import { usePageTitle } from '../components/usePageTitle';
 
-// This file contains the details the user sees when they first login/register into bookmatcha
-// The homepage displays the top rated books
+const BOOKS_PER_ROW = 6;
 
-export const HomePage = () => {
-    const [topBooks, setTopBooks] = useState([]);
-
-    const fetchTopBooks = async () => {
-        try {
-            const response = await axios.get(
-                `${import.meta.env.VITE_API_URL}books/top-rated`
-            );
-            setTopBooks(response.data);
-        } catch {
-        }
-    };
+const RecommendedBooks = () => {
+    const [result, setResult] = useState(null);
 
     useEffect(() => {
-        fetchTopBooks();
+        api.get('recommendations').then((res) => setResult(res.data)).catch(() => setResult({ books: [] }));
+    }, []);
+
+    if (result?.books?.length === 0) return null;
+
+    return (
+        <section className="page-section">
+            <div className="section-heading">
+                <h2>{result?.personalized === false ? 'Popular books' : 'Matcha-ed for you'}</h2>
+                <Link to="/recommendations">See all recommendations</Link>
+            </div>
+            {result?.books
+                ? <BookGrid books={result.books.slice(0, BOOKS_PER_ROW).map((book) => ({ ...book, id: book.bookId, image: book.imageLink, rating: book.averageRating }))} />
+                : <BookGridLoading text="Finding your recommendations..." />}
+        </section>
+    );
+};
+
+export const HomePage = ({ isLoggedIn }) => {
+    const [topBooks, setTopBooks] = useState(null);
+    const [error, setError] = useState('');
+    usePageTitle('Home');
+
+    useEffect(() => {
+        api.get('books/top-rated')
+            .then((res) => setTopBooks(res.data))
+            .catch(() => setError('The top rated books could not be loaded. Please try again later.'));
     }, []);
 
     return (
-        <div className="page-container">
-
-            <h1 className="title">
-                Top Rated Books by bookmatcha Users
-            </h1>
-
-            <p className="subtitle">
-                These are the top books users have been sipping on.
-            </p>
-
-            <div className="recommendations-grid">
-                {topBooks.map(book => (
-                    <div key={book.BookID} className="book-card">
-
-                        <BookCover
-                            src={book.ImageLink}
-                            title={book.Title}
-                            alt={`${book.Title} cover`}
-                            className="book-cover"
-                        />
-
-                        <div className="book-content">
-                            <div>
-                                <Link to={`/books/${book.BookID}`} className="book-title card-action stretched-link">{book.Title}</Link>
-                                <div className="book-author"> {book.Author}</div>
-                                <div><span><StarRating rating={book.AverageRating || 0} readOnly /></span></div>
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
+        <main className="page page-spacious">
+            <section className="page-section">
+                <PageHeading title="Top rated by readers">These are the top books users have been sipping on.</PageHeading>
+                {error ? <p className="error-text" role="alert">{error}</p>
+                    : !topBooks ? <BookGridLoading />
+                        : topBooks.length === 0 ? <p className="muted">No books have been rated yet.</p>
+                            : (
+                                <BookGrid books={topBooks.slice(0, BOOKS_PER_ROW).map((book) => ({
+                                    id: book.BookID,
+                                    title: book.Title,
+                                    author: book.Author,
+                                    image: book.ImageLink,
+                                    rating: book.AverageRating,
+                                    ratingCount: book.RatingCount,
+                                }))} />
+                            )}
+            </section>
+            {isLoggedIn && <RecommendedBooks />}
+        </main>
     );
 };

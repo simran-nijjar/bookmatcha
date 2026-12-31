@@ -1,16 +1,6 @@
-
 export const REVIEW_SORT_OPTIONS = [
-    { value: 'newest',  label: 'Most Recent'   },
-    { value: 'oldest',  label: 'Oldest First'  },
-    { value: 'highest', label: 'Highest Rated' },
-    { value: 'lowest',  label: 'Lowest Rated'  },
-];
-
-export const RECOMMENDATION_SORT_OPTIONS = [
-    { value: 'highest',     label: 'Highest Rated'  },
-    { value: 'lowest',      label: 'Lowest Rated'   },
-    { value: 'title_asc',   label: 'Title: A -> Z'  },
-    { value: 'title_desc',  label: 'Title: Z -> A'  },
-    { value: 'author_asc',  label: 'Author: A -> Z' },
-    { value: 'author_desc', label: 'Author: Z -> A' },
+    { value: 'newest', label: 'Most recent' },
+    { value: 'oldest', label: 'Oldest first' },
+    { value: 'highest', label: 'Highest rated' },
+    { value: 'lowest', label: 'Lowest rated' },
 ];

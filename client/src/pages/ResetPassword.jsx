@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import '../styles.css';
-import { useNavigate, useSearchParams } from 'react-router';
-import PasswordChecklist from 'react-password-checklist';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import api from '../api/api';
+import { AuthPage } from '../components/AuthPage';
+import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
+import { PasswordFields } from '../components/PasswordFields';
 import { useBusy } from '../components/useBusy';
-import { PasswordInput } from '../components/PasswordInput';
+import { getPasswordError } from '../utils/passwords';
 
 export const ResetPassword = () => {
     const [password, setPassword] = useState('');
@@ -20,11 +21,11 @@ export const ResetPassword = () => {
 
     const onChange = (event) => {
         const { name, value } = event.target;
-        if (name === 'Password') { 
-            setPassword(value); 
+        if (name === 'Password') {
+            setPassword(value);
         }
-        if (name === 'ConfirmPassword') { 
-            setConfirmPassword(value); 
+        if (name === 'ConfirmPassword') {
+            setConfirmPassword(value);
         }
     };
 
@@ -33,12 +34,9 @@ export const ResetPassword = () => {
         setError('');
         setMessage('');
 
-        if (!password || !confirmPassword) {
-            setError('Please fill out all fields.');
-            return;
-        }
-        if (password !== confirmPassword) {
-            setError('Passwords do not match.');
+        const passwordError = getPasswordError(password, confirmPassword);
+        if (passwordError) {
+            setError(passwordError);
             return;
         }
 
@@ -52,64 +50,18 @@ export const ResetPassword = () => {
     };
 
     return (
-  <div className="page-container">
-
-    <h1 className="title">Reset Password</h1>
-    <p className="subtitle">
-      Choose a new password for your account.
-    </p>
-
-    <div className="auth-wrapper">
-      <form className="auth-card" onSubmit={(event) => run('reset', resetPassword, event)} noValidate>
-
-        <PasswordInput
-            id="password"
-            label="New password"
-            name="Password"
-            value={password}
-            onChange={onChange}
-            autoComplete="new-password"
-        />
-
-        <PasswordInput
-            id="confirm-password"
-            label="Confirm new password"
-            name="ConfirmPassword"
-            value={confirmPassword}
-            onChange={onChange}
-            autoComplete="new-password"
-        />
-
-        <div className="password-checklist-wrapper">
-          <PasswordChecklist
-            rules={["minLength", "specialChar", "number", "capital", "match"]}
-            minLength={8}
-            value={password}
-            valueAgain={confirmPassword}
-            messages={{specialChar: "Password has a special character."}}
-          />
-        </div>
-
-        <div className="auth-message" role="alert">
-          {error && <p className="error-text">{error}</p>}
-          {message && <p className="success-text">{message}</p>}
-        </div>
-
-        <LoadingButton type="submit" className="theme-custom auth-button" isLoading={busy !== null} loadingText="Resetting..." disabled={message !== ''}>
-                        Reset Password
-                    </LoadingButton>
-
-        <div className="auth-links">
-          <p>
-            Remembered your password? <a href="/login">Login</a>
-          </p>
-        </div>
-
-      </form>
-    </div>
-
-  </div>
-);
-
-
+        <AuthPage title="Choose a new password" intro="You’ll use it the next time you log in." footer={<>Remembered it? <Link to="/login">Log in</Link></>}>
+            <form className="form" onSubmit={(event) => run('reset', resetPassword, event)} noValidate>
+                <PasswordFields
+                    fields={[
+                        { id: 'password', label: 'New password', name: 'Password', value: password, onChange, autoComplete: 'new-password' },
+                        { id: 'confirm-password', label: 'Confirm password', name: 'ConfirmPassword', value: confirmPassword, onChange, autoComplete: 'new-password' },
+                    ]}
+                    checklist={{ password, confirmation: confirmPassword }}
+                />
+                <FormMessage error={error} success={message} />
+                <LoadingButton type="submit" isLoading={busy !== null} loadingText="Saving..." disabled={message !== ''}>Save new password</LoadingButton>
+            </form>
+        </AuthPage>
+    );
 };

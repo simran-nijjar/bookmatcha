@@ -56,8 +56,8 @@ const toNumbers = (row, ...names) => ({ ...row, ...Object.fromEntries(names.map(
 
 const getAverageRatings = async (bookIds) => {
     if (bookIds.length === 0) return new Map();
-    const rows = await select('SELECT book_id, AVG(rating) AS average FROM reviews WHERE book_id IN (?) GROUP BY book_id', [bookIds]);
-    return new Map(rows.map((row) => [row.book_id, Number(row.average)]));
+    const rows = await select('SELECT book_id, AVG(rating) AS average, COUNT(rating) AS total FROM reviews WHERE book_id IN (?) GROUP BY book_id', [bookIds]);
+    return new Map(rows.map((row) => [row.book_id, { average: Number(row.average), total: Number(row.total) }]));
 };
 
 exports.getRecommendations = async (req, res) => {
@@ -92,7 +92,7 @@ exports.getRecommendations = async (req, res) => {
         return res.status(200).json({
             personalized: searches.length > 0,
             books: ranked.map(({ bookId, title, author, imageLink, reason }) => ({
-                bookId, title, author, imageLink, reason, averageRating: ratings.get(bookId) ?? null,
+                bookId, title, author, imageLink, reason, averageRating: ratings.get(bookId)?.average ?? null, ratingCount: ratings.get(bookId)?.total ?? 0,
             })),
         });
     } catch {

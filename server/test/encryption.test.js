@@ -18,6 +18,10 @@ test('emails and names are unreadable in the database but normal in the app', as
 
     const saved = JSON.stringify(await getRow(userId));
     for (const text of [email, 'example.com', 'Zoë', 'Neil']) assert.ok(!saved.includes(text), text);
+
+    await client.put('/api/users/userid').send({ firstName: 'Zoë', lastName: '' }).expect(200);
+    const cleared = await client.get('/api/users/userid').expect(200);
+    assert.deepEqual([cleared.body.firstName, cleared.body.lastName], ['Zoë', null]);
 });
 
 test('an email works with any capitals, and cannot be used twice', async () => {

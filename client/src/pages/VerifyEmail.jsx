@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import '../styles.css';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import api from '../api/api';
+import { AuthPage } from '../components/AuthPage';
 import { LoadingButton } from '../components/LoadingButton';
 
 export const VerifyEmail = () => {
@@ -25,39 +25,25 @@ export const VerifyEmail = () => {
             .catch(() => setStatus('error'));
     };
 
+    if (status === 'success') {
+        return (
+            <AuthPage title="Email verified" intro="Your account is ready to use.">
+                <Link to="/login" className="button">Log in</Link>
+            </AuthPage>
+        );
+    }
+
+    if (status === 'error') {
+        return (
+            <AuthPage title="That link didn’t work" intro="It’s invalid or has expired. We can send you a new one.">
+                <Link to="/verify-email-sent" className="button">Get a new link</Link>
+            </AuthPage>
+        );
+    }
+
     return (
-        <div className="page-container">
-            <div className="auth-wrapper">
-                <div className="auth-card">
-                    {['pending', 'verifying'].includes(status) && (
-                        <>
-                            <h1 className="title">Verify your email</h1>
-                            <p className="subtitle">Click the button below to verify your account.</p>
-                            <LoadingButton className="theme-custom w-100" isLoading={status === 'verifying'} loadingText="Verifying..." onClick={handleVerify}>
-                                Verify Email
-                            </LoadingButton>
-                        </>
-                    )}
-                    {status === 'success' && (
-                        <>
-                            <h1 className="title">Email verified!</h1>
-                            <p className="subtitle">Your account is now active.</p>
-                            <a href="/login">
-                                <button className="theme-custom w-100">Go to Login</button>
-                            </a>
-                        </>
-                    )}
-                    {status === 'error' && (
-                        <>
-                            <h1 className="title">Verification failed</h1>
-                            <p className="subtitle">This link is invalid or has expired.</p>
-                            <a href="/verify-email-sent">
-                                <button className="theme-custom w-100">Resend verification email</button>
-                            </a>
-                        </>
-                    )}
-                </div>
-            </div>
-        </div>
+        <AuthPage title="Verify your email" intro="One click and your account is ready.">
+            <LoadingButton isLoading={status === 'verifying'} loadingText="Verifying..." onClick={handleVerify}>Verify email</LoadingButton>
+        </AuthPage>
     );
 };

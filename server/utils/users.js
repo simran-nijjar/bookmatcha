@@ -42,8 +42,8 @@ const updateNames = async (userId, { firstName, lastName }) => {
 
     const dataKey = unwrapDataKey(rows[0].data_key, userId);
     const changes = { updated_at: new Date() };
-    if (firstName) changes.first_name = encryptField(dataKey, userId, 'first_name', firstName);
-    if (lastName) changes.last_name = encryptField(dataKey, userId, 'last_name', lastName);
+    if (firstName !== undefined) changes.first_name = firstName ? encryptField(dataKey, userId, 'first_name', firstName) : null;
+    if (lastName !== undefined) changes.last_name = lastName ? encryptField(dataKey, userId, 'last_name', lastName) : null;
 
     await connection.promise().query('UPDATE users SET ? WHERE user_id = ?', [changes, userId]);
     return true;

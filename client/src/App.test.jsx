@@ -30,18 +30,21 @@ beforeEach(() => {
 test('sends logged-out visitors to login, then back to the page they wanted', async () => {
     const password = crypto.randomUUID();
     mockApi({ loggedIn: false });
-    openApp('/shelf');
+    openApp('/shelf/reading');
 
-    expect(await screen.findByText('Welcome back to bookmatcha')).toBeInTheDocument();
+    expect(await screen.findByText('Welcome back to bookmatcha.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'amy' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
-    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
     fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '012345' } });
+    mockApi({ loggedIn: true });
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
 
-    expect(await screen.findByText('My Bookshelf', { selector: 'h1' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My bookshelf' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/shelf/reading');
+    expect(screen.getByRole('link', { name: 'Your account' })).toHaveTextContent('a');
     expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password });
     expect(api.post).toHaveBeenCalledWith('users/login/verify', { code: '012345' });
 });
@@ -54,4 +57,11 @@ test('loads a search from the URL and disables Next on the last page', async () 
     expect(api.get).toHaveBeenCalledWith('google-books/search', { params: { query: 'dune', startIndex: 20 } });
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+});
+
+test('old shelf and review links still work', async () => {
+    mockApi({ loggedIn: true });
+    openApp('/review/b1');
+    await screen.findByRole('link', { name: 'Bookshelf' });
+    expect(window.location.pathname).toBe('/books/b1');
 });

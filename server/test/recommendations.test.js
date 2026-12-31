@@ -85,7 +85,7 @@ test('books liked by readers with the same taste come first, with their rating',
     await rate(opposite, 'wrong', 5);
 
     const { books } = await recommend(await logIn('me'));
-    assert.deepEqual([books[0].title, books[0].reason, books[0].averageRating], ['Hidden Gem', 'Readers who liked Shared also liked this', 4]);
+    assert.deepEqual([books[0].title, books[0].reason, books[0].averageRating, books[0].ratingCount], ['Hidden Gem', 'Readers who liked Shared also liked this', 4, 2]);
     assert.equal(books.find((book) => book.title === 'Wrong Crowd').reason, 'Popular with bookmatcha readers');
     assert.ok(!titles({ books }).includes('Shared'));
 });

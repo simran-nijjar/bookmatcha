@@ -8,6 +8,7 @@ import { LoadingButton } from '../components/LoadingButton';
 import { PasswordFields } from '../components/PasswordFields';
 import { useBusy } from '../components/useBusy';
 import { getInviteCode, INVITE_GONE_TITLE, withInvite } from '../utils/invites';
+import { MINIMUM_AGE } from '../utils/pageInfo';
 import { getPasswordError } from '../utils/passwords';
 
 export const Register = () => {
@@ -126,6 +127,7 @@ export const Register = () => {
                     ]}
                     checklist={{ password, confirmation: confirmPassword }}
                 />
+                <p className="register-privacy">By creating an account, you confirm that you’re {MINIMUM_AGE} or older. Our <Link to="/privacy" target="_blank">privacy policy</Link> explains how we use your information. Written reviews are public.</p>
                 <FormMessage error={error} />
                 <LoadingButton type="submit" isLoading={busy !== null} loadingText="Creating your account...">Create account</LoadingButton>
             </form>

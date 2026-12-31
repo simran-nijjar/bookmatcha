@@ -1317,6 +1317,30 @@ img.cover {
 }
 
 
+.privacy {
+    max-width: 760px;
+}
+
+.privacy section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.privacy ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-left: 20px;
+}
+
+.register-privacy {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+
 /* Book data credits */
 
 .google-link {

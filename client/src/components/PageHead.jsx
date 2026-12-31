@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 
-const PUBLIC_PAGES = /^\/(books\/.+)?$/;
+const PUBLIC_PAGES = /^\/(privacy|books\/.+)?$/;
 
 export const PageHead = () => {
     const { pathname } = useLocation();

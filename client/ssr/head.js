@@ -1,4 +1,4 @@
-import { getAverage, getBookDescription, getBookTitle, getSimilarDescription, getSimilarTitle, HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from '../src/utils/pageInfo.js';
+import { getAverage, getBookDescription, getBookTitle, getSimilarDescription, getSimilarTitle, HOME_DESCRIPTION, HOME_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, SITE_URL } from '../src/utils/pageInfo.js';
 import { getCover } from '../src/utils/covers.js';
 
 const INVITE_IMAGE = `${SITE_URL}/invite-preview.png`;
@@ -48,6 +48,7 @@ const PAGES = {
     invite: ({ username }, path) => getInvite(`${username} invited you to bookmatcha`, path),
     unnamedInvite: (page, path) => getInvite('You’re invited to bookmatcha', path),
     home: () => ({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: '/', type: 'website' }),
+    privacy: () => ({ title: `${PRIVACY_TITLE} | bookmatcha`, description: PRIVACY_DESCRIPTION, path: '/privacy', type: 'website' }),
     book: (page) => {
         const path = `/books/${page.mainBookId}`;
         return {

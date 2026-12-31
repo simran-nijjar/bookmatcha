@@ -110,7 +110,7 @@ export const ImportBooks = ({ bookImport, hasFailed, showImport, loadImport, mar
 
     const headings = {
         loading: ['Import from Goodreads'],
-        start: ['Import from Goodreads', 'Bring your shelves, ratings, and finish dates with you. It takes about five minutes.'],
+        start: ['Import from Goodreads', 'Bring your shelves, ratings, and finish dates with you. It can take a couple of minutes.'],
         review: [`We found ${countOf(library?.books.length ?? 0, 'book')}`, 'Choose what to add to your bookshelf.'],
         progress: ['Adding your books', 'This can take a few minutes for a big library.'],
         finished: ['Your books are here', isDone && describeResult(bookImport)],

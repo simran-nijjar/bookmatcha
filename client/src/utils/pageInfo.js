@@ -1,6 +1,10 @@
 export const SITE_URL = 'https://bookmatcha.com';
 export const HOME_TITLE = 'bookmatcha: Rate Books and Find Your Next Read';
 export const HOME_DESCRIPTION = 'Rate and review books, organize your shelves, and find your next read on bookmatcha.';
+export const PRIVACY_TITLE = 'Privacy policy';
+export const PRIVACY_DESCRIPTION = 'What bookmatcha saves about you, why, who can see it, and your rights.';
+export const CONTACT_EMAIL = 'privacy@bookmatcha.com';
+export const MINIMUM_AGE = 14;
 
 const MAX_DESCRIPTION_LENGTH = 160;
 

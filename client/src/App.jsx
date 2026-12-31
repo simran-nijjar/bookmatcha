@@ -19,6 +19,7 @@ import { Invite } from './pages/Invite';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
+import { Privacy } from './pages/Privacy';
 import { Reader } from './pages/Reader';
 import { Register } from './pages/Register';
 import { ResetPassword } from './pages/ResetPassword';
@@ -130,6 +131,7 @@ export function AppContent({ pageData = null }) {
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/verify-email-sent" element={<VerifyEmailSent />} />
                 <Route path="/verify-email" element={<VerifyEmail />} />
+                <Route path="/privacy" element={<Privacy />} />
                 <Route path="*" element={<NotFound />} />
             </Routes>
             <BookCredits />

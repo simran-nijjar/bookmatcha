@@ -10,6 +10,10 @@
   },
   "rewrites": [
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/books/:id",
       "destination": "/api/page?path=/books/:id"
     },

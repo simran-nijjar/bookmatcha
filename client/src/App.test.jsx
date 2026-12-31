@@ -12,6 +12,9 @@ const mockApi = ({ loggedIn }) => {
         if (url === 'google-books/search') {
             return Promise.resolve({ data: { items: [{ id: 'b1', volumeInfo: { title: 'Dune' } }], hasMore: false } });
         }
+        if (url === 'pages/books/b1') {
+            return Promise.resolve({ data: { book: { bookId: 'b1', title: 'Dune', authors: ['Frank Herbert'], synopsis: [], imageLink: '' }, reviews: [], mainBookId: 'b1', moreByAuthor: [], similarBooks: [], hasSimilarPage: false } });
+        }
         if (url === 'friends') {
             return Promise.resolve({ data: { friends: [], received: [{ username: 'ben' }, { username: 'cat' }], sent: [] } });
         }
@@ -65,7 +68,7 @@ test('loads a search from the URL and disables Next on the last page', async () 
 test('old shelf and review links still work', async () => {
     mockApi({ loggedIn: true });
     openApp('/review/b1');
-    await screen.findByRole('link', { name: 'Bookshelf' });
+    expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/books/b1');
 });
 

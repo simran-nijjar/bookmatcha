@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 import api from './api/api';
 
@@ -15,8 +15,11 @@ const mockApi = ({ loggedIn }) => {
         if (url === 'pages/books/b1') {
             return Promise.resolve({ data: { book: { bookId: 'b1', title: 'Dune', authors: ['Frank Herbert'], synopsis: [], imageLink: '' }, reviews: [], mainBookId: 'b1', moreByAuthor: [], similarBooks: [], hasSimilarPage: false } });
         }
+        if (url === 'friends/activity') {
+            return Promise.resolve({ data: { reading: {}, activity: [] } });
+        }
         if (url === 'friends') {
-            return Promise.resolve({ data: { friends: [], received: [{ username: 'ben' }, { username: 'cat' }], sent: [] } });
+            return Promise.resolve({ data: { friends: [{ username: 'eve' }], received: [{ username: 'ben' }, { username: 'cat' }], sent: [], newFriends: [{ username: 'eve' }] } });
         }
         return Promise.resolve({ data: [] });
     });
@@ -72,13 +75,27 @@ test('old shelf and review links still work', async () => {
     expect(window.location.pathname).toBe('/books/b1');
 });
 
-test('Friends in the nav bar shows how many requests are waiting', async () => {
+test('Friends in the nav bar shows waiting requests and new friends', async () => {
     mockApi({ loggedIn: true });
     openApp('/account');
-    expect(await screen.findByRole('link', { name: 'Friends 2 friend requests' })).toHaveAttribute('href', '/friends');
+    expect(await screen.findByRole('link', { name: 'Friends 2 friend requests, 1 new friend' })).toHaveAttribute('href', '/friends');
 });
 
-test('an invite link survives logging in', async () => {
+test.each(['first', 'last'])('new friends already shown on the Friends page are not counted, whichever answer comes %s', async (order) => {
+    mockApi({ loggedIn: true });
+    const answer = api.get.getMockImplementation();
+    const waiting = [];
+    api.get.mockImplementation((url) => (url === 'friends' ? new Promise((resolve) => { waiting.push(async () => resolve(await answer(url))); }) : answer(url)));
+    openApp('/friends');
+    await waitFor(() => expect(waiting).toHaveLength(2));
+    const [first, second] = order === 'first' ? waiting : [...waiting].reverse();
+    await act(first);
+    await act(second);
+    expect(await screen.findByRole('region', { name: 'New friend eve' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Friends 2 friend requests' })).toBeInTheDocument();
+});
+
+test('an older link with a username survives logging in', async () => {
     mockApi({ loggedIn: false });
     openApp('/friends?add=dan');
     await screen.findByText('Welcome back to bookmatcha.');
@@ -88,7 +105,8 @@ test('an invite link survives logging in', async () => {
     fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '012345' } });
     mockApi({ loggedIn: true });
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
-    expect(await screen.findByLabelText('Their username')).toHaveValue('dan');
+    expect(await screen.findByPlaceholderText('Add by username')).toHaveValue('dan');
+    expect(api.post).not.toHaveBeenCalledWith('friends/requests', expect.anything());
 });
 
 test('unknown pages say so instead of going home', async () => {

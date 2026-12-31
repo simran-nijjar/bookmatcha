@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router';
 import api from './api/api';
 import { BookCredits } from './components/BookCredits';
@@ -12,6 +12,7 @@ import { BookResults } from './pages/BookResults';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { Friends } from './pages/Friends';
 import { HomePage } from './pages/HomePage';
+import { Invite } from './pages/Invite';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
@@ -42,6 +43,7 @@ export function AppContent({ pageData = null }) {
     const [user, setUser] = useState(null);
     const [authLoading, setAuthLoading] = useState(true);
     const [requestCount, setRequestCount] = useState(0);
+    const [newFriendCount, setNewFriendCount] = useState(0);
     const isLoggedIn = user !== null;
 
     const loadUser = async () => {
@@ -59,10 +61,24 @@ export function AppContent({ pageData = null }) {
         }).finally(() => setAuthLoading(false));
     }, []);
 
+    const newsVersion = useRef(0);
+
+    const showFriendNews = useCallback((requests, newFriends) => {
+        newsVersion.current += 1;
+        setRequestCount(requests);
+        setNewFriendCount(newFriends);
+    }, []);
+
+    const loadFriendNews = useCallback(() => {
+        const version = newsVersion.current;
+        api.get('friends').then(({ data }) => {
+            if (version === newsVersion.current) showFriendNews(data.received.length, data.newFriends?.length ?? 0);
+        }).catch(() => {});
+    }, [showFriendNews]);
+
     useEffect(() => {
-        if (!isLoggedIn) return;
-        api.get('friends').then(({ data }) => setRequestCount(data.received.length)).catch(() => {});
-    }, [isLoggedIn]);
+        if (isLoggedIn) loadFriendNews();
+    }, [isLoggedIn, loadFriendNews]);
 
     const handleLogin = () => loadUser().catch(() => setUser({}));
 
@@ -85,7 +101,7 @@ export function AppContent({ pageData = null }) {
         <>
             <ScrollToTop />
             <PageHead />
-            <Header user={user} requestCount={requestCount} onLogout={handleLogout} />
+            <Header user={user} requestCount={requestCount} newFriendCount={newFriendCount} onLogout={handleLogout} />
             <Routes>
                 <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <LandingPage />} />
                 <Route path="/home" element={<HomePage isLoggedIn={isLoggedIn} />} />
@@ -96,10 +112,11 @@ export function AppContent({ pageData = null }) {
                     <Route path="/recommendations/hidden?" element={<BookRecommendations />} />
                     <Route path="/shelf/:shelfSlug?" element={<UserBooks />} />
                     <Route path="/review/:bookId" element={<ReviewRedirect />} />
-                    <Route path="/friends" element={<Friends user={user} onRequestCountChange={setRequestCount} />} />
+                    <Route path="/friends" element={<Friends user={user} onNewsChange={showFriendNews} />} />
                     <Route path="/readers/:username/:tab?" element={<Reader user={user} />} />
                     <Route path="/account" element={<UserAccount user={user} onUserChange={setUser} />} />
                 </Route>
+                <Route path="/invite/:code" element={<Invite user={user} isAuthLoading={authLoading} initialPage={initialPage} onFriendAdded={loadFriendNews} />} />
                 <Route path="/login" element={<Login onLogin={handleLogin} />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />

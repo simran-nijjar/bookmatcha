@@ -29,7 +29,7 @@ const getNames = async (client) => {
     const { body } = await client.get('/api/friends').expect(200);
     return Object.fromEntries(Object.entries(body).map(([list, people]) => [list, people.map(({ username }) => username)]));
 };
-const NOBODY = { friends: [], received: [], sent: [] };
+const NOBODY = { friends: [], received: [], sent: [], newFriends: [] };
 
 test('a request can be sent, seen by both people, and accepted by the person who received it', async () => {
     assert.deepEqual((await send(ann, 'ben').expect(201)).body, { username: 'ben', status: 'pending' });

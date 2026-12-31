@@ -23,7 +23,7 @@ const findUserById = async (userId) => {
     return rows.length > 0 ? decryptUser(rows[0]) : null;
 };
 
-const createUser = ({ username, email, hashedPassword }) => inTransaction(async (db) => {
+const createUser = ({ username, email, hashedPassword, inviteCode = null }) => inTransaction(async (db) => {
     const [{ insertId: userId }] = await db.query(
         'INSERT INTO users (user_name, email_index, password) VALUES (?, ?, ?)',
         [username, getEmailIndex(email), hashedPassword]
@@ -33,6 +33,9 @@ const createUser = ({ username, email, hashedPassword }) => inTransaction(async 
         'UPDATE users SET email = ?, data_key = ? WHERE user_id = ?',
         [encryptField(dataKey, userId, 'email', email), wrapDataKey(dataKey, userId), userId]
     );
+    if (inviteCode) {
+        await db.query('INSERT INTO pending_invites (user_id, code) VALUES (?, ?)', [userId, inviteCode]);
+    }
     return userId;
 });
 

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import api from '../api/api';
 import { AuthPage } from '../components/AuthPage';
 import { Field } from '../components/Field';
@@ -7,6 +7,7 @@ import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
 import { PasswordFields } from '../components/PasswordFields';
 import { useBusy } from '../components/useBusy';
+import { getInviteCode, INVITE_GONE_TITLE, withInvite } from '../utils/invites';
 import { getPasswordError } from '../utils/passwords';
 
 export const Register = () => {
@@ -17,6 +18,17 @@ export const Register = () => {
     const [error, setError] = useState('');
     const { busy, run } = useBusy();
     const navigate = useNavigate();
+    const inviteCode = getInviteCode(useSearchParams()[0]);
+    const [inviter, setInviter] = useState(null);
+    const [isInviteGone, setIsInviteGone] = useState(false);
+    const usedCode = isInviteGone ? null : inviteCode;
+
+    useEffect(() => {
+        if (!inviteCode) return;
+        api.get(`pages/invites/${inviteCode}`)
+            .then(({ data }) => setInviter(data.username))
+            .catch((err) => setIsInviteGone(err.response?.data?.code === 'page_not_found'));
+    }, [inviteCode]);
 
     const onChange = (event) => {
         const { name, value } = event.target;
@@ -79,10 +91,10 @@ export const Register = () => {
             return;
         }
         try {
-            const res = await api.post('users', { username, email, password });
+            const res = await api.post('users', { username, email, password, ...(usedCode && { inviteCode: usedCode }) });
             if (res.status === 201) {
                 localStorage.setItem('pendingVerificationEmail', email);
-                navigate('/verify-email-sent');
+                navigate(withInvite('/verify-email-sent', usedCode));
             }
         } catch (err) {
             if (err.response?.status === 409) {
@@ -98,7 +110,12 @@ export const Register = () => {
     };
 
     return (
-        <AuthPage title="Create your account" intro="Start getting matcha-ed with books." footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
+        <AuthPage title="Create your account" intro="Start getting matcha-ed with books." footer={<>Already have an account? <Link to={withInvite('/login', usedCode)}>Log in</Link></>}>
+            {inviteCode && (
+                <p className="register-invite" role="status">
+                    {isInviteGone ? `${INVITE_GONE_TITLE}. You can still create an account.` : `You and ${inviter ?? 'the person who invited you'} will be friends once you verify your email.`}
+                </p>
+            )}
             <form className="form" onSubmit={(event) => run('register', register, event)} noValidate>
                 <Field id="username" label="Username" type="text" name="Username" autoComplete="username" autoCapitalize="none" value={username} onChange={onChange} />
                 <Field id="email" label="Email" type="email" name="Email" autoComplete="email" value={email} onChange={onChange} />

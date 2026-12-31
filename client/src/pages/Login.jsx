@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import api from '../api/api';
 import { AuthPage } from '../components/AuthPage';
 import { CodeForm } from '../components/CodeForm';
@@ -8,6 +8,7 @@ import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
 import { PasswordFields } from '../components/PasswordFields';
 import { useBusy } from '../components/useBusy';
+import { getInviteCode, withInvite } from '../utils/invites';
 
 export const Login = ({ onLogin }) => {
     const [username, setUsername] = useState('');
@@ -17,6 +18,7 @@ export const Login = ({ onLogin }) => {
     const { busy, run } = useBusy();
     const navigate = useNavigate();
     const location = useLocation();
+    const inviteCode = getInviteCode(useSearchParams()[0]);
 
     const onChange = (event) => {
         const { name, value } = event.target;
@@ -30,7 +32,7 @@ export const Login = ({ onLogin }) => {
     const verifyCode = async (code) => {
         await api.post('users/login/verify', { code });
         await onLogin?.();
-        navigate(location.state?.from || "/home", { replace: true });
+        navigate(inviteCode ? `/invite/${inviteCode}` : location.state?.from || '/home', { replace: true });
     };
 
     const resendCode = async () => (await api.post('users/login/resend')).data.resendIn;
@@ -91,7 +93,7 @@ export const Login = ({ onLogin }) => {
     }
 
     return (
-        <AuthPage title="Log in" intro="Welcome back to bookmatcha." footer={<>New here? <Link to="/register">Create an account</Link></>}>
+        <AuthPage title="Log in" intro="Welcome back to bookmatcha." footer={<>New here? <Link to={withInvite('/register', inviteCode)}>Create an account</Link></>}>
             <form className="form" onSubmit={(event) => run('login', login, event)} noValidate>
                 <Field
                     id="username"

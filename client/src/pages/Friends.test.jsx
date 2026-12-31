@@ -9,7 +9,8 @@ let lists;
 let blocked;
 let feed;
 let myBook;
-const onRequestCountChange = vi.fn();
+const onNewsChange = vi.fn();
+const CODE = 'k7Qm2xVt9Rab';
 const people = (...names) => names.map((username) => ({ username }));
 const daysAgo = (days) => new Date(new Date().setHours(12, 0, 0, 0) - days * 86400000).toISOString();
 const toActivity = (bookId, item) => ({ username: 'dan', type: 'started', happenedAt: daysAgo(0), bookId, title: `Title ${bookId}`, author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: null, ...item });
@@ -17,7 +18,7 @@ const toActivity = (bookId, item) => ({ username: 'dan', type: 'started', happen
 const open = async (path = '/friends') => {
     render(
         <MemoryRouter initialEntries={[path]}>
-            <Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />
+            <Friends user={{ username: 'amy' }} onNewsChange={onNewsChange} />
         </MemoryRouter>
     );
     await screen.findByRole('heading', { name: /^(Your friends|Add your first friend)/ });
@@ -28,7 +29,7 @@ const press = (name) => fireEvent.click(button(name));
 
 beforeEach(() => {
     vi.clearAllMocks();
-    lists = { friends: people('dan'), received: people('ben'), sent: people('cat') };
+    lists = { friends: people('dan'), received: people('ben'), sent: people('cat'), newFriends: [] };
     blocked = people('eve');
     feed = { reading: {}, activity: [] };
     myBook = null;
@@ -37,6 +38,7 @@ beforeEach(() => {
             blocks: blocked,
             friends: lists,
             'friends/activity': feed,
+            'invites/mine': { code: CODE },
             shelves: [{ shelf_id: 3, slug: 'want_to_read' }],
             'user-books/one': myBook,
         }[url],
@@ -65,7 +67,7 @@ test('shows requests, friends with what they are reading, and blocked people', a
     fireEvent.error(dan.querySelector('img'));
     expect(dan.querySelector('.friend-initial')).toHaveTextContent('d');
     expect(section('Blocked').getByText('eve')).toBeInTheDocument();
-    expect(onRequestCountChange).toHaveBeenLastCalledWith(1);
+    expect(onNewsChange).toHaveBeenLastCalledWith(1, 0);
 });
 
 test('without friends it offers to add the first one, and hides empty sections', async () => {
@@ -116,7 +118,7 @@ test('accepting moves someone to your friends and updates the count', async () =
     expect(api.put).toHaveBeenCalledWith('friends/requests/ben');
     expect(section('Your friends 2').getByText('ben')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Accept ben' })).not.toBeInTheDocument();
-    expect(onRequestCountChange).toHaveBeenLastCalledWith(0);
+    expect(onNewsChange).toHaveBeenLastCalledWith(0, 0);
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Friends' })).toHaveFocus());
 });
 
@@ -161,33 +163,83 @@ test('a request that was cancelled in the meantime disappears, with an explanati
 
 test('says so when friends cannot be loaded', async () => {
     api.get.mockRejectedValue(new Error('Offline'));
-    render(<Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />, { wrapper: MemoryRouter });
+    render(<Friends user={{ username: 'amy' }} onNewsChange={onNewsChange} />, { wrapper: MemoryRouter });
     expect(await screen.findByText('Your friends could not be loaded. Please try again later.')).toBeInTheDocument();
 });
 
-describe('invite link', () => {
-    const copyWith = (writeText) => vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } });
-    const link = `${window.location.origin}/friends?add=amy`;
+test('someone who used your link is announced once, and marked as seen', async () => {
+    lists = { ...lists, friends: people('dan', 'fay'), newFriends: people('fay') };
+    api.post.mockImplementation(async () => { lists = { ...lists, newFriends: [] }; });
+    await open();
+    const notice = within(screen.getByRole('region', { name: 'New friend fay' }));
+    expect(notice.getByText(/used your invite link/)).toBeInTheDocument();
+    expect(notice.getByRole('link', { name: 'See their shelves' })).toHaveAttribute('href', '/readers/fay');
+    expect(api.post.mock.calls).toEqual([['friends/seen', { usernames: ['fay'] }]]);
 
-    test('copies a link, and says so briefly', async () => {
-        const writeText = vi.fn().mockResolvedValue();
-        copyWith(writeText);
+    press('Decline ben');
+    await waitFor(() => expect(button('Send request')).toBeEnabled());
+    expect(screen.getByRole('region', { name: 'New friend fay' })).toBeInTheDocument();
+});
+
+describe('Invite a friend', () => {
+    const useNavigator = (changes) => vi.stubGlobal('navigator', { ...window.navigator, ...changes });
+    const link = `${window.location.origin}/invite/${CODE}`;
+    const openPanel = async () => {
         await open();
+        await screen.findByText(link.replace('http://', ''));
+    };
+
+    test('copies the link, and says so briefly', async () => {
+        const writeText = vi.fn().mockResolvedValue();
+        useNavigator({ clipboard: { writeText } });
+        await openPanel();
+        expect(screen.getByText('Anyone who opens this link can become your friend, so only send it to people you know.')).toBeInTheDocument();
         vi.useFakeTimers();
-        await act(async () => press('Copy invite link'));
+        await act(async () => press('Copy link'));
         expect(writeText).toHaveBeenCalledWith(link);
         expect(button('Copied')).toBeInTheDocument();
         await act(() => vi.advanceTimersByTimeAsync(2000));
-        expect(button('Copy invite link')).toBeInTheDocument();
+        expect(button('Copy link')).toBeInTheDocument();
     });
 
-    test('shows the link if it cannot be copied', async () => {
-        copyWith(vi.fn().mockRejectedValue(new Error('Not allowed')));
-        await open();
-        press('Copy invite link');
-        expect(await screen.findByText(`Your link could not be copied. You can copy it here: ${link}`)).toBeInTheDocument();
+    test('explains what to do if it cannot be copied', async () => {
+        useNavigator({ clipboard: { writeText: vi.fn().mockRejectedValue(new Error('Not allowed')) } });
+        await openPanel();
+        press('Copy link');
+        expect(await screen.findByText(/^Your link could not be copied/)).toBeInTheDocument();
     });
 
+    test('Share is hidden where the device has no share menu', async () => {
+        await openPanel();
+        expect(screen.queryByRole('button', { name: 'Share…' })).not.toBeInTheDocument();
+    });
+
+    test('Share opens the device’s menu, and closing it is not an error', async () => {
+        const share = vi.fn().mockRejectedValueOnce(Object.assign(new Error('Closed'), { name: 'AbortError' })).mockRejectedValueOnce(new Error('Failed'));
+        useNavigator({ share });
+        await openPanel();
+        await act(async () => press('Share…'));
+        expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: link }));
+        expect(screen.queryByText(/could not be shared/)).not.toBeInTheDocument();
+        await act(async () => press('Share…'));
+        expect(screen.getByText(/could not be shared/)).toBeInTheDocument();
+    });
+
+    test('Reset asks first, then shows the new link', async () => {
+        api.post.mockResolvedValue({ data: { code: 'newCode12345' } });
+        await openPanel();
+        window.confirm.mockReturnValue(false);
+        press('Reset link');
+        expect(api.post).not.toHaveBeenCalled();
+        window.confirm.mockReturnValue(true);
+        press('Reset link');
+        expect(await screen.findByText(/\/invite\/newCode12345$/)).toBeInTheDocument();
+        expect(api.post.mock.calls).toEqual([['invites/mine/reset']]);
+        expect(screen.getByText('You have a new link. The old one no longer works.')).toBeInTheDocument();
+    });
+});
+
+describe('older links with a username', () => {
     test('opening one fills in the username but does not send anything', async () => {
         await open('/friends?add=Gus');
         expect(screen.getByLabelText('Their username')).toHaveValue('gus');

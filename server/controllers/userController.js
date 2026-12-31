@@ -14,6 +14,7 @@ const { reportAbuse } = require('../middleware/security');
 const { logInfo, logError } = require('../utils/log');
 const { getPictureId } = require('../utils/pictures');
 const { getEmailIndex } = require('../utils/encryption');
+const { isInviteCode, acceptPendingInvite } = require('../utils/invites');
 const { startTwoFactorLogin } = require('./twoFactorController');
 const saltRounds = 12;
 const MAX_EMAIL_LENGTH = 255;
@@ -35,6 +36,7 @@ const sendPasswordChangedEmail = async (savedUser) => {
 // Register user
 exports.register = (req, res) => {
     const { username, email, password } = req.body;
+    const inviteCode = isInviteCode(req.body.inviteCode) ? req.body.inviteCode : null;
 
     if (!username || !email || !password || [username, email, password].some(value => typeof value !== 'string')) {
         return res.status(400).json({ message: "All fields are required" });
@@ -102,7 +104,7 @@ exports.register = (req, res) => {
 
             let userId;
             try {
-                userId = await createUser({ username, email, hashedPassword });
+                userId = await createUser({ username, email, hashedPassword, inviteCode });
             } catch (error) {
                 return res.status(500).json({ message: "Failed to register user" });
             }
@@ -156,9 +158,13 @@ exports.verifyEmail = (req, res) => {
                 return res.status(500).json({ message: "Error verifying email" });
             }
 
-            createSystemShelves(results[0].user_id, (err) => {
+            createSystemShelves(results[0].user_id, async (err) => {
                 if (err) logError('account.shelves_failed', { userId: results[0].user_id });
-                return res.status(200).json({ message: "Email verified successfully. You can now log in." });
+                const invite = await acceptPendingInvite(results[0].user_id).catch((error) => {
+                    logError('invite.failed', { userId: results[0].user_id, message: error.message });
+                    return { isAdded: false, username: null };
+                });
+                return res.status(200).json({ message: "Email verified successfully. You can now log in.", invite });
             });
         });
     });

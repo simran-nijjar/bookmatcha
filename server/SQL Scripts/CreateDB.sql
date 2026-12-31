@@ -169,6 +169,7 @@ CREATE TABLE IF NOT EXISTS friendships (
     status ENUM('pending', 'accepted') NOT NULL DEFAULT 'pending',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     accepted_at DATETIME DEFAULT NULL,
+    unseen_by INT(11) DEFAULT NULL,
     PRIMARY KEY (user_low_id, user_high_id),
     KEY idx_friendships_high (user_high_id),
     CONSTRAINT fk_friendships_low FOREIGN KEY (user_low_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE,
@@ -183,6 +184,23 @@ CREATE TABLE IF NOT EXISTS user_blocks (
     KEY idx_user_blocks_blocked (blocked_id),
     CONSTRAINT fk_user_blocks_blocker FOREIGN KEY (blocker_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_user_blocks_blocked FOREIGN KEY (blocked_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS invites (
+    user_id INT(11) NOT NULL,
+    code VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id),
+    UNIQUE KEY unique_invite_code (code),
+    CONSTRAINT fk_invites_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS pending_invites (
+    user_id INT(11) NOT NULL,
+    code VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id),
+    CONSTRAINT fk_pending_invites_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS profile_pictures (

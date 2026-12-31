@@ -9,6 +9,8 @@ const ROBOTS = /\s*<meta name="robots"[^>]*>/;
 const NOSCRIPT = /\s*<noscript>.*?<\/noscript>/s;
 const ROOT = '<div id="root"></div>';
 
+export const renderShell = ({ template, name, path }) => template.replace(ROBOTS, '').replace(TITLE, () => getHead(name, {}, path));
+
 export const renderPage = ({ template, name, path, page = {} }) => {
     const pageData = { path, page };
     const body = renderToString(
@@ -20,6 +22,6 @@ export const renderPage = ({ template, name, path, page = {} }) => {
     return template
         .replace(ROBOTS, '')
         .replace(NOSCRIPT, '')
-        .replace(TITLE, () => getHead(name, page))
+        .replace(TITLE, () => getHead(name, page, path))
         .replace(ROOT, () => `<div id="root">${body}</div>\n    <script type="application/json" id="page-data">${toJson(pageData)}</script>`);
 };

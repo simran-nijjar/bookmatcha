@@ -1773,29 +1773,52 @@ img.cover {
     text-transform: uppercase;
 }
 
-.invite {
-    padding: 18px;
-    border-radius: 10px;
+.invite-friend {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border-radius: 12px;
     background: var(--field);
-    font-size: 14px;
-    overflow-wrap: anywhere;
+    font-size: 15px;
 }
 
-.invite > div:first-of-type {
+.friends-side .invite-friend h2 {
+    font-size: 23px;
+    line-height: 1.2;
+}
+
+.invite-link {
+    padding: 13px 14px;
+    border: 1px solid #C9D3C7;
+    border-radius: 8px;
+    background: var(--surface);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.invite-buttons,
+.invite-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.invite-buttons .button {
+    flex: 1 1 110px;
+}
+
+.invite-reset {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0 12px;
-    margin-top: 6px;
+    gap: 0 16px;
+    font-size: 14px;
 }
 
-.invite strong {
-    font-size: 17px;
-    font-weight: 600;
-}
-
-.invite .text-button {
+.invite-reset .text-button {
     font-size: 14px;
 }
 
@@ -1867,6 +1890,74 @@ img.cover {
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 20px;
+}
+
+
+/* Invites */
+
+.invite-page {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 80px 20px;
+    overflow-wrap: anywhere;
+}
+
+.invite-page h1 {
+    font-size: 38px;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+.invite-page h1:focus {
+    outline: none;
+}
+
+.invite-pictures {
+    display: flex;
+}
+
+.invite-pictures .friend-initial + .friend-initial {
+    margin-left: -14px;
+    background: var(--green);
+    box-shadow: 0 0 0 4px var(--page);
+    color: #FFFFFF;
+}
+
+.invite-text,
+.invite-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.invite-text p {
+    font-size: 17px;
+    line-height: 1.55;
+}
+
+.invite-actions .button {
+    flex: 1 1 auto;
+    padding: 8px 20px;
+    text-align: center;
+}
+
+.invite-note {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.register-invite {
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--field);
+    font-size: 15px;
+    overflow-wrap: anywhere;
 }
 
 
@@ -2018,6 +2109,12 @@ img.cover {
 
 
 /* Small screens and motion */
+
+@media (max-width: 711px) {
+    .friends-side {
+        max-width: none;
+    }
+}
 
 @media (max-width: 367px) {
     .book-grid {

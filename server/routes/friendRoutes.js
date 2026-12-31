@@ -7,6 +7,7 @@ const { friendRequestLimiter } = require('../middleware/rateLimits');
 
 router.get('/', auth, friendController.getFriends);
 router.get('/activity', auth, activityController.getActivity);
+router.post('/seen', auth, friendController.markFriendsSeen);
 router.post('/requests', auth, friendRequestLimiter, friendController.sendRequest);
 router.put('/requests/:username', auth, friendController.acceptRequest);
 router.delete('/requests/:username', auth, friendController.removeRequest);

@@ -4,7 +4,7 @@ import api from '../api/api';
 import { FormMessage } from '../components/FormMessage';
 import { FriendActivity } from '../components/FriendActivity';
 import { NextIcon } from '../components/Icons';
-import { InviteLink } from '../components/InviteLink';
+import { InviteFriend } from '../components/InviteFriend';
 import { LoadingButton } from '../components/LoadingButton';
 import { ProfilePicture } from '../components/ProfilePicture';
 import { useBusy } from '../components/useBusy';
@@ -71,6 +71,17 @@ const FriendRequest = ({ username, picture, ...actions }) => (
     </section>
 );
 
+const NewFriend = ({ username, picture }) => (
+    <section className="friend-request" aria-label={`New friend ${username}`}>
+        <Picture username={username} picture={picture} />
+        <p>
+            <strong>{username}</strong> used your invite link
+            <span className="muted">You’re friends now.</span>
+        </p>
+        <Link className="button button-secondary" to={`/readers/${username}`}>See their shelves</Link>
+    </section>
+);
+
 const PeopleSection = ({ title, note, people, action, status, headingRef, ...actions }) => (people.length > 0 || status) && (
     <section>
         <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
@@ -117,10 +128,11 @@ const Feed = ({ feed, hasFailed }) => {
     return <p className="muted" role="status">Loading books...</p>;
 };
 
-export const Friends = ({ user, onRequestCountChange }) => {
+export const Friends = ({ user, onNewsChange }) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const invitedBy = (searchParams.get('add') ?? '').trim().toLowerCase().slice(0, MAX_USERNAME_LENGTH);
     const [lists, setLists] = useState(null);
+    const [newFriends, setNewFriends] = useState([]);
     const [feed, setFeed] = useState(null);
     const [hasLoadError, setHasLoadError] = useState(false);
     const [hasFeedError, setHasFeedError] = useState(false);
@@ -136,8 +148,12 @@ export const Friends = ({ user, onRequestCountChange }) => {
         api.get('friends/activity').then(({ data }) => setFeed(data)).catch(() => setHasFeedError(true));
         const [friendsRes, blocksRes] = await Promise.all([api.get('friends'), api.get('blocks')]);
         setLists({ ...friendsRes.data, blocked: blocksRes.data });
-        onRequestCountChange(friendsRes.data.received.length);
-    }, [onRequestCountChange]);
+        onNewsChange(friendsRes.data.received.length, 0);
+        const { newFriends = [] } = friendsRes.data;
+        if (newFriends.length === 0) return;
+        setNewFriends((current) => [...current.filter(({ username }) => !newFriends.some((person) => person.username === username)), ...newFriends]);
+        api.post('friends/seen', { usernames: newFriends.map(({ username }) => username) }).catch(() => {});
+    }, [onNewsChange]);
 
     useEffect(() => {
         load().catch(() => setHasLoadError(true));
@@ -185,6 +201,7 @@ export const Friends = ({ user, onRequestCountChange }) => {
     };
 
     const hasFriends = lists?.friends.length > 0;
+    const shownNewFriends = newFriends.filter(({ username }) => lists?.friends.some((friend) => friend.username === username));
     const addFriend = { username, status: status.add, busy, onChange: setUsername, onSubmit: (event) => run('add', sendRequest, event) };
 
     return (
@@ -199,9 +216,10 @@ export const Friends = ({ user, onRequestCountChange }) => {
 
             {hasLoadError ? <p className="error-text" role="alert">Your friends could not be loaded. Please try again later.</p> : !lists ? <p className="muted" role="status">Loading friends...</p> : (
                 <>
-                    {(lists.received.length > 0 || status.requests) && (
+                    {(lists.received.length > 0 || shownNewFriends.length > 0 || status.requests) && (
                         <div className="friend-requests">
                             <FormMessage {...status.requests} />
+                            {shownNewFriends.map((friend) => <NewFriend key={friend.username} {...friend} />)}
                             {lists.received.map((request) => <FriendRequest key={request.username} username={request.username} picture={request.picture} busy={busy} onAction={handleAction('requests', pageHeading)} />)}
                         </div>
                     )}
@@ -225,7 +243,7 @@ export const Friends = ({ user, onRequestCountChange }) => {
                         <aside className="friends-side" aria-label="Your friends and requests">
                             <PeopleSection title="Sent requests" note="Waiting for a reply" people={lists.sent} action="cancel" status={status.sent} headingRef={sentHeading} busy={busy} onAction={handleAction('sent', sentHeading)} />
                             {hasFriends && <FriendList friends={lists.friends} reading={feed?.reading} />}
-                            {user.username && <InviteLink username={user.username} />}
+                            <InviteFriend />
                             <PeopleSection title="Blocked" note="Can’t see your shelves" people={lists.blocked} action="unblock" status={status.blocked} headingRef={blockedHeading} busy={busy} onAction={handleAction('blocked', blockedHeading)} />
                         </aside>
                     </div>

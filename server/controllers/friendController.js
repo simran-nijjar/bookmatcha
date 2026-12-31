@@ -1,11 +1,13 @@
-const { run, getPair, findReader, handleErrors } = require('../utils/friends');
+const { run, getPair, lockPair, getBlockers, findReader, handleErrors } = require('../utils/friends');
 const { inTransaction } = require('../utils/inTransaction');
+const { isValidUsername } = require('../utils/validation');
 
 const READER_NOT_FOUND = 'No reader found with that username.';
 const REQUEST_NOT_FOUND = 'Friend request not found.';
+const MAX_SEEN = 500;
 
 const FRIENDSHIPS_QUERY = `
-    SELECT u.user_name AS username, f.status, f.requested_by AS requestedBy, f.created_at AS createdAt, f.accepted_at AS acceptedAt, p.picture_id AS picture
+    SELECT u.user_name AS username, f.status, f.requested_by AS requestedBy, f.created_at AS createdAt, f.accepted_at AS acceptedAt, f.unseen_by AS unseenBy, p.picture_id AS picture
     FROM friendships f
     INNER JOIN users u ON u.user_id = IF(f.user_low_id = ?, f.user_high_id, f.user_low_id)
     LEFT JOIN profile_pictures p ON p.user_id = u.user_id
@@ -13,22 +15,13 @@ const FRIENDSHIPS_QUERY = `
     ORDER BY u.user_name
 `;
 
-const lockPair = async (db, pair) => {
-    const rows = await run('SELECT user_id FROM users WHERE user_id IN (?) ORDER BY user_id FOR UPDATE', [pair], db);
-    return rows.length === pair.length;
-};
-
 const requestFriend = (userId, readerId) => inTransaction(async (db) => {
     const pair = getPair(userId, readerId);
     if (!await lockPair(db, pair)) return 'not_found';
 
-    const blocks = await run(
-        'SELECT blocker_id AS blockerId FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) FOR UPDATE',
-        [userId, readerId, readerId, userId],
-        db
-    );
-    if (blocks.some(({ blockerId }) => blockerId === readerId)) return 'not_found';
-    if (blocks.length > 0) return 'blocked';
+    const blockers = await getBlockers(db, userId, readerId);
+    if (blockers.includes(readerId)) return 'not_found';
+    if (blockers.length > 0) return 'blocked';
 
     const [friendship] = await run('SELECT status, requested_by AS requestedBy FROM friendships WHERE user_low_id = ? AND user_high_id = ? FOR UPDATE', pair, db);
     if (!friendship) {
@@ -59,7 +52,22 @@ exports.getFriends = handleErrors(async (req, res) => {
         friends: rows.filter(({ status }) => status === 'accepted').map(({ username, acceptedAt, picture }) => ({ username, acceptedAt, picture })),
         received: pending.filter(({ requestedBy }) => requestedBy !== userId).map(toRequest),
         sent: pending.filter(({ requestedBy }) => requestedBy === userId).map(toRequest),
+        newFriends: rows.filter(({ status, unseenBy }) => status === 'accepted' && unseenBy === userId).map(({ username, picture }) => ({ username, picture })),
     });
+});
+
+exports.markFriendsSeen = handleErrors(async (req, res) => {
+    const { userId } = req.user;
+    const { usernames } = req.body;
+    if (!Array.isArray(usernames) || usernames.length === 0 || usernames.length > MAX_SEEN || !usernames.every(isValidUsername)) {
+        return res.status(400).json({ message: 'Please choose which friends you’ve seen.' });
+    }
+    await run(
+        `UPDATE friendships SET unseen_by = NULL
+         WHERE unseen_by = ? AND IF(user_low_id = ?, user_high_id, user_low_id) IN (SELECT user_id FROM users WHERE user_name IN (?))`,
+        [userId, userId, usernames]
+    );
+    return res.status(204).end();
 });
 
 exports.sendRequest = handleErrors(async (req, res) => {

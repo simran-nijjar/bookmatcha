@@ -30,7 +30,7 @@ app.use(blockBanned);
 app.use('/api/pages', pageLimiter, require('./routes/pageRoutes'));
 app.use('/api', apiLimiter);
 app.use(checkOrigin);
-app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions', '/api/friends', '/api/blocks', '/api/recommendations'], writeLimiter);
+app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions', '/api/friends', '/api/blocks', '/api/invites', '/api/recommendations'], writeLimiter);
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 
@@ -44,6 +44,7 @@ app.use('/api/reading-sessions', require('./routes/readingSessionRoutes'));
 app.use('/api/recommendations', require('./routes/recommendationRoutes'));
 app.use('/api/friends', require('./routes/friendRoutes'));
 app.use('/api/blocks', require('./routes/blockRoutes'));
+app.use('/api/invites', require('./routes/inviteRoutes'));
 app.use('/api/readers', require('./routes/readerRoutes'));
 
 app.use(handleNotFound);

@@ -7,7 +7,8 @@ const PROBE_PATHS = /\/\.(?!well-known)|^\/(wp-|wordpress|phpmyadmin|cgi-bin|ven
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
 const getIpKey = (req) => (req.ip ? ipKeyGenerator(req.ip) : 'unknown');
-const getPath = (req) => req.originalUrl.split('?')[0].slice(0, 200);
+const INVITE_CODES = /(\/invites\/)(?!mine(?:\/|$))[^/]+/i;
+const getPath = (req) => req.originalUrl.split('?')[0].replace(INVITE_CODES, '$1[code]').slice(0, 200);
 
 const reportAbuse = (req, event, { points = 1, ...details } = {}) => {
     logWarning(event, { ip: req.ip, path: getPath(req), ...details });

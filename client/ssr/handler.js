@@ -1,10 +1,13 @@
+import { INVITE_GONE_TITLE } from '../src/utils/invites.js';
 import { SITE_URL } from '../src/utils/pageInfo.js';
 import { escapeHtml } from './head.js';
-import { renderPage } from './render.jsx';
+import { renderPage, renderShell } from './render.jsx';
 
 const BOOK_PATH = /^\/books\/([^/]+)(\/similar)?$/;
+const INVITE_PATH = /^\/invite\/([^/]+)$/;
 const CRAWLER = /bot|crawl|spider|slurp|google|preview|facebookexternalhit|embed|validator/i;
 const VISITOR_WAIT_MS = 8000;
+const INVITE_WAIT_MS = 5000;
 const CRAWLER_WAIT_MS = 75000;
 const MISSING_CACHE_SECONDS = 600;
 const SIMILAR_CACHE_SECONDS = 3600;
@@ -14,7 +17,10 @@ const MAX_CACHE_SECONDS = 3600;
 const MISSING = {
     book: { isMissing: true, title: 'We couldn’t find that book' },
     similar: { isMissing: true, title: 'No similar books yet' },
+    invite: { isMissing: true, title: INVITE_GONE_TITLE },
 };
+
+const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' };
 
 const reply = (body, { status = 200, type = 'text/html', cache = 0, stale = 0, headers = {} } = {}) => new Response(body, {
     status,
@@ -55,9 +61,9 @@ const getSitemap = ({ books }) => {
 };
 
 export const createHandler = ({ template, apiUrl, fetchPage = fetch }) => {
-    const load = async (path, request) => {
+    const load = async (path, request, maxWait = CRAWLER_WAIT_MS) => {
         const wait = CRAWLER.test(request.headers.get('user-agent') ?? '') ? CRAWLER_WAIT_MS : VISITOR_WAIT_MS;
-        const response = await fetchPage(`${apiUrl.replace(/\/?$/, '/')}pages/${path}`, { signal: AbortSignal.timeout(wait) });
+        const response = await fetchPage(`${apiUrl.replace(/\/?$/, '/')}pages/${path}`, { signal: AbortSignal.timeout(Math.min(wait, maxWait)) });
         const data = await response.json();
         if (response.ok) return data;
         if (response.status === 404 && data.code === 'page_not_found') return null;
@@ -75,6 +81,18 @@ export const createHandler = ({ template, apiUrl, fetchPage = fetch }) => {
         return reply(renderPage({ template, name, path, page: shown }), cache);
     };
 
+    const getInviteReply = async (path, code, request) => {
+        try {
+            const page = await load(`invites/${encodeURIComponent(code)}`, request, INVITE_WAIT_MS);
+            return page
+                ? reply(renderPage({ template, name: 'invite', path, page }), { headers: PRIVATE_HEADERS })
+                : reply(renderPage({ template, name: 'missing', path, page: MISSING.invite }), { status: 404, headers: PRIVATE_HEADERS });
+        } catch (error) {
+            console.error('Invite failed:', error.message);
+            return reply(renderShell({ template, name: 'unnamedInvite', path }), { headers: PRIVATE_HEADERS });
+        }
+    };
+
     return async (request) => {
         if (!['GET', 'HEAD'].includes(request.method)) {
             return reply('Method not allowed', { status: 405, type: 'text/plain', headers: { Allow: 'GET, HEAD' } });
@@ -82,11 +100,13 @@ export const createHandler = ({ template, apiUrl, fetchPage = fetch }) => {
 
         const path = getPath(request.url);
         const book = path.match(BOOK_PATH);
+        const invite = path.match(INVITE_PATH);
 
         try {
             if (path === '/sitemap.xml') {
                 return reply(getSitemap(await load('sitemap', request)), { type: 'application/xml', cache: SITEMAP_CACHE_SECONDS, stale: WEEK });
             }
+            if (invite) return await getInviteReply(path, invite[1], request);
             if (book) return await getBookReply(path, book, request);
             return reply(renderPage({ template, name: 'missing', path, page: { title: 'Page not found' } }), { status: 404, cache: MISSING_CACHE_SECONDS });
         } catch (error) {

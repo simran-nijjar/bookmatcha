@@ -8,6 +8,7 @@ import { createHandler } from './handler';
 
 vi.mock('../src/api/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 
+const CODE = 'k7Qm2xVt9Rab';
 const template = readFileSync('index.html', 'utf8');
 const card = (bookId, title, ratingCount = 1) => ({ bookId, title, author: 'Someone', imageLink: '', averageRating: ratingCount ? 4 : null, ratingCount });
 const getBook = (changes = {}, book = {}) => ({
@@ -130,6 +131,38 @@ test('a Books like page lists its books', async () => {
     expect(page.querySelector('link[rel="canonical"]').href).toBe('https://bookmatcha.com/books/b1/similar');
 });
 
+test('an invite has the name in its preview, and is never stored or listed', async () => {
+    replies[`invites/${CODE}`] = { data: { username: 'dan', picture: 'abc' } };
+    const { response, page, meta, cache } = await open(`/invite/${CODE}`);
+    expect([response.status, cache, response.headers.get('cache-control'), response.headers.get('x-robots-tag')]).toEqual([200, 'no-store', 'private, no-store', 'noindex']);
+    expect(meta('robots')).toBe('noindex');
+    expect([page.title, meta('og:title'), page.querySelector('h1').textContent]).toEqual(Array(3).fill('dan invited you to bookmatcha'));
+    expect([meta('og:image'), meta('og:image:width'), meta('og:image:height'), meta('twitter:card')]).toEqual(['https://bookmatcha.com/invite.png', '1200', '630', 'summary_large_image']);
+    expect(meta('og:url')).toBe(`https://bookmatcha.com/invite/${CODE}`);
+    expect(page.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(page.querySelector('.friend-initial img').src).toBe('https://api.test/api/readers/dan/picture?v=abc');
+    expect([...page.querySelectorAll('main a')].map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+        ['Join and add dan', `/register?invite=${CODE}`], ['I have an account', `/login?invite=${CODE}`],
+    ]);
+    const image = readFileSync('public/invite.png');
+    expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
+});
+
+test('an invite that was reset says so', async () => {
+    const { response, page, meta, cache } = await open(`/invite/${CODE}`);
+    expect([response.status, cache, meta('robots'), meta('og:title')]).toEqual([404, 'no-store', 'noindex', undefined]);
+    expect(page.querySelector('h1').textContent).toBe('This invite link doesn’t work anymore');
+});
+
+test.each([['a sleeping server', new Error('Timed out')], ['too many guesses', { status: 429, data: {} }]])('%s still gives an invite a preview, and lets the browser load the rest', async (name, answer) => {
+    replies[`invites/${CODE}`] = answer;
+    const { response, page, meta, cache } = await open(`/invite/${CODE}`);
+    expect([response.status, cache, meta('robots')]).toEqual([200, 'no-store', 'noindex']);
+    expect([meta('og:title'), meta('og:image')]).toEqual(['You’re invited to bookmatcha', 'https://bookmatcha.com/invite.png']);
+    expect([page.querySelector('#root').innerHTML, page.querySelector('#page-data')]).toEqual(['', null]);
+    expect(console.error.mock.calls.flat().join(' ')).not.toContain(CODE);
+});
+
 test('the sitemap lists the home page, books and Books like pages', async () => {
     replies.sitemap = { data: { books: [{ bookId: 'b1', lastModified: '2026-12-30T12:00:00.000Z', hasSimilarPage: true }, { bookId: 'b2', lastModified: null, hasSimilarPage: false }] } };
     const { response, html } = await open('/sitemap.xml');
@@ -147,7 +180,8 @@ test('only reading is allowed, and strange addresses do not break anything', asy
     expect(asked.at(-1)).toBe('books/a%3Fb');
 });
 
-test.each(['/books/b1', '/books/missing'])('React takes over %s without changing it', async (path) => {
+test.each(['/books/b1', '/books/missing', `/invite/${'a'.repeat(12)}`, `/invite/${'b'.repeat(12)}`])('React takes over %s without changing it', async (path) => {
+    replies[`invites/${'a'.repeat(12)}`] = { data: { username: 'dan', picture: null } };
     const { page } = await open(path);
     window.scrollTo = vi.fn();
     window.history.pushState({}, '', path);
@@ -168,7 +202,7 @@ test('every page that needs JavaScript is hidden from search engines, and Vercel
     const { rewrites } = JSON.parse(readFileSync('vercel.json', 'utf8'));
     const sources = rewrites.filter(({ destination }) => destination.endsWith('.html')).map(({ source }) => new RegExp(`^${source.replace(/:\w+\(([^)]*)\)/, '($1)').replace(/:\w+/g, '[^/]+')}$`));
     const routes = [...readFileSync('src/App.jsx', 'utf8').matchAll(/<Route path="([^"]+)"/g)].map(([, path]) => path)
-        .filter((path) => path !== '*' && path !== '/' && !path.startsWith('/books/'));
+        .filter((path) => path !== '*' && path !== '/' && !path.startsWith('/books/') && !path.startsWith('/invite/'));
     expect(routes.length).toBeGreaterThan(12);
     for (const route of routes) {
         const full = route.replace(/\/hidden\?/, '/hidden').replace(/:\w+\??/g, 'x');

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import api from '../api/api';
 import { AuthPage } from '../components/AuthPage';
 import { Field } from '../components/Field';
 import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
 import { useBusy } from '../components/useBusy';
+import { getInviteCode, withInvite } from '../utils/invites';
 
 export const VerifyEmailSent = () => {
     const [savedEmail] = useState(() => localStorage.getItem('pendingVerificationEmail'));
@@ -13,6 +14,7 @@ export const VerifyEmailSent = () => {
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
     const { busy, run } = useBusy();
+    const inviteCode = getInviteCode(useSearchParams()[0]);
 
     const resendEmail = async () => {
         setError('');
@@ -36,7 +38,7 @@ export const VerifyEmailSent = () => {
         <AuthPage
             title={savedEmail ? 'Check your email' : 'Get a new link'}
             intro={savedEmail ? 'We sent you a link. Open it to activate your account.' : 'Enter the email you signed up with and we’ll send a new verification link.'}
-            footer={<>Already verified? <Link to="/login">Log in</Link></>}
+            footer={<>Already verified? <Link to={withInvite('/login', inviteCode)}>Log in</Link></>}
         >
             <form className="form" onSubmit={(event) => run('resend', resendEmail, event)} noValidate>
                 {savedEmail

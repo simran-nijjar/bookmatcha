@@ -7,6 +7,7 @@ import { LoadingButton } from '../components/LoadingButton';
 export const VerifyEmail = () => {
     const [searchParams] = useSearchParams();
     const [status, setStatus] = useState('pending');
+    const [invite, setInvite] = useState(null);
     const hasRun = useRef(false);
 
     const handleVerify = async () => {
@@ -21,7 +22,8 @@ export const VerifyEmail = () => {
 
         setStatus('verifying');
         api.post('users/verify-email', { token })
-            .then(() => {
+            .then(({ data }) => {
+                setInvite(data?.invite ?? null);
                 localStorage.removeItem('pendingVerificationEmail');
                 setStatus('success');
             })
@@ -29,9 +31,10 @@ export const VerifyEmail = () => {
     };
 
     if (status === 'success') {
+        const inviteNote = invite && (invite.isAdded ? `You and ${invite.username} are friends.` : 'The invite link you used doesn’t work anymore, so nobody was added. Ask your friend to send you a new one.');
         return (
-            <AuthPage title="Email verified" intro="Your account is ready to use.">
-                <Link to="/login" className="button">Log in</Link>
+            <AuthPage title="Email verified" intro={['Your account is ready to use.', inviteNote].filter(Boolean).join(' ')}>
+                <Link to="/login" state={invite?.isAdded ? { from: '/friends' } : undefined} className="button">Log in</Link>
             </AuthPage>
         );
     }

@@ -6,6 +6,20 @@ const run = async (sql, values, db = connection.promise()) => (await db.query(sq
 
 const getPair = (userId, otherId) => (userId < otherId ? [userId, otherId] : [otherId, userId]);
 
+const lockPair = async (db, pair) => {
+    const rows = await run('SELECT user_id FROM users WHERE user_id IN (?) ORDER BY user_id FOR UPDATE', [pair], db);
+    return rows.length === pair.length;
+};
+
+const getBlockers = async (db, userId, otherId) => {
+    const rows = await run(
+        'SELECT blocker_id AS blockerId FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) FOR UPDATE',
+        [userId, otherId, otherId, userId],
+        db
+    );
+    return rows.map(({ blockerId }) => blockerId);
+};
+
 const findReader = async (username) => {
     if (!isValidUsername(username)) return null;
     const [reader] = await run('SELECT user_id AS userId, user_name AS username FROM users WHERE user_name = ? AND is_verified = TRUE', [username]);
@@ -29,4 +43,4 @@ const handleErrors = (handler) => async (req, res) => {
     }
 };
 
-module.exports = { run, getPair, findReader, areFriends, handleErrors };
+module.exports = { run, getPair, lockPair, getBlockers, findReader, areFriends, handleErrors };

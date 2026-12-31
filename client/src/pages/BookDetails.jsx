@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import api from '../api/api';
 import { BookCover } from '../components/BookCover';
 import { StarIcon } from '../components/Icons';
+import { ProfilePicture } from '../components/ProfilePicture';
 import { Rating } from '../components/Rating';
 import { ReadingDetails } from '../components/ReadingDetails';
 import { ShelfButton } from '../components/ShelfButton';
@@ -13,6 +14,7 @@ import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
 import { getCover } from '../utils/covers';
 import { getSynopsis } from '../utils/description';
 import { countOf, formatAverage, formatTime } from '../utils/format';
+import { getPictureUrl } from '../utils/pictures';
 
 const SHELVES_WITHOUT_DETAILS = [null, 'want_to_read'];
 
@@ -77,6 +79,7 @@ const ReaderReviews = ({ reviews, friends }) => {
                     {sortedReviews.map((review) => (
                         <article key={review.BookReviewID} className="review">
                             <div className="review-heading">
+                                <span className="friend-initial picture-small" aria-hidden="true"><ProfilePicture src={getPictureUrl(`readers/${review.user_name}/picture`, review.picture)} name={review.user_name} /></span>
                                 {isFriend(review) ? (
                                     <>
                                         <Link to={`/readers/${review.user_name}`}>{review.user_name}</Link>

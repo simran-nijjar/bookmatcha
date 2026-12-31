@@ -125,10 +125,12 @@ exports.getBookReviews = (req, res) => {
             b.name AS bookTitle,
             b.author AS bookAuthor,
             avg_ratings.average_rating,
-            u.user_name
+            u.user_name,
+            p.picture_id AS picture
         FROM reviews r
         INNER JOIN books b ON r.book_id = b.book_id
         INNER JOIN users u ON r.user_id = u.user_id
+        LEFT JOIN profile_pictures p ON p.user_id = u.user_id
         LEFT JOIN (
             SELECT book_id, AVG(rating) AS average_rating
             FROM reviews

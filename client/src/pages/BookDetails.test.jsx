@@ -53,8 +53,17 @@ test('Read more appears only when the text does not fit', async () => {
     height.mockRestore();
 });
 
+test('reviews show the reader’s picture, or their initial', async () => {
+    readerReviews = ['bea', 'cat'].map((name, index) => ({ BookReviewID: index, user_name: name, picture: index ? null : 'abc', rating: '4.0', written_review: `From ${name}`, created_at: '2026-12-30T12:00:00Z' }));
+    open();
+    await screen.findByText('From cat');
+    const [bea, cat] = ['bea', 'cat'].map((name) => screen.getByText(`From ${name}`).closest('article').querySelector('.picture-small'));
+    expect(bea.querySelector('img').src).toMatch(/readers\/bea\/picture\?v=abc$/);
+    expect(cat).toHaveTextContent('c');
+});
+
 describe('friends’ reviews', () => {
-    const getOrder = () => screen.getAllByRole('article').map((article) => article.querySelector('.review-heading').firstChild.textContent);
+    const getOrder = () => screen.getAllByRole('article').map((article) => article.querySelector('.review-heading > strong, .review-heading > a').textContent);
 
     beforeEach(() => {
         readerReviews = [['bea', 5, 30], ['cat', 2, 10], ['dan', 4, 5], ['eve', 3, 29]].map(([name, rating, day], index) => ({

@@ -8,7 +8,7 @@ const FRIENDSHIPS_QUERY = `
     SELECT u.user_name AS username, f.status, f.requested_by AS requestedBy, f.created_at AS createdAt, f.accepted_at AS acceptedAt, p.picture_id AS picture
     FROM friendships f
     INNER JOIN users u ON u.user_id = IF(f.user_low_id = ?, f.user_high_id, f.user_low_id)
-    LEFT JOIN profile_pictures p ON p.user_id = u.user_id AND f.status = 'accepted'
+    LEFT JOIN profile_pictures p ON p.user_id = u.user_id
     WHERE f.user_low_id = ? OR f.user_high_id = ?
     ORDER BY u.user_name
 `;
@@ -53,7 +53,7 @@ exports.getFriends = handleErrors(async (req, res) => {
     const { userId } = req.user;
     const rows = await run(FRIENDSHIPS_QUERY, [userId, userId, userId]);
     const pending = rows.filter(({ status }) => status === 'pending');
-    const toRequest = ({ username, createdAt }) => ({ username, createdAt });
+    const toRequest = ({ username, createdAt, picture }) => ({ username, createdAt, picture });
 
     return res.status(200).json({
         friends: rows.filter(({ status }) => status === 'accepted').map(({ username, acceptedAt, picture }) => ({ username, acceptedAt, picture })),

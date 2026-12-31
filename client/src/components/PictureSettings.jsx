@@ -48,7 +48,7 @@ export const PictureSettings = ({ user, busy, run, onUserChange }) => {
     };
 
     return (
-        <Settings title="Profile picture" text="Only you and your friends can see it.">
+        <Settings title="Profile picture" text="Everyone can see it, including next to your reviews.">
             <div className="picture-settings">
                 <span className="friend-initial picture-large" aria-hidden="true"><ProfilePicture src={getPictureUrl('users/picture', user.picture)} name={user.firstName || user.username} /></span>
                 <div className="person-actions">

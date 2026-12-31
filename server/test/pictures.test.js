@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { setUp, query, createUser, logIn } = require('./helpers');
+const { setUp, query, newClient, createUser, logIn, createBook } = require('./helpers');
 const { cleanJpeg } = require('../utils/jpeg');
 
 const segment = (marker, data) => {
@@ -86,27 +86,31 @@ test('other files and large files are refused', async () => {
     assert.deepEqual((await ann.get('/api/users/picture').expect(200)).body, large);
 });
 
-test('only current friends can see a picture', async () => {
-    await upload(ann, PICTURE).expect(200);
-    const expectHidden = async () => {
-        await ben.get('/api/readers/ann/picture').expect(404);
-        await ben.get('/api/readers/ann').expect(404);
-    };
-    await expectHidden();
-    await ann.post('/api/friends/requests').send({ username: 'ben' }).expect(201);
-    await expectHidden();
-    const { body } = await ben.get('/api/friends').expect(200);
-    assert.deepEqual(Object.keys(body.received[0]), ['username', 'createdAt']);
+test('anyone can see a picture, but only friends can open the profile', async () => {
+    const visitor = newClient();
+    await ann.delete('/api/users/picture').expect(204);
+    await visitor.get('/api/readers/ann/picture').expect(404);
+    await visitor.get('/api/readers/nobody/picture').expect(404);
 
-    await ben.put('/api/friends/requests/ann').expect(200);
+    await upload(ann, PICTURE).expect(200);
     const picture = await getMyPictureId(ann);
+    for (const client of [visitor, ben]) {
+        assert.deepEqual((await client.get('/api/readers/ann/picture').expect(200).expect('Content-Type', 'image/jpeg')).body, PICTURE);
+    }
+    await visitor.get('/api/readers/ann').expect(401);
+    await ben.get('/api/readers/ann').expect(404);
+
+    await createBook('book1');
+    await ann.post('/api/reviews').send({ bookId: 'book1', rating: 4, writtenReview: 'Good' }).expect(201);
+    await ben.post('/api/reviews').send({ bookId: 'book1', rating: 3, writtenReview: 'Fine' }).expect(201);
+    const reviews = (await visitor.get('/api/reviews?bookId=book1').expect(200)).body;
+    assert.deepEqual(Object.fromEntries(reviews.map((review) => [review.user_name, review.picture])), { ann: picture, ben: null });
+
+    await ann.post('/api/friends/requests').send({ username: 'ben' }).expect(201);
+    assert.equal((await ben.get('/api/friends').expect(200)).body.received[0].picture, picture);
+    await ben.put('/api/friends/requests/ann').expect(200);
     assert.deepEqual((await ben.get('/api/readers/ann').expect(200)).body, { username: 'ann', picture });
     assert.equal((await ben.get('/api/friends').expect(200)).body.friends[0].picture, picture);
-    assert.deepEqual((await ben.get('/api/readers/ann/picture').expect(200)).body, PICTURE);
-    await ann.get('/api/readers/ben/picture').expect(404);
-
-    await ann.delete('/api/friends/ben').expect(204);
-    await expectHidden();
 });
 
 test('a picture is deleted with its account', async () => {

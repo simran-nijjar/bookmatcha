@@ -33,7 +33,10 @@ const forFriends = (handler) => handleErrors(async (req, res) => {
 
 exports.getReader = forFriends(async (req, res, reader) => res.status(200).json({ username: reader.username, picture: await getPictureId(reader.userId) }));
 
-exports.getPicture = forFriends(async (req, res, reader) => sendPicture(res, await getPicture(reader.userId)));
+exports.getPicture = handleErrors(async (req, res) => {
+    const reader = await findReader(req.params.username);
+    return sendPicture(res, reader && await getPicture(reader.userId));
+});
 
 exports.getBooks = forFriends(async (req, res, reader) => {
     const rows = await run(BOOKS_QUERY, [reader.userId, SHELF_STATUSES]);

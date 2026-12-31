@@ -14,6 +14,10 @@ import { getPictureUrl } from '../utils/pictures';
 
 const MAX_USERNAME_LENGTH = 30;
 
+const Picture = ({ username, picture }) => (
+    <span className="friend-initial" aria-hidden="true"><ProfilePicture src={getPictureUrl(`readers/${username}/picture`, picture)} name={username} /></span>
+);
+
 const ActionButton = ({ name, username, className = FRIEND_ACTIONS[name].className ?? 'text-button', busy, onAction, ...props }) => (
     <LoadingButton
         className={className}
@@ -52,8 +56,9 @@ const AddFriend = ({ username, status, busy, isFirst = false, onChange, onSubmit
     </form>
 );
 
-const FriendRequest = ({ username, ...actions }) => (
+const FriendRequest = ({ username, picture, ...actions }) => (
     <section className="friend-request" aria-label={`Friend request from ${username}`}>
+        <Picture username={username} picture={picture} />
         <p>
             <strong>{username}</strong> wants to be friends
             <span id={`note-${username}`} className="muted">You’ll see each other’s shelves, ratings, and reviews.</span>
@@ -71,8 +76,9 @@ const PeopleSection = ({ title, note, people, action, status, headingRef, ...act
         <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
         <FormMessage {...status} />
         <ul>
-            {people.map(({ username }) => (
+            {people.map(({ username, picture }) => (
                 <li key={username} className="person">
+                    {picture !== undefined && <Picture username={username} picture={picture} />}
                     <div>
                         <strong>{username}</strong>
                         <span className="muted">{note}</span>
@@ -91,7 +97,7 @@ const FriendList = ({ friends, reading }) => (
             {friends.map(({ username, picture }) => (
                 <li key={username}>
                     <Link className="person friend" to={`/readers/${username}`}>
-                        <span className="friend-initial" aria-hidden="true"><ProfilePicture src={getPictureUrl(`readers/${username}/picture`, picture)} name={username} /></span>
+                        <Picture username={username} picture={picture} />
                         <span>
                             <strong>{username}</strong>
                             {reading && <span className="muted">{reading[username] ? `Reading ${reading[username]}` : 'Nothing in progress'}</span>}
@@ -196,7 +202,7 @@ export const Friends = ({ user, onRequestCountChange }) => {
                     {(lists.received.length > 0 || status.requests) && (
                         <div className="friend-requests">
                             <FormMessage {...status.requests} />
-                            {lists.received.map((request) => <FriendRequest key={request.username} username={request.username} busy={busy} onAction={handleAction('requests', pageHeading)} />)}
+                            {lists.received.map((request) => <FriendRequest key={request.username} username={request.username} picture={request.picture} busy={busy} onAction={handleAction('requests', pageHeading)} />)}
                         </div>
                     )}
 

@@ -12,7 +12,7 @@
 - **Personal Bookshelves** — Organize books into shelves: Want to Read, Reading, Read, and Did Not Finish
 - **Ratings & Reviews** — Submit, edit, and browse ratings and reviews from other users
 - **Friends** — Add friends by username to see each other's shelves, ratings, and reviews
-- **Profile pictures** — Add a picture that only you and your friends can see
+- **Profile pictures** — Add a picture that shows next to your reviews
 - **Live Average Ratings** — Average ratings update in real time as users add or change their scores
 - **Recommendations** — Get book suggestions based on the authors and genres you rate highly and what similar readers liked, grouped by the reason, with the option to save them or hide books and authors you’re not interested in
 - **Email Verification** — Account verification via email before login is permitted

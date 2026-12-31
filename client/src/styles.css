@@ -1264,6 +1264,12 @@ img.cover {
     font-size: 32px;
 }
 
+.friend-initial.picture-small {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+}
+
 .friend-initial.picture-medium {
     width: 72px;
     height: 72px;
@@ -1559,8 +1565,12 @@ img.cover {
     overflow-wrap: anywhere;
 }
 
+.friend-request > .friend-initial {
+    background: var(--surface);
+}
+
 .friend-request > p {
-    flex: 1 1 260px;
+    flex: 1 1 170px;
 }
 
 .friend-request p span {
@@ -1642,6 +1652,11 @@ img.cover {
     font-size: 15px;
     line-height: 1.4;
     overflow-wrap: anywhere;
+}
+
+.person > div {
+    flex: 1;
+    min-width: 0;
 }
 
 .person strong {

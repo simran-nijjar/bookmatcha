@@ -43,6 +43,7 @@ app.use('/api/reading-sessions', require('./routes/readingSessionRoutes'));
 app.use('/api/recommendations', require('./routes/recommendationRoutes'));
 app.use('/api/friends', require('./routes/friendRoutes'));
 app.use('/api/blocks', require('./routes/blockRoutes'));
+app.use('/api/readers', require('./routes/readerRoutes'));
 
 app.use(handleNotFound);
 app.use(handleErrors);

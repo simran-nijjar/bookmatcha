@@ -1,7 +1,5 @@
-const connection = require('../config/db');
+const { run, getPair, findReader, handleErrors } = require('../utils/friends');
 const { inTransaction } = require('../utils/inTransaction');
-const { isValidUsername } = require('../utils/validation');
-const { logError } = require('../utils/log');
 
 const READER_NOT_FOUND = 'No reader found with that username.';
 const REQUEST_NOT_FOUND = 'Friend request not found.';
@@ -14,28 +12,9 @@ const FRIENDSHIPS_QUERY = `
     ORDER BY u.user_name
 `;
 
-const run = async (sql, values, db = connection.promise()) => (await db.query(sql, values))[0];
-
-const getPair = (userId, otherId) => (userId < otherId ? [userId, otherId] : [otherId, userId]);
-
-const findReader = async (username) => {
-    if (!isValidUsername(username)) return null;
-    const [reader] = await run('SELECT user_id AS userId, user_name AS username FROM users WHERE user_name = ? AND is_verified = TRUE', [username]);
-    return reader ?? null;
-};
-
 const lockPair = async (db, pair) => {
     const rows = await run('SELECT user_id FROM users WHERE user_id IN (?) ORDER BY user_id FOR UPDATE', [pair], db);
     return rows.length === pair.length;
-};
-
-const handleErrors = (handler) => async (req, res) => {
-    try {
-        await handler(req, res);
-    } catch (error) {
-        logError('friends.failed', { code: error.code, message: error.message });
-        res.status(500).json({ message: 'Something went wrong. Please try again later.' });
-    }
 };
 
 const requestFriend = (userId, readerId) => inTransaction(async (db) => {

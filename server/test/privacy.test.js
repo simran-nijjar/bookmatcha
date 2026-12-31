@@ -60,6 +60,7 @@ test('private pages need a login', async () => {
         ['get', 'reading-sessions'], ['post', 'reading-sessions'], ['get', 'reading-sessions/book/book1'], ['put', 'reading-sessions/1'], ['delete', 'reading-sessions/1'],
         ['get', 'friends'], ['post', 'friends/requests'], ['put', 'friends/requests/owner'], ['delete', 'friends/requests/owner'], ['delete', 'friends/owner'],
         ['get', 'blocks'], ['post', 'blocks'], ['delete', 'blocks/owner'],
+        ['get', 'readers/owner/books'], ['get', 'readers/owner/reviews'],
     ];
     for (const [method, path] of requests) {
         const response = await visitor[method](`/api/${path}`);

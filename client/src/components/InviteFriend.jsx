@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import api from '../api/api';
 import { getErrorMessage } from '../utils/friendActions';
+import { ConfirmDialog } from './ConfirmDialog';
 import { FormMessage } from './FormMessage';
-import { LoadingButton } from './LoadingButton';
 import { useBusy } from './useBusy';
 
 const COPIED_MS = 2000;
@@ -11,6 +11,7 @@ export const InviteFriend = () => {
     const [code, setCode] = useState(null);
     const [hasFailed, setHasFailed] = useState(false);
     const [isCopied, setIsCopied] = useState(false);
+    const [isAsking, setIsAsking] = useState(false);
     const [status, setStatus] = useState({});
     const { busy, run } = useBusy();
     const canShare = typeof navigator.share === 'function';
@@ -32,7 +33,7 @@ export const InviteFriend = () => {
             await navigator.clipboard.writeText(link);
             setIsCopied(true);
         } catch {
-            setStatus({ error: 'Your link could not be copied. Select it above to copy it yourself.' });
+            setStatus({ error: 'Your link could not be copied. Select it to copy it yourself.' });
         }
     };
 
@@ -45,40 +46,49 @@ export const InviteFriend = () => {
         }
     };
 
-    const reset = () => {
-        if (!window.confirm('Reset your invite link? The old one will stop working right away.')) return;
-        run('reset', async () => {
-            setStatus({});
-            try {
-                const { data } = await api.post('invites/mine/reset');
-                setCode(data.code);
-                setIsCopied(false);
-                setStatus({ success: 'You have a new link. The old one no longer works.' });
-            } catch (error) {
-                setStatus({ error: getErrorMessage(error) });
-            }
-        });
-    };
+    const reset = () => run('reset', async () => {
+        setStatus({});
+        try {
+            const { data } = await api.post('invites/mine/reset');
+            setCode(data.code);
+            setIsCopied(false);
+            setStatus({ success: 'You have a new link. The old one no longer works.' });
+        } catch (error) {
+            setStatus({ error: getErrorMessage(error) });
+        }
+    });
 
     return (
         <section className="invite-friend">
             <div>
                 <h2>Invite a friend</h2>
-                <p className="muted">Anyone who opens this link can become your friend, so only send it to people you know.</p>
+                <p className="muted">Anyone with this link can become your friend. Only send it to people you know.</p>
             </div>
             {hasFailed ? <p className="error-text" role="alert">Your link could not be loaded. Please try again later.</p> : (
                 <>
-                    <p className="invite-link">{code ? link.replace(/^https?:\/\//, '') : <span className="muted" role="status">Loading your link...</span>}</p>
-                    <div className="invite-buttons">
-                        <button type="button" className="button" disabled={!code || busy !== null} onClick={copy}>
-                            <span aria-live="polite">{isCopied ? 'Copied' : 'Copy link'}</span>
-                        </button>
-                        {canShare && <button type="button" className="button button-secondary" disabled={!code || busy !== null} onClick={share}>Share…</button>}
+                    <input
+                        className="invite-link"
+                        aria-label="Your invite link"
+                        readOnly
+                        value={code ? link : 'Loading your link...'}
+                        disabled={!code}
+                        onFocus={(event) => event.target.select()}
+                        onClick={(event) => event.target.select()}
+                    />
+                    <button type="button" className="button invite-copy" disabled={!code || busy !== null} onClick={copy}>{isCopied ? 'Copied' : 'Copy link'}</button>
+                    <span className="visually-hidden" role="status">{isCopied && 'Link copied'}</span>
+                    <div className="invite-more">
+                        {canShare && <button type="button" className="text-button" disabled={!code || busy !== null} onClick={share}>Share…</button>}
+                        <button type="button" className="text-button text-button-danger" disabled={!code} aria-busy={busy === 'reset'} onClick={() => setIsAsking(true)}>{busy === 'reset' ? 'Resetting...' : 'Reset link'}</button>
                     </div>
-                    <div className="invite-reset muted">
-                        <span>Works until you reset it</span>
-                        <LoadingButton className="text-button" isLoading={busy === 'reset'} disabled={!code} loadingText="Resetting..." onClick={reset}>Reset link</LoadingButton>
-                    </div>
+                    {isAsking && (
+                        <ConfirmDialog
+                            question="Reset your invite link? The old one will stop working right away."
+                            confirmLabel="Reset link"
+                            onConfirm={reset}
+                            onClose={() => setIsAsking(false)}
+                        />
+                    )}
                     <FormMessage {...status} />
                 </>
             )}

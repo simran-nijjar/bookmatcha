@@ -1,7 +1,7 @@
 import { getAverage, getBookDescription, getBookTitle, getSimilarDescription, getSimilarTitle, HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from '../src/utils/pageInfo.js';
 import { getCover } from '../src/utils/covers.js';
 
-const INVITE_IMAGE = `${SITE_URL}/invite.png`;
+const INVITE_IMAGE = `${SITE_URL}/invite-preview.png`;
 const LOGO = `${SITE_URL}/logo512.png`;
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

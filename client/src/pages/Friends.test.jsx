@@ -186,20 +186,28 @@ describe('Invite a friend', () => {
     const link = `${window.location.origin}/invite/${CODE}`;
     const openPanel = async () => {
         await open();
-        await screen.findByText(link.replace('http://', ''));
+        await screen.findByDisplayValue(link);
     };
 
     test('copies the link, and says so briefly', async () => {
         const writeText = vi.fn().mockResolvedValue();
         useNavigator({ clipboard: { writeText } });
         await openPanel();
-        expect(screen.getByText('Anyone who opens this link can become your friend, so only send it to people you know.')).toBeInTheDocument();
+        expect(screen.getByText('Anyone with this link can become your friend. Only send it to people you know.')).toBeInTheDocument();
         vi.useFakeTimers();
         await act(async () => press('Copy link'));
         expect(writeText).toHaveBeenCalledWith(link);
         expect(button('Copied')).toBeInTheDocument();
+        expect(screen.getByText('Link copied')).toHaveAttribute('role', 'status');
         await act(() => vi.advanceTimersByTimeAsync(2000));
         expect(button('Copy link')).toBeInTheDocument();
+    });
+
+    test('clicking the link selects all of it', async () => {
+        await openPanel();
+        const input = screen.getByLabelText('Your invite link');
+        fireEvent.click(input);
+        expect(input.value.slice(input.selectionStart, input.selectionEnd)).toBe(link);
     });
 
     test('explains what to do if it cannot be copied', async () => {
@@ -228,12 +236,16 @@ describe('Invite a friend', () => {
     test('Reset asks first, then shows the new link', async () => {
         api.post.mockResolvedValue({ data: { code: 'newCode12345' } });
         await openPanel();
-        window.confirm.mockReturnValue(false);
         press('Reset link');
+        const dialog = screen.getByRole('dialog', { name: 'Reset your invite link? The old one will stop working right away.' });
+        expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(api.post).not.toHaveBeenCalled();
-        window.confirm.mockReturnValue(true);
         press('Reset link');
-        expect(await screen.findByText(/\/invite\/newCode12345$/)).toBeInTheDocument();
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset link' }));
+        expect(await screen.findByDisplayValue(/\/invite\/newCode12345$/)).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(api.post.mock.calls).toEqual([['invites/mine/reset']]);
         expect(screen.getByText('You have a new link. The old one no longer works.')).toBeInTheDocument();
     });

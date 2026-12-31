@@ -137,14 +137,14 @@ test('an invite has the name in its preview, and is never stored or listed', asy
     expect([response.status, cache, response.headers.get('cache-control'), response.headers.get('x-robots-tag')]).toEqual([200, 'no-store', 'private, no-store', 'noindex']);
     expect(meta('robots')).toBe('noindex');
     expect([page.title, meta('og:title'), page.querySelector('h1').textContent]).toEqual(Array(3).fill('dan invited you to bookmatcha'));
-    expect([meta('og:image'), meta('og:image:width'), meta('og:image:height'), meta('twitter:card')]).toEqual(['https://bookmatcha.com/invite.png', '1200', '630', 'summary_large_image']);
+    expect([meta('og:image'), meta('og:image:width'), meta('og:image:height'), meta('twitter:card')]).toEqual(['https://bookmatcha.com/invite-preview.png', '1200', '630', 'summary_large_image']);
     expect(meta('og:url')).toBe(`https://bookmatcha.com/invite/${CODE}`);
     expect(page.querySelector('link[rel="canonical"]')).toBeNull();
     expect(page.querySelector('.friend-initial img').src).toBe('https://api.test/api/readers/dan/picture?v=abc');
     expect([...page.querySelectorAll('main a')].map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
         ['Join and add dan', `/register?invite=${CODE}`], ['I have an account', `/login?invite=${CODE}`],
     ]);
-    const image = readFileSync('public/invite.png');
+    const image = readFileSync('public/invite-preview.png');
     expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
 });
 
@@ -158,7 +158,7 @@ test.each([['a sleeping server', new Error('Timed out')], ['too many guesses', {
     replies[`invites/${CODE}`] = answer;
     const { response, page, meta, cache } = await open(`/invite/${CODE}`);
     expect([response.status, cache, meta('robots')]).toEqual([200, 'no-store', 'noindex']);
-    expect([meta('og:title'), meta('og:image')]).toEqual(['You’re invited to bookmatcha', 'https://bookmatcha.com/invite.png']);
+    expect([meta('og:title'), meta('og:image')]).toEqual(['You’re invited to bookmatcha', 'https://bookmatcha.com/invite-preview.png']);
     expect([page.querySelector('#root').innerHTML, page.querySelector('#page-data')]).toEqual(['', null]);
     expect(console.error.mock.calls.flat().join(' ')).not.toContain(CODE);
 });

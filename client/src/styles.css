@@ -1789,37 +1789,70 @@ img.cover {
 }
 
 .invite-link {
-    padding: 13px 14px;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 14px;
     border: 1px solid #C9D3C7;
     border-radius: 8px;
     background: var(--surface);
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-    user-select: all;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.invite-buttons,
-.invite-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+.invite-copy {
+    width: 100%;
+    padding: 0 8px;
+    white-space: nowrap;
 }
 
-.invite-buttons .button {
-    flex: 1 1 110px;
-}
-
-.invite-reset {
+.invite-more {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0 16px;
-    font-size: 14px;
 }
 
-.invite-reset .text-button {
+.invite-more .text-button {
     font-size: 14px;
+    white-space: nowrap;
+}
+
+.confirm-dialog {
+    width: min(400px, calc(100vw - 40px));
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.confirm-dialog::backdrop {
+    background: rgb(28 38 32 / 45%);
+}
+
+.confirm-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.confirm-buttons .button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
+.invite-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .activity {

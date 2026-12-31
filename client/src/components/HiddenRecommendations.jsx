@@ -31,7 +31,7 @@ export const HiddenRecommendations = ({ hidden, hasFailed, onShowAgain }) => {
             </div>
             <FormMessage error={error} />
             {hasFailed ? <p className="error-text" role="alert">Your hidden list could not be loaded. Please try again later.</p>
-                : !hidden ? <p className="muted" role="status">Loading your hidden list...</p>
+                : !hidden ? <p className="muted text-loading" role="status">Loading your hidden list...</p>
                     : hidden.books.length + hidden.authors.length === 0 && <p>Nothing is hidden right now.</p>}
             {!hasFailed && hidden?.books.length > 0 && (
                 <section>

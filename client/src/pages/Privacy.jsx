@@ -3,7 +3,6 @@ import { usePageTitle } from '../components/usePageTitle';
 import { CONTACT_EMAIL, MINIMUM_AGE, PRIVACY_TITLE } from '../utils/pageInfo';
 
 const Email = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
-const Site = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
 export const Privacy = () => {
     usePageTitle(PRIVACY_TITLE);
@@ -110,19 +109,7 @@ export const Privacy = () => {
                     <li>stop using it when you withdraw your consent, which doesn’t affect what we did before</li>
                 </ul>
                 <p>You can change your name, picture, shelves, and reviews on bookmatcha yourself. For everything else, email <Email />. It’s free, and we’ll answer within 30 days. We may ask you to write from your account’s email address so we know it’s you. If we can’t do what you ask, we’ll explain why. We’ll never treat you differently for using your rights.</p>
-            </section>
-
-            <section>
-                <h2>Complaints</h2>
-                <p>Please email us first so we can try to fix the problem. You can also complain to a regulator at any time:</p>
-                <ul>
-                    <li><strong>British Columbia:</strong> <Site href="https://www.oipc.bc.ca/">Office of the Information and Privacy Commissioner for BC</Site></li>
-                    <li><strong>Quebec:</strong> <Site href="https://www.cai.gouv.qc.ca/">Commission d’accès à l’information</Site></li>
-                    <li><strong>The rest of Canada:</strong> <Site href="https://www.priv.gc.ca/">Office of the Privacy Commissioner of Canada</Site></li>
-                    <li><strong>European Union:</strong> <Site href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en">the data protection authority in your country</Site></li>
-                    <li><strong>United Kingdom:</strong> <Site href="https://ico.org.uk/">Information Commissioner’s Office</Site></li>
-                    <li><strong>United States:</strong> your state’s attorney general, or the <Site href="https://www.ftc.gov/">Federal Trade Commission</Site></li>
-                </ul>
+                <p>If you’re not happy with our answer, you can complain to the privacy regulator where you live. In Canada, that’s the Office of the Privacy Commissioner of Canada, or your province’s privacy commissioner.</p>
             </section>
 
             <section>

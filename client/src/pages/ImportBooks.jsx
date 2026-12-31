@@ -133,7 +133,7 @@ export const ImportBooks = ({ bookImport, hasFailed, showImport, loadImport, mar
             )}
             {step === 'loading' && (hasFailed
                 ? <p className="error-text" role="alert">This page could not be loaded. Please try again later.</p>
-                : <p className="muted" role="status">Loading...</p>)}
+                : <p className="muted text-loading" role="status">Loading...</p>)}
             {step === 'start' && <ImportStart onLibrary={handleLibrary} />}
             {step === 'review' && <ImportReview library={library} choices={choices} isStarting={busy === 'start'} error={error} onChange={setChoices} onImport={startImport} onDifferentFile={() => { clearMessages(); setIsStartingOver(true); setLibrary(null); }} />}
             {step === 'progress' && <ImportProgress bookImport={bookImport} isStopping={busy === 'stop'} error={error} onStop={stopImport} />}

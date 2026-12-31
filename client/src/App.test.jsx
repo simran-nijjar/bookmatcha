@@ -127,3 +127,13 @@ test('Log out in the account menu ends the session on the server', async () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('users/logout'));
     vi.restoreAllMocks();
 });
+
+test('clicking a link to the page you are on goes back to the top every time', async () => {
+    mockApi({ loggedIn: false });
+    openApp('/privacy');
+    const link = await screen.findByRole('link', { name: 'Privacy' });
+    fireEvent.click(link);
+    window.scrollTo.mockClear();
+    fireEvent.click(link);
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+});

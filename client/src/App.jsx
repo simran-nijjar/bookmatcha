@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router';
 import api from './api/api';
 import { BookCredits } from './components/BookCredits';
+import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { ImportNotice } from './components/ImportNotice';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -31,12 +32,12 @@ import { VerifyEmailSent } from './pages/VerifyEmailSent';
 import { rememberLogin } from './utils/pageData';
 
 const ScrollToTop = () => {
-    const { pathname, search } = useLocation();
+    const { key } = useLocation();
     const navigationType = useNavigationType();
 
     useEffect(() => {
         if (navigationType !== 'POP') window.scrollTo(0, 0);
-    }, [pathname, search, navigationType]);
+    }, [key, navigationType]);
 
     return null;
 };
@@ -104,7 +105,7 @@ export function AppContent({ pageData = null }) {
     }
 
     return (
-        <>
+        <div className="site">
             <ScrollToTop />
             <PageHead />
             <Header user={user} requestCount={requestCount} newFriendCount={newFriendCount} onLogout={handleLogout} />
@@ -135,7 +136,8 @@ export function AppContent({ pageData = null }) {
                 <Route path="*" element={<NotFound />} />
             </Routes>
             <BookCredits />
-        </>
+            <Footer />
+        </div>
     );
 }
 

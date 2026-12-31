@@ -214,7 +214,7 @@ export const Friends = ({ user, onNewsChange }) => {
                 {hasFriends && <AddFriend {...addFriend} />}
             </div>
 
-            {hasLoadError ? <p className="error-text" role="alert">Your friends could not be loaded. Please try again later.</p> : !lists ? <p className="muted" role="status">Loading friends...</p> : (
+            {hasLoadError ? <p className="error-text" role="alert">Your friends could not be loaded. Please try again later.</p> : !lists ? <p className="muted text-loading" role="status">Loading friends...</p> : (
                 <>
                     {(lists.received.length > 0 || shownNewFriends.length > 0 || status.requests) && (
                         <div className="friend-requests">

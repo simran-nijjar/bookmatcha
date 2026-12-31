@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Field } from './Field';
 import { FormMessage } from './FormMessage';
 import { LoadingButton } from './LoadingButton';
@@ -22,7 +22,7 @@ export const YourReview = ({ review, isOnShelf, onSave, onRemove }) => {
     const isWriting = draft !== null;
     const remaining = MAX_REVIEW_LENGTH - (draft?.length ?? 0);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!nextFocus.current) return;
         const target = nextFocus.current === 'text' ? document.getElementById('review') : nextFocus.current.current;
         nextFocus.current = null;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { BookIcon, BookmarkIcon, ChevronIcon, DoneIcon, RemoveIcon, StopIcon, TickIcon } from './Icons';
 import { FormMessage } from './FormMessage';
 import { useDropdown } from './useDropdown';
@@ -16,7 +16,7 @@ export const ShelfButton = ({ shelves, shelfSlug, onChange, onRemove }) => {
     const current = shelves.find(({ slug }) => slug === shelfSlug);
     const CurrentIcon = SHELF_ICONS[shelfSlug] ?? BookmarkIcon;
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!shouldFocus.current) return;
         shouldFocus.current = false;
         button.current?.focus();

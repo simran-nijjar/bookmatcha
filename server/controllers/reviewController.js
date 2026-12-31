@@ -32,8 +32,8 @@ const syncToReadShelf = async (userId, bookId) => {
             VALUES (?, ?, ?, CURRENT_TIMESTAMP)
             ON DUPLICATE KEY UPDATE
                 created_at = IF(shelf_id IS NULL, CURRENT_TIMESTAMP, created_at),
-                shelf_id = COALESCE(shelf_id, VALUES(shelf_id)),
-                updated_at = CURRENT_TIMESTAMP
+                updated_at = IF(shelf_id IS NULL, CURRENT_TIMESTAMP, updated_at),
+                shelf_id = COALESCE(shelf_id, VALUES(shelf_id))
         `, [userId, bookId, shelf.shelf_id]);
     } catch (error) {
         logError('reviews.shelf_failed', { code: error.code, message: error.message });

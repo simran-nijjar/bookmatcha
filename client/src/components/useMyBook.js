@@ -4,7 +4,7 @@ import { arrangeShelves } from '../constants/shelves';
 
 const toDay = (date) => date?.slice(0, 10) || null;
 
-const toEntry = (entry) => ({
+export const toEntry = (entry) => ({
     shelfSlug: entry?.shelfSlug ?? null,
     mediaType: entry?.media_type ?? null,
     startDate: toDay(entry?.start_date),

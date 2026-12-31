@@ -1,59 +1,131 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import api from '../api/api';
-import { Field } from '../components/Field';
 import { FormMessage } from '../components/FormMessage';
+import { FriendActivity } from '../components/FriendActivity';
+import { NextIcon } from '../components/Icons';
+import { InviteLink } from '../components/InviteLink';
 import { LoadingButton } from '../components/LoadingButton';
-import { PageHeading } from '../components/PageHeading';
-import { Settings } from '../components/Settings';
 import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
 import { FRIEND_ACTIONS, getErrorMessage } from '../utils/friendActions';
 
-const People = ({ people, actions, note, isLinked = false, busy, onAction }) => (
-    <ul className="people">
-        {people.map(({ username }) => (
-            <li key={username}>
-                <div className="person">
-                    {isLinked ? <Link to={`/readers/${username}`}>{username}</Link> : <strong>{username}</strong>}
-                    {note && <span id={`note-${username}`} className="muted">{note}</span>}
-                </div>
-                <div className="person-actions">
-                    {actions.map((name) => {
-                        const { label, loadingText, className = 'text-button' } = FRIEND_ACTIONS[name];
-                        return (
-                            <LoadingButton
-                                key={name}
-                                className={className}
-                                aria-label={`${label} ${username}`}
-                                aria-describedby={note ? `note-${username}` : undefined}
-                                isLoading={busy === `${name}-${username}`}
-                                disabled={busy !== null}
-                                loadingText={loadingText}
-                                onClick={() => onAction(name, username)}
-                            >
-                                {label}
-                            </LoadingButton>
-                        );
-                    })}
-                </div>
-            </li>
-        ))}
-    </ul>
+const MAX_USERNAME_LENGTH = 30;
+
+const ActionButton = ({ name, username, className = FRIEND_ACTIONS[name].className ?? 'text-button', busy, onAction, ...props }) => (
+    <LoadingButton
+        className={className}
+        aria-label={`${FRIEND_ACTIONS[name].label} ${username}`}
+        isLoading={busy === `${name}-${username}`}
+        disabled={busy !== null}
+        loadingText={FRIEND_ACTIONS[name].loadingText}
+        onClick={() => onAction(name, username)}
+        {...props}
+    >
+        {FRIEND_ACTIONS[name].label}
+    </LoadingButton>
 );
 
+const AddFriend = ({ username, status, busy, isFirst = false, onChange, onSubmit }) => (
+    <form className="friend-form" onSubmit={onSubmit} noValidate>
+        <div className="field">
+            <label htmlFor="friend-username" className={isFirst ? undefined : 'visually-hidden'}>Their username</label>
+            <div>
+                <input
+                    id="friend-username"
+                    type="text"
+                    placeholder={isFirst ? undefined : 'Add by username'}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={MAX_USERNAME_LENGTH}
+                    value={username}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+                <LoadingButton type="submit" isLoading={busy === 'add'} disabled={busy !== null} loadingText="Sending...">Send request</LoadingButton>
+            </div>
+        </div>
+        <FormMessage {...status} />
+    </form>
+);
+
+const FriendRequest = ({ username, ...actions }) => (
+    <section className="friend-request" aria-label={`Friend request from ${username}`}>
+        <p>
+            <strong>{username}</strong> wants to be friends
+            <span id={`note-${username}`} className="muted">You’ll see each other’s shelves, ratings, and reviews.</span>
+        </p>
+        <div className="person-actions">
+            <ActionButton name="accept" username={username} aria-describedby={`note-${username}`} {...actions} />
+            <ActionButton name="decline" username={username} className="button button-secondary" {...actions} />
+            <ActionButton name="block" username={username} {...actions} />
+        </div>
+    </section>
+);
+
+const PeopleSection = ({ title, note, people, action, status, headingRef, ...actions }) => (people.length > 0 || status) && (
+    <section>
+        <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
+        <FormMessage {...status} />
+        <ul>
+            {people.map(({ username }) => (
+                <li key={username} className="person">
+                    <div>
+                        <strong>{username}</strong>
+                        <span className="muted">{note}</span>
+                    </div>
+                    <ActionButton name={action} username={username} className="text-button text-button-danger" {...actions} />
+                </li>
+            ))}
+        </ul>
+    </section>
+);
+
+const FriendList = ({ friends, reading }) => (
+    <section>
+        <h2>Your friends <span className="muted">{friends.length}</span></h2>
+        <ul>
+            {friends.map(({ username }) => (
+                <li key={username}>
+                    <Link className="person friend" to={`/readers/${username}`}>
+                        <span className="friend-initial" aria-hidden="true">{username[0]}</span>
+                        <span>
+                            <strong>{username}</strong>
+                            {reading && <span className="muted">{reading[username] ? `Reading ${reading[username]}` : 'Nothing in progress'}</span>}
+                        </span>
+                        <NextIcon />
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    </section>
+);
+
+const Feed = ({ feed, hasFailed }) => {
+    if (feed?.activity.length > 0) return <FriendActivity activity={feed.activity} />;
+    if (feed) return <p className="muted">Nothing here yet. When your friends start, finish, rate, or review a book, you’ll see it here.</p>;
+    if (hasFailed) return <p className="error-text" role="alert">Your friends’ books could not be loaded. Please try again later.</p>;
+    return <p className="muted" role="status">Loading books...</p>;
+};
+
 export const Friends = ({ user, onRequestCountChange }) => {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const invitedBy = (searchParams.get('add') ?? '').trim().toLowerCase().slice(0, MAX_USERNAME_LENGTH);
     const [lists, setLists] = useState(null);
+    const [feed, setFeed] = useState(null);
     const [hasLoadError, setHasLoadError] = useState(false);
-    const [username, setUsername] = useState('');
+    const [hasFeedError, setHasFeedError] = useState(false);
+    const [username, setUsername] = useState(invitedBy === user.username ? '' : invitedBy);
     const [status, setStatus] = useState({});
     const { busy, run } = useBusy();
-    const requestsHeading = useRef(null);
-    const friendsHeading = useRef(null);
+    const pageHeading = useRef(null);
+    const sentHeading = useRef(null);
     const blockedHeading = useRef(null);
     usePageTitle('Friends');
 
     const load = useCallback(async () => {
+        api.get('friends/activity').then(({ data }) => setFeed(data)).catch(() => setHasFeedError(true));
         const [friendsRes, blocksRes] = await Promise.all([api.get('friends'), api.get('blocks')]);
         setLists({ ...friendsRes.data, blocked: blocksRes.data });
         onRequestCountChange(friendsRes.data.received.length);
@@ -86,7 +158,9 @@ export const Friends = ({ user, onRequestCountChange }) => {
             const { data } = await api.post('friends/requests', { username: name });
             return data.status === 'accepted' ? FRIEND_ACTIONS.accept.success(data.username) : `Your request was sent to ${data.username}.`;
         });
-        if (isSent) setUsername('');
+        if (!isSent) return;
+        setUsername('');
+        if (searchParams.has('add')) setSearchParams({}, { replace: true });
     };
 
     const handleAction = (section, heading) => (name, person) => {
@@ -98,52 +172,55 @@ export const Friends = ({ user, onRequestCountChange }) => {
                 await send(person);
                 return success(person);
             });
-            heading.current?.focus({ preventScroll: true });
+            (heading.current ?? pageHeading.current)?.focus({ preventScroll: true });
         });
     };
 
-    const requestActions = { busy, onAction: handleAction('requests', requestsHeading) };
+    const hasFriends = lists?.friends.length > 0;
+    const addFriend = { username, status: status.add, busy, onChange: setUsername, onSubmit: (event) => run('add', sendRequest, event) };
 
     return (
-        <main className="page account">
-            <PageHeading title="Friends">See what your friends are reading, and share your own shelves.</PageHeading>
+        <main className="page friends">
+            <div className="friends-heading">
+                <div className="page-heading">
+                    <h1 ref={pageHeading} tabIndex={-1}>Friends</h1>
+                    <p className="muted">See what your friends are reading, and share your own shelves.</p>
+                </div>
+                {hasFriends && <AddFriend {...addFriend} />}
+            </div>
 
             {hasLoadError ? <p className="error-text" role="alert">Your friends could not be loaded. Please try again later.</p> : !lists ? <p className="muted" role="status">Loading friends...</p> : (
                 <>
-                    <Settings title="Add a friend" text="Once they accept, you’ll see each other’s shelves, ratings and reviews.">
-                        <form className="form" onSubmit={(event) => run('add', sendRequest, event)} noValidate>
-                            <Field id="friend-username" label="Their username" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={30} aria-describedby="own-username" value={username} onChange={(event) => setUsername(event.target.value)} />
-                            {user.username && <p id="own-username" className="muted people-note">Your username is <strong>{user.username}</strong>. Friends can use it to add you.</p>}
-                            <FormMessage {...status.add} />
-                            <LoadingButton type="submit" className="button button-start" isLoading={busy === 'add'} disabled={busy !== null} loadingText="Sending...">Send request</LoadingButton>
-                        </form>
-                    </Settings>
+                    {(lists.received.length > 0 || status.requests) && (
+                        <div className="friend-requests">
+                            <FormMessage {...status.requests} />
+                            {lists.received.map((request) => <FriendRequest key={request.username} username={request.username} busy={busy} onAction={handleAction('requests', pageHeading)} />)}
+                        </div>
+                    )}
 
-                    <Settings title="Requests" text="Nothing is shared until a request is accepted." headingRef={requestsHeading}>
-                        <FormMessage {...status.requests} />
-                        {lists.received.length > 0 && <People people={lists.received} actions={['accept', 'decline', 'block']} note="They’ll see your shelves, ratings and reviews." {...requestActions} />}
-                        {lists.sent.length > 0 && (
-                            <>
-                                <h3>Sent by you</h3>
-                                <People people={lists.sent} actions={['cancel']} {...requestActions} />
-                            </>
+                    <div className="friends-columns">
+                        {hasFriends ? (
+                            <section className="friends-main">
+                                <h2>What they’re reading</h2>
+                                <Feed feed={feed} hasFailed={hasFeedError} />
+                            </section>
+                        ) : (
+                            <section className="friends-main friends-first">
+                                <div>
+                                    <h2>Add your first friend</h2>
+                                    <p className="muted">Once they accept, you’ll see each other’s shelves, ratings, and reviews here.</p>
+                                </div>
+                                <AddFriend {...addFriend} isFirst />
+                            </section>
                         )}
-                        {lists.received.length + lists.sent.length === 0 && <p className="muted">No requests right now.</p>}
-                    </Settings>
 
-                    <Settings title="Your friends" text="They can see your shelves, ratings and reviews." headingRef={friendsHeading}>
-                        <FormMessage {...status.friends} />
-                        {lists.friends.length > 0
-                            ? <People people={lists.friends} actions={['remove', 'block']} isLinked busy={busy} onAction={handleAction('friends', friendsHeading)} />
-                            : <p className="muted">No friends yet. Add someone by their username to get started.</p>}
-                    </Settings>
-
-                    <Settings title="Blocked" text="They can’t see your shelves or send you requests." headingRef={blockedHeading}>
-                        <FormMessage {...status.blocked} />
-                        {lists.blocked.length > 0
-                            ? <People people={lists.blocked} actions={['unblock']} busy={busy} onAction={handleAction('blocked', blockedHeading)} />
-                            : <p className="muted">You haven’t blocked anyone.</p>}
-                    </Settings>
+                        <aside className="friends-side" aria-label="Your friends and requests">
+                            <PeopleSection title="Sent requests" note="Waiting for a reply" people={lists.sent} action="cancel" status={status.sent} headingRef={sentHeading} busy={busy} onAction={handleAction('sent', sentHeading)} />
+                            {hasFriends && <FriendList friends={lists.friends} reading={feed?.reading} />}
+                            {user.username && <InviteLink username={user.username} />}
+                            <PeopleSection title="Blocked" note="Can’t see your shelves" people={lists.blocked} action="unblock" status={status.blocked} headingRef={blockedHeading} busy={busy} onAction={handleAction('blocked', blockedHeading)} />
+                        </aside>
+                    </div>
                 </>
             )}
         </main>

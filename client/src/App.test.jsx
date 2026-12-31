@@ -47,7 +47,7 @@ test('sends logged-out visitors to login, then back to the page they wanted', as
 
     expect(await screen.findByRole('heading', { name: 'My bookshelf' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/shelf/reading');
-    expect(screen.getByRole('button', { name: /^Account menu/ })).toHaveTextContent('a');
+    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('a');
     expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password });
     expect(api.post).toHaveBeenCalledWith('users/login/verify', { code: '012345' });
 });
@@ -69,12 +69,31 @@ test('old shelf and review links still work', async () => {
     expect(window.location.pathname).toBe('/books/b1');
 });
 
+test('Friends in the nav bar shows how many requests are waiting', async () => {
+    mockApi({ loggedIn: true });
+    openApp('/account');
+    expect(await screen.findByRole('link', { name: 'Friends 2 friend requests' })).toHaveAttribute('href', '/friends');
+});
+
+test('an invite link survives logging in', async () => {
+    mockApi({ loggedIn: false });
+    openApp('/friends?add=dan');
+    await screen.findByText('Welcome back to bookmatcha.');
+    fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'amy' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: crypto.randomUUID() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '012345' } });
+    mockApi({ loggedIn: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+    expect(await screen.findByLabelText('Their username')).toHaveValue('dan');
+});
+
 test('Log out in the account menu ends the session on the server', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockApi({ loggedIn: true });
     openApp('/account');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Account menu, 2 friend requests' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('users/logout'));
     vi.restoreAllMocks();

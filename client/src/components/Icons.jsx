@@ -41,4 +41,6 @@ export const RemoveIcon = () => <LineIcon><path d="M7 7l10 10M17 7L7 17" /></Lin
 
 export const TickIcon = () => <LineIcon size={18}><path d="M5 12.5l4.5 4.5L19 7.5" /></LineIcon>;
 
+export const NextIcon = () => <LineIcon size={16}><path d="M9 6l6 6-6 6" /></LineIcon>;
+
 export const ChevronIcon = () => <LineIcon size={18}><path d="M6 9.5l6 6 6-6" /></LineIcon>;

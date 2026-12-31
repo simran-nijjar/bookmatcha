@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import api from '../api/api';
 import { Friends } from './Friends';
@@ -7,34 +7,71 @@ vi.mock('../api/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.f
 
 let lists;
 let blocked;
+let feed;
+let myBook;
 const onRequestCountChange = vi.fn();
 const people = (...names) => names.map((username) => ({ username }));
+const daysAgo = (days) => new Date(new Date().setHours(12, 0, 0, 0) - days * 86400000).toISOString();
+const toActivity = (bookId, item) => ({ username: 'dan', type: 'started', happenedAt: daysAgo(0), bookId, title: `Title ${bookId}`, author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: null, ...item });
 
-const open = async () => {
-    render(<Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />, { wrapper: MemoryRouter });
-    await screen.findByRole('heading', { name: 'Add a friend' });
+const open = async (path = '/friends') => {
+    render(
+        <MemoryRouter initialEntries={[path]}>
+            <Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />
+        </MemoryRouter>
+    );
+    await screen.findByRole('heading', { name: /^(Your friends|Add your first friend)/ });
 };
 const section = (name) => within(screen.getByRole('heading', { name }).closest('section'));
-const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
+const button = (name) => screen.getByRole('button', { name });
+const press = (name) => fireEvent.click(button(name));
 
 beforeEach(() => {
     vi.clearAllMocks();
     lists = { friends: people('dan'), received: people('ben'), sent: people('cat') };
     blocked = people('eve');
-    api.get.mockImplementation(async (url) => ({ data: url === 'blocks' ? blocked : lists }));
+    feed = { reading: {}, activity: [] };
+    myBook = null;
+    api.get.mockImplementation(async (url) => ({
+        data: {
+            blocks: blocked,
+            friends: lists,
+            'friends/activity': feed,
+            shelves: [{ shelf_id: 3, slug: 'want_to_read' }],
+            'user-books/one': myBook,
+        }[url],
+    }));
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
-afterEach(() => window.confirm.mockRestore());
+afterEach(() => {
+    window.confirm.mockRestore();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+});
 
-test('shows friends, requests and blocked people', async () => {
+test('shows requests, friends with what they are reading, and blocked people', async () => {
+    lists.friends = people('dan', 'fay');
+    feed.reading = { dan: 'Dune' };
     await open();
-    expect(section('Requests').getByText('ben')).toBeInTheDocument();
-    expect(section('Requests').getByText('cat')).toBeInTheDocument();
-    expect(section('Your friends').getByRole('link', { name: 'dan' })).toHaveAttribute('href', '/readers/dan');
+    expect(button('Accept ben')).toHaveAccessibleDescription('You’ll see each other’s shelves, ratings, and reviews.');
+    expect(section('Sent requests').getByText('cat')).toBeInTheDocument();
+    const [dan, fay] = section('Your friends 2').getAllByRole('link');
+    expect(dan).toHaveAttribute('href', '/readers/dan');
+    expect(dan).toHaveTextContent('Reading Dune');
+    expect(fay).toHaveTextContent('Nothing in progress');
     expect(section('Blocked').getByText('eve')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Accept ben' })).toHaveAccessibleDescription('They’ll see your shelves, ratings and reviews.');
     expect(onRequestCountChange).toHaveBeenLastCalledWith(1);
+});
+
+test('without friends it offers to add the first one, and hides empty sections', async () => {
+    lists = { friends: [], received: [], sent: [] };
+    blocked = [];
+    await open();
+    expect(screen.getByLabelText('Their username')).toBeInTheDocument();
+    for (const name of ['Sent requests', 'Blocked', 'What they’re reading']) {
+        expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument();
+    }
 });
 
 test('sends a request to the username typed, once', async () => {
@@ -51,7 +88,7 @@ test('sends a request to the username typed, once', async () => {
     expect(await screen.findByText('Your request was sent to fay.')).toBeInTheDocument();
     expect(api.post.mock.calls).toEqual([['friends/requests', { username: 'fay' }]]);
     expect(input).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Cancel fay' })).toBeInTheDocument();
+    expect(button('Cancel fay')).toBeInTheDocument();
 });
 
 test('explains why a request could not be sent, and keeps what was typed', async () => {
@@ -73,17 +110,16 @@ test('accepting moves someone to your friends and updates the count', async () =
     press('Accept ben');
     expect(await screen.findByText('You and ben are now friends.')).toBeInTheDocument();
     expect(api.put).toHaveBeenCalledWith('friends/requests/ben');
-    expect(section('Your friends').getByText('ben')).toBeInTheDocument();
-    expect(section('Requests').getByText('No requests right now.')).toBeInTheDocument();
+    expect(section('Your friends 2').getByText('ben')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept ben' })).not.toBeInTheDocument();
     expect(onRequestCountChange).toHaveBeenLastCalledWith(0);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Requests' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Friends' })).toHaveFocus());
 });
 
 test.each([
     ['Decline ben', 'delete', ['friends/requests/ben'], false],
+    ['Block ben', 'post', ['blocks', { username: 'ben' }], true],
     ['Cancel cat', 'delete', ['friends/requests/cat'], false],
-    ['Remove dan', 'delete', ['friends/dan'], true],
-    ['Block dan', 'post', ['blocks', { username: 'dan' }], true],
     ['Unblock eve', 'delete', ['blocks/eve'], false],
 ])('%s sends the right request', async (name, method, request, asksFirst) => {
     api[method].mockResolvedValue({});
@@ -96,8 +132,16 @@ test.each([
     }
     press(name);
     await waitFor(() => expect(api[method]).toHaveBeenCalledWith(...request));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Send request' })).toBeEnabled());
+    await waitFor(() => expect(button('Send request')).toBeEnabled());
     expect(window.confirm).toHaveBeenCalledTimes(asksFirst ? 2 : 0);
+});
+
+test('cancelling the only sent request keeps the confirmation on screen', async () => {
+    api.delete.mockImplementation(async () => { lists = { ...lists, sent: [] }; });
+    await open();
+    press('Cancel cat');
+    expect(await screen.findByText('Your request to cat was cancelled.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sent requests' })).toHaveFocus());
 });
 
 test('a request that was cancelled in the meantime disappears, with an explanation', async () => {
@@ -113,6 +157,124 @@ test('a request that was cancelled in the meantime disappears, with an explanati
 
 test('says so when friends cannot be loaded', async () => {
     api.get.mockRejectedValue(new Error('Offline'));
-    render(<Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />);
+    render(<Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />, { wrapper: MemoryRouter });
     expect(await screen.findByText('Your friends could not be loaded. Please try again later.')).toBeInTheDocument();
+});
+
+describe('invite link', () => {
+    const copyWith = (writeText) => vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } });
+    const link = `${window.location.origin}/friends?add=amy`;
+
+    test('copies a link, and says so briefly', async () => {
+        const writeText = vi.fn().mockResolvedValue();
+        copyWith(writeText);
+        await open();
+        vi.useFakeTimers();
+        await act(async () => press('Copy invite link'));
+        expect(writeText).toHaveBeenCalledWith(link);
+        expect(button('Copied')).toBeInTheDocument();
+        await act(() => vi.advanceTimersByTimeAsync(2000));
+        expect(button('Copy invite link')).toBeInTheDocument();
+    });
+
+    test('shows the link if it cannot be copied', async () => {
+        copyWith(vi.fn().mockRejectedValue(new Error('Not allowed')));
+        await open();
+        press('Copy invite link');
+        expect(await screen.findByText(`Your link could not be copied. You can copy it here: ${link}`)).toBeInTheDocument();
+    });
+
+    test('opening one fills in the username but does not send anything', async () => {
+        await open('/friends?add=Gus');
+        expect(screen.getByLabelText('Their username')).toHaveValue('gus');
+        expect(api.post).not.toHaveBeenCalled();
+    });
+
+    test('opening your own fills in nothing', async () => {
+        await open('/friends?add=amy');
+        expect(screen.getByLabelText('Their username')).toHaveValue('');
+    });
+});
+
+describe('what they’re reading', () => {
+    test('describes each kind of activity', async () => {
+        const older = new Date('2020-03-05T12:00:00');
+        feed.activity = [
+            toActivity('one', { type: 'reviewed', rating: 4.5, review: 'Loved it' }),
+            toActivity('two', { happenedAt: daysAgo(1) }),
+            toActivity('three', { type: 'read', happenedAt: older.toISOString() }),
+            toActivity('four', { type: 'rated', rating: 3 }),
+        ];
+        await open();
+        const items = (await screen.findAllByRole('article')).map((item) => within(item));
+        expect(items[0].getByText(/reviewed today/)).toBeInTheDocument();
+        expect(items[0].getByText('Loved it')).toBeInTheDocument();
+        expect(items[0].getByText('4.5 out of 5')).toBeInTheDocument();
+        expect(items[0].getByRole('link', { name: 'Title one' })).toHaveAttribute('href', '/books/one');
+        expect(items[1].getByText(/started reading yesterday/)).toBeInTheDocument();
+        const date = older.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        expect(items[2].getByText(new RegExp(`added to their Read shelf on ${date}`))).toBeInTheDocument();
+        expect(items[3].getByText(/rated today/)).toBeInTheDocument();
+    });
+
+    test('long reviews are shortened, with a link to the rest', async () => {
+        feed.activity = [toActivity('one', { type: 'reviewed', rating: 4, review: 'x'.repeat(301) })];
+        await open();
+        expect(await screen.findByText(`${'x'.repeat(300)}…`)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Read the full review' })).toHaveAttribute('href', '/readers/dan/reviews');
+    });
+
+    test('Want to read saves the book everywhere it appears, keeping earlier dates, and can be undone', async () => {
+        lists.friends = people('dan', 'fay');
+        myBook = { shelfSlug: null, media_type: 'print', start_date: '2026-01-01', finished_date: null };
+        feed.activity = [toActivity('one'), toActivity('one', { username: 'fay' })];
+        api.post.mockResolvedValue({});
+        api.delete.mockResolvedValue({});
+        await open();
+        const [first] = await screen.findAllByRole('button', { name: 'Want to read: Title one' });
+        fireEvent.click(first);
+        fireEvent.click(first);
+        expect(screen.getAllByRole('button', { name: 'On your Want to read shelf: Title one', pressed: true })).toHaveLength(2);
+        await waitFor(() => expect(api.post.mock.calls).toEqual([['user-books', { bookId: 'one', shelfId: 3, mediaType: 'print', startDate: '2026-01-01', finishedDate: null }]]));
+
+        await act(async () => {});
+        fireEvent.click(first);
+        await waitFor(() => expect(api.delete).toHaveBeenCalledWith('user-books/one'));
+        expect(screen.getAllByRole('button', { name: 'Want to read: Title one', pressed: false })).toHaveLength(2);
+    });
+
+    test('a book already on another shelf is never moved', async () => {
+        feed.activity = [toActivity('two', { myShelf: { slug: 'read', name: 'Read' } }), toActivity('one')];
+        myBook = { shelfSlug: 'dnf', shelfName: 'Did Not Finish' };
+        await open();
+        expect(await screen.findByText('On your Read shelf')).toBeInTheDocument();
+        press('Want to read: Title one');
+        expect(await screen.findByText('On your Did not finish shelf')).toBeInTheDocument();
+        expect(api.post).not.toHaveBeenCalled();
+    });
+
+    test('a failed save is undone and explained', async () => {
+        feed.activity = [toActivity('one')];
+        api.post.mockRejectedValue(new Error('Offline'));
+        await open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Want to read: Title one' }));
+        expect(await screen.findByText('Something went wrong. Please try again later.')).toBeInTheDocument();
+        expect(button('Want to read: Title one')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test('says so when it is empty', async () => {
+        await open();
+        expect(await screen.findByText(/^Nothing here yet/)).toBeInTheDocument();
+    });
+
+    test('says so when it cannot be loaded, without hiding friends', async () => {
+        const answer = api.get.getMockImplementation();
+        api.get.mockImplementation(async (url) => {
+            if (url === 'friends/activity') throw new Error('Offline');
+            return answer(url);
+        });
+        await open();
+        expect(await screen.findByText('Your friends’ books could not be loaded. Please try again later.')).toBeInTheDocument();
+        expect(section('Your friends 1').getByText('dan')).toBeInTheDocument();
+    });
 });

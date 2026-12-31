@@ -1,15 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { LoadingButton } from './LoadingButton';
-import { RequestCount } from './RequestCount';
 import { useBusy } from './useBusy';
 import { useDropdown } from './useDropdown';
-import { countOf } from '../utils/format';
 
 const CLOSE_DELAY_MS = 200;
 const HOVER_DEVICE = '(hover: hover) and (pointer: fine)';
 
-export const AccountMenu = ({ initial, requestCount = 0, onLogout }) => {
+export const AccountMenu = ({ initial, onLogout }) => {
     const { pathname } = useLocation();
     const { isOpen, setOpenedBy, toggle, close, handleBlur, container, button } = useDropdown();
     const { busy, run } = useBusy();
@@ -49,18 +47,16 @@ export const AccountMenu = ({ initial, requestCount = 0, onLogout }) => {
                 ref={button}
                 type="button"
                 className={`avatar ${pathname === '/account' ? 'avatar-current' : ''}`}
-                aria-label={requestCount > 0 ? `Account menu, ${countOf(requestCount, 'friend request')}` : 'Account menu'}
+                aria-label="Account menu"
                 aria-expanded={isOpen}
                 aria-controls="account-menu"
                 onClick={toggle}
             >
                 {initial}
-                <RequestCount count={requestCount} />
             </button>
             <div ref={panel} id="account-menu" className="account-menu-panel" hidden={!isOpen}>
                 <ul>
                     <li><NavLink to="/account" onClick={choose}>Account settings</NavLink></li>
-                    <li><NavLink to="/friends" onClick={choose}>Friends <RequestCount count={requestCount} /></NavLink></li>
                     <li><LoadingButton className="" isLoading={busy !== null} loadingText="Logging out..." onClick={logOut}>Log out</LoadingButton></li>
                 </ul>
             </div>

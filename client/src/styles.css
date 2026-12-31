@@ -221,13 +221,6 @@ textarea {
     cursor: pointer;
 }
 
-.avatar .request-count {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    box-shadow: 0 0 0 2px var(--surface);
-}
-
 .request-count {
     display: inline-flex;
     align-items: center;
@@ -1246,68 +1239,293 @@ img.cover {
 
 /* Friends */
 
-.settings-content h3 {
-    margin-top: 24px;
-    color: var(--muted);
+.friends {
+    gap: 40px;
+}
+
+.friends h1:focus,
+.friends h2:focus {
+    outline: none;
+}
+
+.friends-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+}
+
+.friends-heading .friend-form {
+    flex: 0 1 400px;
+}
+
+.friend-form {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.friend-form .field > div {
+    display: flex;
+    gap: 8px;
+}
+
+.friend-form input {
+    flex: 1;
+    min-width: 0;
+}
+
+.friend-form .button {
+    flex: none;
+    padding: 0 18px;
+}
+
+.friend-requests {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.friend-request {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: #E9F0E7;
+    overflow-wrap: anywhere;
+}
+
+.friend-request > p {
+    flex: 1 1 260px;
+}
+
+.friend-request p span {
+    display: block;
     font-size: 14px;
-    font-weight: 600;
 }
 
-.settings-content h3:first-child {
-    margin-top: 0;
+.friend-request .person-actions {
+    gap: 8px;
 }
 
-.settings-content > .form-message {
-    margin-bottom: 16px;
+.friend-request .button {
+    min-height: 44px;
 }
 
-.people {
+.friend-request .text-button {
+    padding: 0 10px;
+}
+
+.friends-columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 48px 72px;
+    padding-top: 36px;
+    border-top: 1px solid var(--line);
+}
+
+.friends-main {
+    display: flex;
+    flex: 999 1 320px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.friends-first {
+    gap: 22px;
+    max-width: 520px;
+}
+
+.friends-first h2 {
+    margin-bottom: 8px;
+}
+
+.friends-side {
+    display: flex;
+    flex: 1 1 280px;
+    flex-direction: column;
+    gap: 36px;
+    min-width: 0;
+    max-width: 340px;
+}
+
+.friends-side h2 {
+    margin-bottom: 6px;
+    font-size: 21px;
+}
+
+.friends-side h2 span {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.friends-side ul {
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.people li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 20px;
-    padding: 14px 0;
-}
-
-.people li + li {
-    border-top: 1px solid var(--line);
-}
-
-.people li:first-child {
-    padding-top: 0;
-}
-
-.people li:last-child {
-    padding-bottom: 0;
-}
-
 .person {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    font-size: 15px;
+    line-height: 1.4;
     overflow-wrap: anywhere;
 }
 
 .person strong {
+    display: block;
     font-weight: 600;
 }
 
-.person a {
-    padding: 10px 0;
-    font-weight: 600;
-}
-
-.person span,
-.people-note {
+.person .muted {
     font-size: 14px;
+}
+
+.person .text-button {
+    flex: none;
+    font-size: 14px;
+}
+
+.friend {
+    justify-content: flex-start;
+    min-height: 60px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.friend:hover strong,
+.activity-name:hover,
+.activity h3 a:hover {
+    color: var(--green);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.friend > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+}
+
+.friend > svg {
+    flex: none;
+    color: var(--muted);
+}
+
+.friend-initial {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--green-pale);
+    color: var(--green);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.invite {
+    padding: 18px;
+    border-radius: 10px;
+    background: var(--field);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.invite > div:first-of-type {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+    margin-top: 6px;
+}
+
+.invite strong {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.invite .text-button {
+    font-size: 14px;
+}
+
+.activity {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 20px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+.activity-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.activity-content .muted {
+    font-size: 14px;
+}
+
+.activity-name {
+    padding: 10px 0;
+    margin: -10px 0;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.activity h3 {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.activity h3 a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.activity-review {
+    margin-top: 4px;
+    line-height: 1.55;
+}
+
+.activity .text-button {
+    font-size: 14px;
+}
+
+.activity .text-button svg {
+    width: 17px;
+    height: 17px;
+}
+
+.activity .text-button[aria-pressed='true'] svg {
+    fill: currentColor;
+}
+
+.activity-shelf {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
 }
 
 .person-actions {

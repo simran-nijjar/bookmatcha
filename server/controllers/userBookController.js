@@ -50,11 +50,11 @@ exports.upsertUserBook = (req, res) => {
             VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ON DUPLICATE KEY UPDATE
                 created_at = IF(shelf_id IS NULL, CURRENT_TIMESTAMP, created_at),
+                updated_at = IF(shelf_id <=> VALUES(shelf_id), updated_at, CURRENT_TIMESTAMP),
                 shelf_id = VALUES(shelf_id),
                 media_type = VALUES(media_type),
                 start_date = VALUES(start_date),
-                finished_date = VALUES(finished_date),
-                updated_at = CURRENT_TIMESTAMP
+                finished_date = VALUES(finished_date)
         `;
         connection.query(query, [userId, bookId, shelfId, mediaType || null, startDate || null,finishedDate || null], (err) => {
             if (err) {

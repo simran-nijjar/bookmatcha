@@ -1283,6 +1283,218 @@ img.cover {
 }
 
 
+/* Recommendations */
+
+.recommendations {
+    gap: 48px;
+}
+
+.recommendations-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 32px;
+}
+
+.recommendations-heading > a,
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.recommendation-group {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.recommendation-group h2 {
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.recommendation-group .book-grid {
+    row-gap: 36px;
+}
+
+.recommended-book {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.recommended-book .book-link {
+    flex: 1;
+}
+
+.recommended-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+}
+
+.recommended-actions .text-button {
+    gap: 6px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.recommended-actions .text-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+.recommended-actions .text-button[aria-pressed='true'] svg {
+    fill: currentColor;
+}
+
+.remove-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 44px;
+    margin-right: -11px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.remove-button:hover {
+    color: var(--text);
+}
+
+.removed-book {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    min-height: 330px;
+    padding: 16px 14px;
+    border-radius: 8px;
+    background: #EEF3EC;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.removed-book-done {
+    justify-content: center;
+}
+
+.removed-book strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.removed-reasons {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: auto;
+}
+
+.removed-reasons button {
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+}
+
+.removed-reasons button:hover {
+    border-color: var(--green);
+    background: var(--field);
+}
+
+.hidden-books {
+    gap: 32px;
+}
+
+.hidden-books > * {
+    width: 100%;
+    max-width: 680px;
+}
+
+.hidden-books .form-message:empty {
+    display: none;
+}
+
+.hidden-books h1:focus {
+    outline: none;
+}
+
+.back-link {
+    align-self: flex-start;
+    margin-top: -20px;
+}
+
+.hidden-books h2 {
+    margin-bottom: 10px;
+    font-size: 21px;
+    line-height: 1.25;
+}
+
+.hidden-books ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hidden-books li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    line-height: 1.4;
+}
+
+.hidden-books li > div:not(.cover) {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.hidden-books li strong {
+    font-weight: 600;
+}
+
+.hidden-books li .muted {
+    font-size: 14px;
+}
+
+.hidden-books .cover {
+    flex: none;
+    width: 48px;
+    border-radius: 2px;
+    box-shadow: none;
+}
+
+.hidden-books .button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+}
+
+
 /* Friends */
 
 .friends {

@@ -193,3 +193,14 @@ CREATE TABLE IF NOT EXISTS profile_pictures (
     PRIMARY KEY (user_id),
     CONSTRAINT fk_profile_pictures_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS hidden_recommendations (
+    user_id INT(11) NOT NULL,
+    book_id VARCHAR(50) NOT NULL,
+    reason ENUM('taste', 'author') DEFAULT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, book_id),
+    KEY idx_hidden_recommendations_book (book_id),
+    CONSTRAINT fk_hidden_recommendations_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_hidden_recommendations_book FOREIGN KEY (book_id) REFERENCES books (book_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

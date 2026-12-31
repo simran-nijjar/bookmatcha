@@ -1,6 +1,6 @@
 const connection = require('../config/db');
 const { searchBooks } = require('../utils/googleBooks');
-const { buildTaste, getSearches, fromSearch, fromReaders, fromPopular, rank } = require('../utils/recommend');
+const { getMainAuthor, buildTaste, getSearches, fromSearch, fromReaders, fromPopular, rank } = require('../utils/recommend');
 
 const LIBRARY_QUERY = `
     SELECT b.book_id AS bookId, b.name AS title, b.author, b.genre, b.sub_genre AS subGenre, r.rating, s.slug AS shelf
@@ -50,6 +50,13 @@ const POPULAR_QUERY = `
     INNER JOIN books b ON b.book_id = popular.book_id
 `;
 
+const HIDDEN_QUERY = `
+    SELECT b.book_id AS bookId, b.name AS title, b.author, b.genre, b.sub_genre AS subGenre, h.reason
+    FROM hidden_recommendations h
+    INNER JOIN books b ON b.book_id = h.book_id
+    WHERE h.user_id = ?
+`;
+
 const select = async (sql, values) => (await connection.promise().query(sql, values))[0];
 
 const toNumbers = (row, ...names) => ({ ...row, ...Object.fromEntries(names.map((name) => [name, Number(row[name])])) });
@@ -64,13 +71,14 @@ exports.getRecommendations = async (req, res) => {
     const userId = req.user.userId;
 
     try {
-        const [library, readerRows, popularRows] = await Promise.all([
+        const [library, readerRows, popularRows, hidden] = await Promise.all([
             select(LIBRARY_QUERY, [userId, userId, userId, userId]),
             select(READERS_QUERY, [userId, userId, userId, userId]),
             select(POPULAR_QUERY, [userId]),
+            select(HIDDEN_QUERY, [userId]),
         ]);
 
-        const taste = buildTaste(library);
+        const taste = buildTaste(library, hidden);
         const searches = getSearches(taste);
         const results = await Promise.allSettled(searches.map(({ source, entry }) => searchBooks(source, entry.name)));
         const found = results.flatMap((result, index) => (
@@ -81,7 +89,7 @@ exports.getRecommendations = async (req, res) => {
             ...fromReaders(readerRows.map((row) => toNumbers(row, 'readers', 'seedReaders', 'bookReaders')), library),
             ...found,
             ...fromPopular(popularRows.map((row) => toNumbers(row, 'ratingTotal', 'ratingCount'))),
-        ]);
+        ], hidden);
 
         const allSearchesFailed = searches.length > 0 && results.every((result) => result.status === 'rejected');
         if (ranked.length === 0 && allSearchesFailed) {
@@ -92,7 +100,7 @@ exports.getRecommendations = async (req, res) => {
         return res.status(200).json({
             personalized: searches.length > 0,
             books: ranked.map(({ bookId, title, author, imageLink, reason }) => ({
-                bookId, title, author, imageLink, reason, averageRating: ratings.get(bookId)?.average ?? null, ratingCount: ratings.get(bookId)?.total ?? 0,
+                bookId, title, author, mainAuthor: getMainAuthor(author), imageLink, reason, averageRating: ratings.get(bookId)?.average ?? null, ratingCount: ratings.get(bookId)?.total ?? 0,
             })),
         });
     } catch {

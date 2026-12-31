@@ -29,7 +29,7 @@ app.use(cors(corsOptions));
 app.use(blockBanned);
 app.use('/api', apiLimiter);
 app.use(checkOrigin);
-app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions', '/api/friends', '/api/blocks'], writeLimiter);
+app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions', '/api/friends', '/api/blocks', '/api/recommendations'], writeLimiter);
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 

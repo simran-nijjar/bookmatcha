@@ -85,7 +85,7 @@ test('books liked by readers with the same taste come first, with their rating',
     await rate(opposite, 'wrong', 5);
 
     const { books } = await recommend(await logIn('me'));
-    assert.deepEqual([books[0].title, books[0].reason, books[0].averageRating, books[0].ratingCount], ['Hidden Gem', 'Readers who liked Shared also liked this', 4, 2]);
+    assert.deepEqual([books[0].title, books[0].reason, books[0].averageRating, books[0].ratingCount], ['Hidden Gem', 'Popular with readers who liked Shared', 4, 2]);
     assert.equal(books.find((book) => book.title === 'Wrong Crowd').reason, 'Popular with bookmatcha readers');
     assert.ok(!titles({ books }).includes('Shared'));
 });
@@ -122,4 +122,75 @@ test('new accounts get popular books, and a Google failure is not remembered', a
     await client.get('/api/recommendations').expect(502);
     searches['inauthor:"Only Author"'] = [volume('second', 'Second', 'Only Author')];
     assert.deepEqual(titles(await recommend(client)), ['Second']);
+});
+
+test('a hidden book stays hidden, in every edition, until it is shown again', async () => {
+    const user = await createUser('hider');
+    const other = await createUser('other');
+    await addBook('seed', 'Seed', 'Rosa Imber');
+    await addBook('gone', 'Gone', 'Rosa Imber');
+    await rate(user, 'seed', 5);
+    await rate(other, 'seed', 5);
+    searches['inauthor:"Rosa Imber"'] = [volume('gone', 'Gone', 'Rosa Imber'), volume('gone2', 'Gone (Reissue)', 'Rosa Imber'), volume('kept', 'Kept', 'Rosa Imber')];
+    const getRosa = async (reader) => (await recommend(reader)).books.filter((book) => book.author === 'Rosa Imber').map((book) => book.title);
+    const [client, otherClient] = [await logIn('hider'), await logIn('other')];
+
+    await client.put('/api/recommendations/hidden/gone').send({}).expect(200);
+    await client.put('/api/recommendations/hidden/gone').send({ reason: null }).expect(200);
+    assert.deepEqual(await getRosa(client), ['Kept']);
+    assert.ok(titles(await recommend(otherClient)).includes('Gone'));
+    const { body } = await client.get('/api/recommendations/hidden').expect(200);
+    assert.deepEqual(body, { books: [{ bookId: 'gone', title: 'Gone', author: 'Rosa Imber', imageLink: 'https://img/gone' }], authors: [] });
+    assert.deepEqual((await otherClient.get('/api/recommendations/hidden').expect(200)).body, { books: [], authors: [] });
+
+    await otherClient.delete('/api/recommendations/hidden/gone').expect(200);
+    assert.deepEqual(await getRosa(client), ['Kept']);
+    await client.delete('/api/recommendations/hidden/gone').expect(200);
+    assert.ok(titles(await recommend(client)).includes('Gone'));
+});
+
+test('hiding an author hides everything they wrote, alone or with others', async () => {
+    const user = await createUser('authorhider');
+    await addBook('space', 'Space', 'Liked Writer', 'Space Opera');
+    await addBook('no1', 'No One', 'Eli Marchetti, Helper');
+    await addBook('no2', 'No Two', 'Eli Marchetti');
+    await rate(user, 'space', 5);
+    searches['subject:"Space Opera"'] = [
+        volume('no3', 'No Three', 'Eli Marchetti'),
+        volume('no4', 'No Four', 'X', { authors: ['Someone', 'Eli Marchetti'] }),
+        volume('yes', 'Yes', 'Helper'),
+    ];
+    const client = await logIn('authorhider');
+    assert.equal((await recommend(client)).books.find((book) => book.title === 'No Three').mainAuthor, 'Eli Marchetti');
+    for (const id of ['no1', 'no2']) await client.put(`/api/recommendations/hidden/${id}`).send({ reason: 'author' }).expect(200);
+
+    const shown = titles(await recommend(client));
+    assert.ok(shown.includes('Yes') && !shown.some((title) => title.startsWith('No ')), shown.join());
+    const { body } = await client.get('/api/recommendations/hidden').expect(200);
+    assert.deepEqual([body.books, body.authors.map(({ name }) => name), body.authors[0].bookIds.sort()], [[], ['Eli Marchetti'], ['no1', 'no2']]);
+});
+
+test('books that are not your kind lower similar ones', async () => {
+    const user = await createUser('picky');
+    await addBook('mix', 'Mix', 'Mixed Writer', 'Westerns', 'Gothic');
+    await addBook('nope', 'Nope', 'Cow Writer', 'Westerns');
+    await rate(user, 'mix', 5);
+    searches['subject:"Westerns"'] = [volume('w1', 'West', 'Writer W', { categories: ['Westerns'] })];
+    searches['subject:"Gothic"'] = [volume('g1', 'Goth', 'Writer G', { categories: ['Gothic'] })];
+    const client = await logIn('picky');
+    assert.deepEqual(titles(await recommend(client)).slice(0, 2), ['West', 'Goth']);
+    await client.put('/api/recommendations/hidden/nope').send({ reason: 'taste' }).expect(200);
+    assert.deepEqual(titles(await recommend(client)).slice(0, 2), ['Goth', 'West']);
+});
+
+test('hiding needs a login, a real book and a known reason', async () => {
+    await newClient().get('/api/recommendations/hidden').expect(401);
+    await newClient().put('/api/recommendations/hidden/seed').send({}).expect(401);
+    await newClient().delete('/api/recommendations/hidden/seed').expect(401);
+    const client = await logIn('hider');
+    await client.put('/api/recommendations/hidden/never').send({}).expect(404);
+    await client.put('/api/recommendations/hidden/a%20b').send({}).expect(400);
+    for (const reason of ['bored', 5, ['taste'], { a: 1 }]) {
+        await client.put('/api/recommendations/hidden/seed').send({ reason }).expect(400);
+    }
 });

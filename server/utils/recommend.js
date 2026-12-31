@@ -3,6 +3,8 @@ const MAX_GENRES = 3;
 const MAX_RECOMMENDATIONS = 60;
 const MIN_LIKED_WEIGHT = 0.1;
 const DISLIKED_SCORE = -0.2;
+const HIDDEN_GENRE_WEIGHT = -0.6;
+const HIDDEN_AUTHOR_WEIGHT = -0.25;
 
 const SHELF_WEIGHTS = { want_to_read: 0.4, reading: 0.4, read: 0.2, dnf: -0.6 };
 const DEFAULT_SHELF_WEIGHT = 0.2;
@@ -18,6 +20,8 @@ const splitAuthors = (author) => (author || '')
     .split(',')
     .map((name) => name.trim())
     .filter((name) => name && name !== 'Unknown' && !NAME_ENDINGS.test(name));
+
+const getMainAuthor = (author) => splitAuthors(author)[0] ?? null;
 
 const splitGenres = (...genres) => [...new Set(genres.join(',').split(/[,/]/).map((genre) => genre.trim()))]
     .filter((genre) => !VAGUE_GENRES.has(normalize(genre)));
@@ -49,13 +53,18 @@ const addPreference = (preferences, name, book, weight) => {
     preferences.set(key, entry);
 };
 
-const buildTaste = (library) => {
+const buildTaste = (library, hidden = []) => {
     const authors = new Map();
     const genres = new Map();
     for (const book of library) {
         const weight = getWeight(book);
         splitAuthors(book.author).forEach((name) => addPreference(authors, name, book, weight));
         splitGenres(book.genre, book.subGenre).forEach((name) => addPreference(genres, name, book, weight));
+    }
+    const ownedIds = new Set(library.map((book) => book.bookId));
+    for (const book of hidden.filter(({ reason, bookId }) => reason === 'taste' && !ownedIds.has(bookId))) {
+        splitAuthors(book.author).forEach((name) => addPreference(authors, name, book, HIDDEN_AUTHOR_WEIGHT));
+        splitGenres(book.genre, book.subGenre).forEach((name) => addPreference(genres, name, book, HIDDEN_GENRE_WEIGHT));
     }
     return { authors, genres };
 };
@@ -72,7 +81,7 @@ const getSearches = (taste) => [
 
 const getReason = (source, seed) => {
     if (source === 'popular' || !seed) return 'Popular with bookmatcha readers';
-    if (source === 'readers') return `Readers who liked ${seed.title} also liked this`;
+    if (source === 'readers') return `Popular with readers who liked ${seed.title}`;
     if (source === 'genre') return `Similar to ${seed.title}`;
     return Number(seed.rating) >= 4 ? `Because you liked ${seed.title}` : `Because you added ${seed.title}`;
 };
@@ -148,14 +157,17 @@ const spreadOut = (books) => {
     return result;
 };
 
-const rank = (library, taste, suggestions) => {
-    const ownedIds = new Set(library.map((book) => book.bookId));
-    const ownedKeys = new Set(library.flatMap((book) => getBookKeys(book.title, book.author)));
+const rank = (library, taste, suggestions, hidden = []) => {
+    const excluded = [...library, ...hidden];
+    const excludedIds = new Set(excluded.map((book) => book.bookId));
+    const excludedKeys = new Set(excluded.flatMap((book) => getBookKeys(book.title, book.author)));
+    const hiddenAuthors = new Set(hidden.filter(({ reason }) => reason === 'author').map(({ author }) => normalize(getMainAuthor(author))).filter(Boolean));
     const found = new Map();
 
     for (const { book, source, seed, strength } of suggestions) {
         const keys = getBookKeys(book.title, book.author);
-        if (ownedIds.has(book.bookId) || keys.some((key) => ownedKeys.has(key))) continue;
+        if (excludedIds.has(book.bookId) || keys.some((key) => excludedKeys.has(key))) continue;
+        if (splitAuthors(book.author).some((name) => hiddenAuthors.has(normalize(name)))) continue;
 
         const points = SOURCE_WEIGHTS[source] * strength;
         const entry = keys.map((key) => found.get(key)).find(Boolean) || { book, points: {}, topPoints: 0 };
@@ -183,4 +195,4 @@ const rank = (library, taste, suggestions) => {
     return spreadOut(scored.sort((a, b) => b.score - a.score));
 };
 
-module.exports = { buildTaste, getSearches, fromSearch, fromReaders, fromPopular, rank };
+module.exports = { getMainAuthor, buildTaste, getSearches, fromSearch, fromReaders, fromPopular, rank };

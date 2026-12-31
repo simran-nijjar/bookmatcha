@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import api from '../api/api';
-import { BookRecommendations } from './BookRecommendations';
 import { BookResults } from './BookResults';
 import { UserAccount } from './UserAccount';
 import { UserBooks } from './UserBooks';
@@ -88,16 +87,4 @@ test('a new password is checked before anything is sent, then the boxes are clea
     expect(await screen.findByText('Your password was updated.')).toBeInTheDocument();
     expect(api.put).toHaveBeenCalledWith('users/password', { currentPassword, newPassword });
     expect(screen.getByLabelText('New password')).toHaveValue('');
-});
-
-test('recommendations show why each book was picked, 20 at a time', async () => {
-    const books = Array.from({ length: 21 }, (_, i) => ({ bookId: `b${i}`, title: `Book ${i}`, author: 'Ann', imageLink: '', reason: `Because you liked Dune ${i}`, averageRating: null, ratingCount: 0 }));
-    api.get.mockResolvedValue({ data: { personalized: true, books } });
-    open('/recommendations', <BookRecommendations />);
-
-    expect(await screen.findByText('Because you liked Dune 0')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Book 20/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('link', { name: /Book 20/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
 });

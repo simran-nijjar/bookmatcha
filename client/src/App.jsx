@@ -76,7 +76,7 @@ function App() {
                 <Route path="/search" element={<BookResults />} />
                 <Route path="/books/:id" element={<BookDetails isLoggedIn={isLoggedIn} />} />
                 <Route element={<RequireAuth isLoggedIn={isLoggedIn} />}>
-                    <Route path="/recommendations" element={<BookRecommendations />} />
+                    <Route path="/recommendations/hidden?" element={<BookRecommendations />} />
                     <Route path="/shelf/:shelfSlug?" element={<UserBooks />} />
                     <Route path="/review/:bookId" element={<ReviewRedirect />} />
                     <Route path="/friends" element={<Friends user={user} onRequestCountChange={setRequestCount} />} />

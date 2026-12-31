@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import api from '../api/api';
 import { SHELVES } from '../constants/shelves';
 import { getCover } from '../utils/covers';
 import { formatRating, formatWhen } from '../utils/format';
 import { getErrorMessage } from '../utils/friendActions';
+import { WANT_TO_READ, removeFromShelf, saveForLater } from '../utils/shelfActions';
 import { BookCover } from './BookCover';
 import { FormMessage } from './FormMessage';
 import { BookmarkIcon, StarIcon } from './Icons';
-import { toEntry } from './useMyBook';
 
 const ACTIONS = {
     reviewed: 'reviewed',
@@ -16,25 +15,9 @@ const ACTIONS = {
     started: 'started reading',
     read: 'added to their Read shelf',
 };
-const WANT_TO_READ = 'want_to_read';
 const MAX_REVIEW_LENGTH = 300;
 
 const getShelfName = ({ slug, name }) => SHELVES.find((shelf) => shelf.slug === slug)?.name ?? name;
-
-const saveForLater = async (bookId) => {
-    const [saved, shelves] = await Promise.all([api.get(`user-books/${bookId}`), api.get('shelves')]);
-    if (saved.data?.shelfSlug) return { slug: saved.data.shelfSlug, name: saved.data.shelfName };
-
-    const { mediaType, startDate, finishedDate } = toEntry(saved.data);
-    const { shelf_id: shelfId } = shelves.data.find(({ slug }) => slug === WANT_TO_READ);
-    await api.post('user-books', { bookId, shelfId, mediaType, startDate, finishedDate });
-    return { slug: WANT_TO_READ };
-};
-
-const removeSaved = async (bookId) => {
-    await api.delete(`user-books/${bookId}`);
-    return null;
-};
 
 const Review = ({ username, text }) => (
     <>
@@ -86,7 +69,7 @@ export const FriendActivity = ({ activity }) => {
         setFailed({});
         show(shelf ? null : { slug: WANT_TO_READ });
         try {
-            show(await (shelf ? removeSaved : saveForLater)(bookId));
+            show(await (shelf ? removeFromShelf : saveForLater)(bookId));
         } catch (error) {
             show(shelf);
             setFailed({ [key]: getErrorMessage(error) });

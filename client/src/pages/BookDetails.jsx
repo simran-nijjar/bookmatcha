@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import DOMPurify from 'dompurify';
 import api from '../api/api';
 import { BookCover } from '../components/BookCover';
 import { Field } from '../components/Field';
@@ -14,13 +13,9 @@ import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
 import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
 import { getCover } from '../utils/covers';
-import { countOf, formatRating, formatTime } from '../utils/format';
+import { getSynopsis } from '../utils/description';
+import { countOf, formatAverage, formatTime } from '../utils/format';
 
-const DESCRIPTION_HTML = {
-    ALLOWED_TAGS: ['b', 'strong', 'i', 'em', 'u', 'p', 'br', 'ul', 'ol', 'li'],
-    ALLOWED_ATTR: [],
-};
-const LONG_DESCRIPTION = 360;
 const MAX_REVIEW_LENGTH = 2000;
 
 const SORT_REVIEWS = {
@@ -32,15 +27,29 @@ const SORT_REVIEWS = {
 
 const Description = ({ html }) => {
     const [isOpen, setIsOpen] = useState(false);
-    if (!html) return <p className="muted">No description available.</p>;
+    const [isLong, setIsLong] = useState(false);
+    const container = useRef(null);
+    const paragraphs = useMemo(() => getSynopsis(html), [html]);
 
-    const isLong = html.length > LONG_DESCRIPTION;
+    useLayoutEffect(() => {
+        const element = container.current;
+        if (!element || isOpen) return;
+
+        const measure = () => setIsLong(element.scrollHeight > element.clientHeight + 1);
+        measure();
+        document.fonts?.ready.then(measure);
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [paragraphs, isOpen]);
+
+    if (paragraphs.length === 0) return <p className="muted">No description available.</p>;
+
     return (
         <>
-            <div
-                className={`description ${isLong && !isOpen ? 'description-short' : ''}`}
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html, DESCRIPTION_HTML) }}
-            />
+            <div ref={container} className={`description ${isOpen ? '' : 'description-short'}`}>
+                {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            </div>
             {isLong && (
                 <button type="button" className="text-button button-start" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
                     {isOpen ? 'Read less' : 'Read more'}
@@ -205,7 +214,7 @@ const BookPage = ({ id, isLoggedIn }) => {
                     {ratings.length > 0 ? (
                         <div className="rating book-rating">
                             <StarIcon size={18} />
-                            <strong>{formatRating(ratings.reduce((total, rating) => total + rating, 0) / ratings.length)}</strong>
+                            <strong>{formatAverage(ratings.reduce((total, rating) => total + rating, 0) / ratings.length)}</strong>
                             <span className="muted">{countOf(ratings.length, 'rating')}, {countOf(writtenReviews.length, 'review')}</span>
                         </div>
                     ) : !reviewsError && <p className="muted">No ratings yet</p>}

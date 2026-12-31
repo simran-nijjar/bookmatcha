@@ -373,8 +373,12 @@ textarea {
     cursor: not-allowed;
 }
 
-.text-button-danger,
-.text-button-danger:hover {
+.text-button-danger {
+    color: var(--muted);
+}
+
+.text-button-danger:enabled:hover,
+.text-button-danger:enabled:focus-visible {
     color: var(--error);
 }
 
@@ -423,6 +427,14 @@ textarea {
     color: var(--text);
     font-size: 16px;
     font-weight: 400;
+}
+
+.field select,
+.select {
+    padding-right: 38px;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2356635A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 14px center;
+    text-overflow: ellipsis;
+    appearance: none;
 }
 
 .field select {
@@ -792,25 +804,20 @@ img.cover {
 }
 
 .description {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
     font-size: 17px;
     line-height: 1.65;
     overflow-wrap: anywhere;
 }
 
-.description p,
-.description ul,
-.description ol {
-    margin: 0;
+.description p + p {
+    margin-top: 12px;
 }
 
 .description-short {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 5;
 }
 
 .shelf-picker,
@@ -896,6 +903,11 @@ img.cover {
     padding: 24px 0;
     border-top: 1px solid var(--line);
     overflow-wrap: anywhere;
+}
+
+.review:first-child {
+    padding-top: 0;
+    border-top: 0;
 }
 
 .review-heading {
@@ -1042,12 +1054,6 @@ img.cover {
 
 
 /* Small screens and motion */
-
-@media (max-width: 480px) {
-    .description-short {
-        -webkit-line-clamp: 8;
-    }
-}
 
 @media (max-width: 367px) {
     .book-grid {

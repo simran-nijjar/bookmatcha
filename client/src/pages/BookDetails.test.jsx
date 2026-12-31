@@ -76,5 +76,17 @@ test('visitors see reviews and a log in link, and unsafe descriptions are cleane
     expect(await screen.findByText('Good')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(screen.queryByLabelText('Shelf')).not.toBeInTheDocument();
-    expect(container.querySelector('.description').innerHTML).toBe('<b>Sand</b>');
+    expect(container.querySelector('.description').innerHTML).toBe('<p>Sand</p>');
+    expect(screen.getByText('4.0')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Read more' })).not.toBeInTheDocument();
+});
+
+test('Read more appears only when the text does not fit', async () => {
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    open(false);
+    const button = await screen.findByRole('button', { name: 'Read more' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Read less' })).toHaveAttribute('aria-expanded', 'true');
+    height.mockRestore();
 });

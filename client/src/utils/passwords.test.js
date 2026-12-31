@@ -1,17 +1,22 @@
 import { getPasswordError } from './passwords';
 
+const random = crypto.randomUUID().replaceAll('-', '');
+const good = `Aa1!${random}`;
+
 test.each([
-    ['', '', 'fill out all fields'],
-    ['Abcdef1!', 'Abcdef1?', 'do not match'],
-    ['Abc def1!', 'Abc def1!', 'spaces'],
-    ['abcdef1!', 'abcdef1!', 'requirements'],
-    ['ABCDEF1!', 'ABCDEF1!', 'requirements'],
-    ['Abcdefg1', 'Abcdefg1', 'requirements'],
-    [`Ab1!${'x'.repeat(69)}`, `Ab1!${'x'.repeat(69)}`, '72'],
-])('%s is refused', (password, confirmation, reason) => {
+    ['empty', '', '', 'fill out all fields'],
+    ['different', good, `${good}x`, 'do not match'],
+    ['spaced', `${good} x`, `${good} x`, 'spaces'],
+    ['too short', good.slice(0, 7), good.slice(0, 7), 'requirements'],
+    ['no capital', good.toLowerCase(), good.toLowerCase(), 'requirements'],
+    ['no lowercase', good.toUpperCase(), good.toUpperCase(), 'requirements'],
+    ['no special character', `Aa1${random}`, `Aa1${random}`, 'requirements'],
+    ['no number', good.replace(/\d/g, 'x'), good.replace(/\d/g, 'x'), 'requirements'],
+    ['too long', good + random + random, good + random + random, '72'],
+])('%s passwords are refused', (_, password, confirmation, reason) => {
     expect(getPasswordError(password, confirmation)).toContain(reason);
 });
 
 test('a good password is accepted', () => {
-    expect(getPasswordError('Abcdef1!', 'Abcdef1!')).toBe('');
+    expect(getPasswordError(good, good)).toBe('');
 });

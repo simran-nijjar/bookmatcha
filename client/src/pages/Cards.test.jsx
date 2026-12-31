@@ -69,23 +69,24 @@ test('names are saved together, and can be cleared', async () => {
 });
 
 test('a new password is checked before anything is sent, then the boxes are cleared', async () => {
+    const [currentPassword, newPassword] = [crypto.randomUUID(), `Aa1!${crypto.randomUUID()}`];
     api.post.mockResolvedValue({ status: 200 });
     api.put.mockResolvedValue({ status: 200 });
     open('/account', <UserAccount user={{ username: 'amy' }} />);
     const fill = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
     const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Update password' }));
 
-    fill('Current password', 'old');
-    fill('New password', 'Abcdef1!');
-    fill('Confirm password', 'Abcdef1');
+    fill('Current password', currentPassword);
+    fill('New password', newPassword);
+    fill('Confirm password', `${newPassword}x`);
     submit();
     expect(await screen.findByText('The passwords do not match.')).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
 
-    fill('Confirm password', 'Abcdef1!');
+    fill('Confirm password', newPassword);
     submit();
     expect(await screen.findByText('Your password was updated.')).toBeInTheDocument();
-    expect(api.put).toHaveBeenCalledWith('users/password', { currentPassword: 'old', newPassword: 'Abcdef1!' });
+    expect(api.put).toHaveBeenCalledWith('users/password', { currentPassword, newPassword });
     expect(screen.getByLabelText('New password')).toHaveValue('');
 });
 

@@ -11,6 +11,7 @@ const pool = mysql.createPool(
             port: process.env.MYSQLPORT,
             connectionLimit: 10,
             dateStrings: ['DATE'],
+            timezone: 'Z',
             ssl: process.env.MYSQL_SSL === 'false'
                 ? undefined
                 : { minVersion: 'TLSv1.2', rejectUnauthorized: true, verifyIdentity: true },
@@ -23,9 +24,16 @@ const pool = mysql.createPool(
             database: process.env.MYSQLDATABASE,
             port: process.env.MYSQLPORT || 3306,
             allowPublicKeyRetrieval: true,
-            dateStrings: ['DATE']
+            dateStrings: ['DATE'],
+            timezone: 'Z'
         }
 );
+
+pool.on('connection', (newConnection) => {
+    newConnection.query("SET time_zone = '+00:00'", (err) => {
+        if (err) logError('database.time_zone_failed', { code: err.code });
+    });
+});
 
 // Test the connection on startup
 pool.getConnection((err, connection) => {

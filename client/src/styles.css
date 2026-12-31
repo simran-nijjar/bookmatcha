@@ -1163,6 +1163,10 @@ img.cover {
     margin-top: -12px;
 }
 
+.review-note {
+    font-size: 15px;
+}
+
 .review-actions {
     justify-content: flex-start;
 }

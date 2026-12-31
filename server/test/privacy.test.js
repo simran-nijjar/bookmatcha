@@ -70,11 +70,21 @@ test('private pages need a login', async () => {
 });
 
 test('public reviews do not include private account details', async () => {
-    await owner.post('/api/reviews').send({ bookId: 'book1', rating: 4 }).expect(201);
+    await owner.post('/api/reviews').send({ bookId: 'book1', rating: 4, writtenReview: 'Good' }).expect(201);
     const [review] = (await newClient().get('/api/reviews?bookId=book1').expect(200)).body;
     assert.equal(review.user_name, 'owner');
     for (const field of ['email', 'password', 'user_id', 'reset_token']) {
         assert.equal(review[field], undefined, field);
     }
     await query('DELETE FROM reviews');
+});
+
+test('a rating without a written review does not say who gave it', async () => {
+    for (const writtenReview of ['', '   ']) {
+        await owner.post('/api/reviews').send({ bookId: 'book1', rating: 4, writtenReview }).expect(201);
+        const visitor = newClient();
+        assert.deepEqual((await visitor.get('/api/reviews?bookId=book1').expect(200)).body, [{ rating: '4.0' }]);
+        assert.deepEqual((await visitor.get('/api/pages/books/book1').expect(200)).body.reviews, [{ rating: '4.0' }]);
+        await query('DELETE FROM reviews');
+    }
 });

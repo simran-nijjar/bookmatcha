@@ -14,7 +14,7 @@ const getBook = (changes = {}, book = {}) => ({
     book: { bookId: 'b1', title: 'Red Rising', authors: ['Pierce Brown'], synopsis: ['Darrow is a Red & a miner.', 'He digs.'], imageLink: 'http://books.google.com/books/content?id=b1&zoom=1&edge=curl', isbn: '9780345539793', viewability: 'PARTIAL', ...book },
     reviews: [
         { BookReviewID: 1, user_name: 'amy', picture: null, rating: '5.0', written_review: 'Loved </script><script>alert(1)</script> it', created_at: '2026-12-30T23:30:00.000Z' },
-        { BookReviewID: 2, user_name: 'ben', picture: 'abc', rating: '4.0', written_review: '', created_at: '2026-12-29T12:00:00.000Z' },
+        { rating: '4.0' },
     ],
     mainBookId: 'b1', moreByAuthor: [card('b2', 'Golden Son')], similarBooks: [card('b3', 'Dune', 0)], hasSimilarPage: true, cacheSeconds: 0, ...changes,
 });

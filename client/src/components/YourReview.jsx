@@ -86,7 +86,8 @@ export const YourReview = ({ review, isOnShelf, onSave, onRemove }) => {
             <p className="success-text review-status" aria-live="polite">{message}</p>
             {isWriting ? (
                 <form className="form" onSubmit={(event) => run('post', post, event)}>
-                    <Field id="review" label="Your review" as="textarea" rows={5} maxLength={MAX_REVIEW_LENGTH} placeholder="What stayed with you?" value={draft} readOnly={busy !== null} onChange={(event) => setDraft(event.target.value)} />
+                    <Field id="review" label="Your review" as="textarea" rows={5} maxLength={MAX_REVIEW_LENGTH} placeholder="What stayed with you?" value={draft} readOnly={busy !== null} aria-describedby="review-note" onChange={(event) => setDraft(event.target.value)} />
+                    <p id="review-note" className="muted review-note">Your review, rating and username will be visible to everyone.</p>
                     <FormMessage error={error} />
                     <div className="form-actions review-actions">
                         <LoadingButton type="submit" isLoading={busy !== null} disabled={!draft.trim()} loadingText="Posting...">Post review</LoadingButton>

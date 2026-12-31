@@ -59,8 +59,8 @@ test('a book page has everything public in one reply, and nothing private', asyn
         synopsis: ['A desert planet and the family sent to rule it, until everything they were promised is taken from them in one night.'],
         imageLink: 'https://img/duneMain0001', isbn: '9780441172719', viewability: 'PARTIAL',
     });
-    assert.deepEqual(page.reviews.map(({ user_name, rating, written_review }) => [user_name, Number(rating), written_review]).sort(), [['amy', 5, 'Great worms'], ['ben', 4, '']]);
-    assert.deepEqual(Object.keys(page.reviews[0]).sort(), ['BookReviewID', 'created_at', 'picture', 'rating', 'user_name', 'written_review']);
+    assert.deepEqual(page.reviews.map(({ user_name, rating, written_review }) => [user_name, Number(rating), written_review]).sort(), [[undefined, 4, undefined], ['amy', 5, 'Great worms']].sort());
+    assert.deepEqual(Object.keys(page.reviews.find((review) => review.user_name)).sort(), ['BookReviewID', 'created_at', 'picture', 'rating', 'user_name', 'written_review']);
     assert.doesNotMatch(JSON.stringify(page), /@|2020-02|shelf|Secretname|user_id|userId/i);
 });
 

@@ -1,6 +1,7 @@
 const connection = require('../config/db');
 const { isValidBookId, isValidRating } = require('../utils/validation');
 const { logError } = require('../utils/log');
+const { toPublicReview } = require('../utils/publicReviews');
 
 const MAX_REVIEW_LENGTH = 2000;
 
@@ -143,7 +144,7 @@ exports.getBookReviews = (req, res) => {
         if (err) {
             return res.status(500).json({ message: "Error getting reviews for bookId: " + bookId });
         }
-        return res.status(200).json(result);
+        return res.status(200).json(result.map(toPublicReview));
     });
 };
 

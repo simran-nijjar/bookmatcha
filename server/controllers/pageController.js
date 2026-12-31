@@ -2,6 +2,7 @@ const connection = require('../config/db');
 const { searchBooks, getVolume, getSharedCacheSeconds, isMissingVolume, toBookRecord } = require('../utils/googleBooks');
 const { getMainAuthor, splitAuthors, splitGenres, fromSearch } = require('../utils/recommend');
 const { MIN_SIMILAR_BOOKS, groupEditions, uniqueEditions, getMoreByAuthor, getSimilar } = require('../utils/relatedBooks');
+const { toPublicReview } = require('../utils/publicReviews');
 const { getSynopsis } = require('../utils/synopsis');
 const { isValidBookId } = require('../utils/validation');
 const { logError } = require('../utils/log');
@@ -143,7 +144,7 @@ exports.getBookPage = async (req, res) => {
                 isbn: book.isbn || null,
                 viewability: google.volume?.accessInfo?.viewability ?? null,
             },
-            reviews,
+            reviews: reviews.map(toPublicReview),
             mainBookId: main?.bookId ?? bookId,
             moreByAuthor: moreByAuthor.map(toCard),
             similarBooks: similarBooks.map(toCard),

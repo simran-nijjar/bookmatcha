@@ -218,6 +218,7 @@ describe('rating and review', () => {
     test('a review needs text and a rating, and can be posted then edited', async () => {
         await open();
         press('Write a review');
+        expect(screen.getByLabelText('Your review')).toHaveAccessibleDescription('Your review, rating and username will be visible to everyone.');
         const text = screen.getByLabelText('Your review');
         expect(text).toHaveFocus();
         expect(button('Post review')).toBeDisabled();

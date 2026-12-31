@@ -134,5 +134,5 @@ test('changing a password sends an email about it', async () => {
     const user = await createUser('changer');
     const client = await logIn('changer');
     await client.put('/api/users/password').send({ currentPassword: PASSWORD, newPassword: randomPassword() }).expect(200);
-    assert.deepEqual([emails.at(-1).to, emails.at(-1).subject], [user.email, 'Your Bookmatcha password was changed']);
+    assert.deepEqual([emails.at(-1).to, emails.at(-1).subject], [user.email, 'Your password was changed']);
 });

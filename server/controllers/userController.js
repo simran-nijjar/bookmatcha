@@ -3,6 +3,7 @@ const connection = require('../config/db');
 const { generateAccessToken } = require('../utils/generateToken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
+const emailTemplates = require('../utils/emailTemplates');
 const { hashToken } = require('../utils/hashToken');
 const { isValidPassword } = require('../utils/validation');
 const { isSessionActive, deleteSession, deleteUserSessions, getSessionId } = require('../utils/sessions');
@@ -19,19 +20,12 @@ const MAX_NAME_LENGTH = 100;
 const REGISTER_SUCCESS_MESSAGE = "Registration successful. Please check your email to verify your account.";
 const unknownUserHash = bcrypt.hash(crypto.randomBytes(16).toString('hex'), saltRounds);
 
+const getName = (user) => user.first_name || user.user_name;
+
 const sendPasswordChangedEmail = async (savedUser) => {
     try {
         const user = decryptUser(savedUser);
-        await sendEmail({
-            to: user.email,
-            subject: 'Your Bookmatcha password was changed',
-            html: `
-                <h2>Your password was changed</h2>
-                <p>The password for your Bookmatcha account was just changed, and your other devices were logged out.</p>
-                <p>If this was you, there is nothing to do.</p>
-                <p>If this was not you, <a href="${process.env.FRONT_END_URL}/forgot-password">reset your password now</a> and change the password of your email account.</p>
-            `,
-        });
+        await sendEmail({ to: user.email, ...emailTemplates.passwordChangedEmail({ name: getName(user), time: new Date() }) });
     } catch (error) {
         logError('password.email_failed', { userId: savedUser.user_id });
     }
@@ -97,15 +91,8 @@ exports.register = (req, res) => {
                         return res.status(500).json({ message: "Error clearing expired account" });
                     }
                 } else {
-                    const existingAccountContent = `
-                        <h2>You already have a Bookmatcha account</h2>
-                        <p>Someone tried to sign up for Bookmatcha with this email address, but it already has an account.</p>
-                        <p>If this was you, <a href="${process.env.FRONT_END_URL}/login">log in</a> or <a href="${process.env.FRONT_END_URL}/forgot-password">reset your password</a>.</p>
-                        <p>If this was not you, you can ignore this email. Your account has not been changed.</p>
-                    `;
-
                     try {
-                        await sendEmail({ to: existingUser.email, subject: 'You already have a Bookmatcha account', html: existingAccountContent });
+                        await sendEmail({ to: existingUser.email, ...emailTemplates.existingAccountEmail({ name: getName(existingUser) }) });
                         return res.status(201).json({ message: REGISTER_SUCCESS_MESSAGE });
                     } catch (error) {
                         return res.status(500).json({ message: "Failed to send verification email" });
@@ -135,27 +122,8 @@ exports.register = (req, res) => {
                     return res.status(500).json({ message: "Error saving verification token" });
                 }
 
-                const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
-                const emailContent = `
-                    <h2>Welcome to Bookmatcha!</h2>
-                    <p>Hi ${username},</p>
-                    <p>Thanks for signing up. Please verify your email address by clicking the button below:</p>
-                    <p style="text-align:center;">
-                        <a href="${verifyUrl}" style="
-                            background-color: #44624a;
-                            color: white;
-                            padding: 10px 20px;
-                            text-decoration: none;
-                            border-radius: 5px;
-                            font-weight: bold;
-                        ">Verify Email</a>
-                    </p>
-                    <p>This link will expire in 24 hours.</p>
-                    <p>If you did not create an account, please ignore this email.</p>
-                `;
-
                 try {
-                    await sendEmail({ to: email, subject: 'Verify your Bookmatcha email', html: emailContent });
+                    await sendEmail({ to: email, ...emailTemplates.verifyEmail({ name: username, token: verificationToken }) });
                     logInfo('account.registered', { ip: req.ip, userId });
                     return res.status(201).json({ message: REGISTER_SUCCESS_MESSAGE });
                 } catch (error) {
@@ -223,25 +191,8 @@ exports.resendVerification = async (req, res) => {
     connection.query(updateQuery, [hashToken(verificationToken), tokenExpiry, user.user_id], async (err) => {
         if (err) return;
 
-        const verifyUrl = `${process.env.FRONT_END_URL}/verify-email?token=${verificationToken}`;
-        const emailContent = `
-            <h2>Verify your Bookmatcha email</h2>
-            <p>Click the button below to verify your email address:</p>
-            <p style="text-align:center;">
-                <a href="${verifyUrl}" style="
-                    background-color: #44624a;
-                    color: white;
-                    padding: 10px 20px;
-                    text-decoration: none;
-                    border-radius: 5px;
-                    font-weight: bold;
-                ">Verify Email</a>
-            </p>
-            <p>This link will expire in 24 hours.</p>
-        `;
-
         try {
-            await sendEmail({ to: user.email, subject: 'Verify your Bookmatcha email', html: emailContent });
+            await sendEmail({ to: user.email, ...emailTemplates.verifyEmail({ name: getName(user), token: verificationToken }) });
         } catch (error) {
             logError('account.verification_email_failed', { userId: user.user_id });
         }
@@ -514,28 +465,8 @@ exports.requestPasswordReset = async (req, res) => {
             return;
         }
 
-        const resetUrl = `${process.env.FRONT_END_URL}/reset-password?token=${resetToken}`;
-        const emailContent = `
-            <h2>Bookmatcha Password Reset Request</h2>
-            <p>Hello,</p>
-            <p>We received a request to reset the password for your Bookmatcha account. Click the button below to reset your password:</p>
-            <p style="text-align:center;">
-                <a href="${resetUrl}" style="
-                    background-color: #44624a;
-                    color: white;
-                    padding: 10px 20px;
-                    text-decoration: none;
-                    border-radius: 5px;
-                    font-weight: bold;
-                ">Reset Password</a>
-            </p>
-            <p>This link will expire in 1 hour.</p>
-            <p>If you did not request a password reset, please ignore this email.</p>
-            <p>Do not reply to this email. This email is not monitored.</p>
-        `;
-
         try {
-            await sendEmail({ to: user.email, subject: 'Bookmatcha Password Reset', html: emailContent });
+            await sendEmail({ to: user.email, ...emailTemplates.resetPasswordEmail({ name: getName(user), token: resetToken }) });
         } catch (error) {
             logError('password.reset_email_failed', { userId: user.user_id });
         }

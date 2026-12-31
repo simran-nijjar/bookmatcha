@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const connection = require('../config/db');
 const sendEmail = require('./sendEmail');
+const { loginCodeEmail } = require('./emailTemplates');
 const { inTransaction } = require('./inTransaction');
 
 const CODE_LENGTH_MS = 10 * 60 * 1000;
@@ -8,10 +9,6 @@ const RESEND_WAIT_MS = 60 * 1000;
 const SEND_WINDOW_MS = 60 * 60 * 1000;
 const MAX_SENDS_PER_WINDOW = 5;
 const MAX_ATTEMPTS = 5;
-
-const EMAIL_INTROS = {
-    login: 'Use this code to finish logging in to Bookmatcha:',
-};
 
 const hashCode = (userId, purpose, code) => (
     crypto.createHmac('sha256', process.env.ACCESS_SECRET).update(`two-factor:${userId}:${purpose}:${code}`).digest('hex')
@@ -62,17 +59,7 @@ const sendCode = async (user, purpose) => {
 
     if (result.status === 'sent') {
         try {
-            await sendEmail({
-                to: user.email,
-                subject: 'Your Bookmatcha code',
-                html: `
-                    <h2>Your Bookmatcha code</h2>
-                    <p>${EMAIL_INTROS[purpose]}</p>
-                    <p style="font-size: 32px; font-weight: bold; letter-spacing: 6px;">${code}</p>
-                    <p>It works once and expires in ${CODE_LENGTH_MS / 60000} minutes. Never share it with anyone.</p>
-                    <p>If you did not ask for this code, someone may know your password. <a href="${process.env.FRONT_END_URL}/forgot-password">Reset it now</a>.</p>
-                `,
-            });
+            await sendEmail({ to: user.email, ...loginCodeEmail({ code, minutes: CODE_LENGTH_MS / 60000 }) });
         } catch (error) {
             await connection.promise().query(
                 'UPDATE two_factor_codes SET code_hash = NULL, sent_at = NULL WHERE user_id = ? AND purpose = ? AND code_hash = ?',

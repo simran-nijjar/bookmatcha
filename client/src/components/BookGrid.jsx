@@ -7,7 +7,7 @@ export const BookGrid = ({ books }) => (
     <ul className="book-grid">
         {books.map((book, index) => (
             <li key={`${book.id}-${index}`}>
-                <Link to={`/books/${book.id}`} className="book-link">
+                <Link to={`/books/${book.id}`} className="book-link" rel={book.isUnrated ? 'nofollow' : undefined}>
                     <BookCover src={getCover(book.image, 360)} fallbackSrc={book.image} title={book.title} author={book.author} alt="" />
                     <span className="book-details">
                         <span className="book-title">{book.title}</span>

@@ -15,6 +15,7 @@
 - **Profile pictures** — Add a picture that shows next to your reviews
 - **Live Average Ratings** — Average ratings update in real time as users add or change their scores
 - **Recommendations** — Get book suggestions based on the authors and genres you rate highly and what similar readers liked, grouped by the reason, with the option to save them or hide books and authors you’re not interested in
+- **Search-friendly pages** — Book pages are sent as complete HTML, with related books and a sitemap
 - **Email Verification** — Account verification via email before login is permitted
 - **Password Reset** — Secure password reset flow via email link
 - **Responsive Design** — Optimized for both desktop and mobile

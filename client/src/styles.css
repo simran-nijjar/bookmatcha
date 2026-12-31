@@ -187,6 +187,10 @@ textarea {
     flex: none;
 }
 
+.page .search {
+    justify-content: flex-start;
+}
+
 .search input {
     flex: 1;
     min-width: 0;
@@ -863,6 +867,26 @@ img.cover {
     gap: 48px;
     min-width: 0;
     max-width: 720px;
+}
+
+.book-related {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: 48px;
+    min-width: 0;
+}
+
+.book-related:empty {
+    display: none;
+}
+
+.related-books {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
 }
 
 .book-section {

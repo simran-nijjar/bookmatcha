@@ -198,4 +198,4 @@ const rank = (library, taste, suggestions, hidden = []) => {
     return spreadOut(scored.sort((a, b) => b.score - a.score));
 };
 
-module.exports = { getMainAuthor, buildTaste, getSearches, fromSearch, fromReaders, fromPopular, rank };
+module.exports = { normalize, getMainAuthor, splitAuthors, splitGenres, getBookKeys, buildTaste, getSearches, fromSearch, fromReaders, fromPopular, rank };

@@ -3,7 +3,7 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
-    { ignores: ['dist'] },
+    { ignores: ['dist', 'dist-server'] },
     js.configs.recommended,
     {
         files: ['**/*.{js,jsx}'],
@@ -19,7 +19,7 @@ export default [
         },
     },
     {
-        files: ['*.config.js'],
+        files: ['*.config.js', 'ssr/**', 'api/**'],
         languageOptions: { globals: globals.node },
     },
 ];

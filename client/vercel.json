@@ -2,10 +2,48 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "trailingSlash": false,
+  "functions": {
+    "api/page.js": {
+      "maxDuration": 90
+    }
+  },
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/books/:id",
+      "destination": "/api/page?path=/books/:id"
+    },
+    {
+      "source": "/books/:id/similar",
+      "destination": "/api/page?path=/books/:id/similar"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/page?path=/sitemap.xml"
+    },
+    {
+      "source": "/:page(home|search|login|register|forgot-password|reset-password|verify-email|verify-email-sent|recommendations|shelf|friends|account)",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/recommendations/hidden",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/shelf/:slug",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/review/:bookId",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/readers/:username",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/readers/:username/:tab",
+      "destination": "/app.html"
     }
   ],
   "headers": [

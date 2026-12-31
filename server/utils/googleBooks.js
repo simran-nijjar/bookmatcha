@@ -2,6 +2,8 @@ const axios = require('axios');
 
 const BASE_URL = 'https://www.googleapis.com/books/v1/volumes';
 
+const VOLUME_ID_LENGTH = 12;
+
 const SEARCH_CACHE_TIME = 24 * 60 * 60 * 1000;
 const MAX_CACHED_SEARCHES = 300;
 const cachedSearches = new Map();
@@ -25,7 +27,8 @@ const requestBooks = async (key, path, params) => {
     const cacheTime = getCacheTime(response.headers);
     savedResponses.delete(key);
     if (cacheTime > 0) {
-        savedResponses.set(key, { data: response.data, expiresAt: Date.now() + cacheTime });
+        const isPrivate = /private/i.test(String(response.headers['cache-control']));
+        savedResponses.set(key, { data: response.data, expiresAt: Date.now() + cacheTime, isPrivate });
         if (savedResponses.size > MAX_SAVED_RESPONSES) {
             savedResponses.delete(savedResponses.keys().next().value);
         }
@@ -33,8 +36,10 @@ const requestBooks = async (key, path, params) => {
     return response.data;
 };
 
+const getKey = (path, params = {}) => JSON.stringify([path, params]);
+
 const getFromGoogle = (path, params = {}) => {
-    const key = JSON.stringify([path, params]);
+    const key = getKey(path, params);
     const saved = savedResponses.get(key);
     if (saved?.expiresAt > Date.now()) return Promise.resolve(saved.data);
 
@@ -66,7 +71,19 @@ const searchBooks = async (type, name) => {
     return volumes;
 };
 
-const getVolume = (bookId) => getFromGoogle(`/${encodeURIComponent(bookId)}`);
+const getVolumePath = (bookId) => `/${encodeURIComponent(bookId)}`;
+
+const getVolume = (bookId) => getFromGoogle(getVolumePath(bookId));
+
+const getSharedCacheSeconds = (bookId) => {
+    const saved = savedResponses.get(getKey(getVolumePath(bookId)));
+    return !saved || saved.isPrivate ? 0 : Math.max(0, Math.floor((saved.expiresAt - Date.now()) / 1000));
+};
+
+const isMissingVolume = (bookId, error) => {
+    const status = error.response?.status;
+    return status === 404 || (bookId.length !== VOLUME_ID_LENGTH && (status === 400 || status >= 500));
+};
 
 const getIsbn = ({ industryIdentifiers = [] }) => {
     const isbn = industryIdentifiers.find((id) => id.type === 'ISBN_13') || industryIdentifiers.find((id) => id.type === 'ISBN_10');
@@ -94,4 +111,4 @@ const toBookRecord = (volume) => {
     };
 };
 
-module.exports = { searchVolumes, searchBooks, getVolume, toBookRecord, getIsbn, getOpenLibraryCover };
+module.exports = { searchVolumes, searchBooks, getVolume, getSharedCacheSeconds, isMissingVolume, toBookRecord, getIsbn, getOpenLibraryCover };

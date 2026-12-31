@@ -1,3 +1,5 @@
+const { parse } = require('parse5');
+
 const BLOCK_TAGS = ['ADDRESS', 'ARTICLE', 'BLOCKQUOTE', 'DIV', 'DD', 'DL', 'DT', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'LI', 'OL', 'P', 'SECTION', 'TABLE', 'TR', 'UL'];
 const STYLED_TAGS = ['B', 'STRONG', 'I', 'EM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
 const HIDDEN_TAGS = ['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'IFRAME', 'TEXTAREA', 'TITLE'];
@@ -21,20 +23,22 @@ const getLines = (html) => {
 
     const visit = (node, isInStyle) => {
         for (const child of node.childNodes) {
-            if (child.nodeType === Node.TEXT_NODE) {
-                lines.at(-1).push({ text: child.textContent, isStyled: isInStyle });
-            } else if (child.nodeName === 'BR') {
+            const name = child.nodeName.toUpperCase();
+            if (name === '#TEXT') {
+                lines.at(-1).push({ text: child.value, isStyled: isInStyle });
+            } else if (name === 'BR') {
                 lines.push([]);
-            } else if (child.nodeType === Node.ELEMENT_NODE && !HIDDEN_TAGS.includes(child.nodeName)) {
-                const isBlock = BLOCK_TAGS.includes(child.nodeName);
+            } else if (child.tagName && !HIDDEN_TAGS.includes(name)) {
+                const isBlock = BLOCK_TAGS.includes(name);
                 if (isBlock) lines.push([], []);
-                visit(child, isInStyle || STYLED_TAGS.includes(child.nodeName));
+                visit(child, isInStyle || STYLED_TAGS.includes(name));
                 if (isBlock) lines.push([], []);
             }
         }
     };
 
-    visit(new DOMParser().parseFromString(source, 'text/html').body, false);
+    const page = parse(source).childNodes.find((node) => node.nodeName === 'html');
+    visit(page.childNodes.find((node) => node.nodeName === 'body'), false);
     return lines;
 };
 
@@ -47,7 +51,7 @@ const getBlocks = (lines) => {
     return blocks.filter((block) => hasWords(getText(block)));
 };
 
-export const getSynopsis = (html) => {
+const getSynopsis = (html) => {
     if (typeof html !== 'string') return [];
 
     const lines = getLines(html);
@@ -61,3 +65,5 @@ export const getSynopsis = (html) => {
         ?? [choices[1], choices[3]].find((paragraphs) => paragraphs.length > 0)
         ?? [];
 };
+
+module.exports = { getSynopsis };

@@ -3,6 +3,7 @@ import { BookCover } from '../components/BookCover';
 import { usePageTitle } from '../components/usePageTitle';
 import { FEATURED_BOOKS } from '../constants/featuredBooks';
 import { getCover } from '../utils/covers';
+import { HOME_TITLE } from '../utils/pageInfo';
 
 const COVER_COLUMNS = [FEATURED_BOOKS.slice(0, 2), FEATURED_BOOKS.slice(2, 4), FEATURED_BOOKS.slice(4, 6)];
 
@@ -13,7 +14,7 @@ const STEPS = [
 ];
 
 export const LandingPage = () => {
-    usePageTitle();
+    usePageTitle(HOME_TITLE, { isWhole: true });
 
     return (
         <main className="page landing">

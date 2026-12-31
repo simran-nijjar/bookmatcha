@@ -4,6 +4,7 @@ const userController = require('../controllers/userController');
 const twoFactorController = require('../controllers/twoFactorController');
 const pictureController = require('../controllers/pictureController');
 const auth = require('../middleware/auth');
+const { skipVisitors } = auth;
 const { loginLimiter, passwordLimiter, emailLimiter, registerLimiter, codeLimiter, codeEmailLimiter, pictureLimiter } = require('../middleware/rateLimits');
 
 router.post('/', registerLimiter, userController.register);
@@ -15,7 +16,7 @@ router.post('/reset-password', passwordLimiter, userController.resetPassword);
 
 router.post('/validate-password', auth, passwordLimiter, userController.validatePassword);
 router.put('/password', auth, passwordLimiter, userController.updatePassword);
-router.get('/userid', auth, userController.getUserInformation);
+router.get('/userid', skipVisitors, auth, userController.getUserInformation);
 router.put('/userid', auth, userController.updateUserInformation);
 router.get('/picture', auth, pictureController.getMyPicture);
 router.put('/picture', auth, pictureLimiter, express.raw({ type: 'image/jpeg', limit: '100kb' }), pictureController.saveMyPicture);

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useEarlyFailure } from './useEarlyFailure';
 
 const STYLES = [
     { background: '#1F3A4D', ink: '#F2F5F0', accent: '#7FB2C4', art: 'waves', face: 'serif' },
@@ -75,6 +76,8 @@ const PlainCover = ({ title, author, alt }) => (
 export const BookCover = ({ src, fallbackSrc, title, author, alt = title, isPlain = false, ...imageProps }) => {
     const [failed, setFailed] = useState([]);
     const source = [src, fallbackSrc].find((link) => link && !failed.includes(link));
+    const markFailed = () => setFailed([...failed, source]);
+    const image = useEarlyFailure(markFailed);
 
     if (!source && isPlain) {
         return <PlainCover title={title} author={author} alt={alt} />;
@@ -86,11 +89,12 @@ export const BookCover = ({ src, fallbackSrc, title, author, alt = title, isPlai
 
     return (
         <img
+            ref={image}
             src={source.replace(/^http:/, 'https:')}
             alt={alt}
             className="cover"
             loading="lazy"
-            onError={() => setFailed([...failed, source])}
+            onError={markFailed}
             {...imageProps}
         />
     );

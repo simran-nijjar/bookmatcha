@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build",
+    "build": "node ssr/build.js",
     "test": "vitest run",
     "dev": "vite",
     "preview": "vite preview",

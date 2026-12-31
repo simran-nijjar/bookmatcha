@@ -88,6 +88,14 @@ test('an invite link survives logging in', async () => {
     expect(await screen.findByLabelText('Their username')).toHaveValue('dan');
 });
 
+test('unknown pages say so instead of going home', async () => {
+    mockApi({ loggedIn: false });
+    openApp('/nothing-here');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/nothing-here');
+    expect(screen.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
+});
+
 test('Log out in the account menu ends the session on the server', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockApi({ loggedIn: true });

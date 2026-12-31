@@ -1,11 +1,16 @@
 import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import './styles.css';
 import App from './App';
+import { readPageData, wasLoggedIn } from './utils/pageData';
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+const container = document.getElementById('root');
+const isOpeningHome = window.location.pathname === '/' && wasLoggedIn();
+const pageData = isOpeningHome ? null : readPageData();
+const app = <React.StrictMode><App pageData={pageData} /></React.StrictMode>;
+
+if (pageData?.path === window.location.pathname) {
+  hydrateRoot(container, app);
+} else {
+  createRoot(container).render(app);
+}

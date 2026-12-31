@@ -4,7 +4,7 @@ const app = express();
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
-const { apiLimiter, writeLimiter } = require('./middleware/rateLimits');
+const { apiLimiter, pageLimiter, writeLimiter } = require('./middleware/rateLimits');
 const { logRequests, blockBanned, checkOrigin, handleNotFound, handleErrors } = require('./middleware/security');
 
 const corsOptions = {
@@ -27,6 +27,7 @@ app.get('/', (req, res) => {
 app.use(logRequests);
 app.use(cors(corsOptions));
 app.use(blockBanned);
+app.use('/api/pages', pageLimiter, require('./routes/pageRoutes'));
 app.use('/api', apiLimiter);
 app.use(checkOrigin);
 app.use(['/api/reviews', '/api/shelves', '/api/user-books', '/api/reading-sessions', '/api/friends', '/api/blocks', '/api/recommendations'], writeLimiter);

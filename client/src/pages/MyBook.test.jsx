@@ -36,7 +36,7 @@ beforeEach(() => {
     entry = null;
     api.get.mockImplementation(async (url) => ({
         data: {
-            'google-books/books/b1': { id: 'b1', volumeInfo: { title: 'Dune', authors: ['Frank'] } },
+            'pages/books/b1': { book: { bookId: 'b1', title: 'Dune', authors: ['Frank'], synopsis: [], imageLink: '' }, reviews: [], mainBookId: 'b1', moreByAuthor: [], similarBooks: [], hasSimilarPage: false },
             shelves: SHELVES,
             'user-books/b1': entry,
             'reviews/books/user': review ? [review] : [],

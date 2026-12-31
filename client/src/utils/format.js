@@ -1,6 +1,6 @@
 const DATE_FORMAT = { year: 'numeric', month: 'short', day: 'numeric' };
 
-export const formatTime = (time) => new Date(time).toLocaleDateString(undefined, DATE_FORMAT);
+export const formatTime = (time, locale, timeZone) => new Date(time).toLocaleDateString(locale, { ...DATE_FORMAT, timeZone });
 
 const getMidnight = (time) => new Date(time).setHours(0, 0, 0, 0);
 

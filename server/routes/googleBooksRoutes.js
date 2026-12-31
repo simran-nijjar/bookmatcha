@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { searchLimiter } = require('../middleware/rateLimits');
-const { searchVolumes, getVolume } = require('../utils/googleBooks');
+const { searchVolumes, getVolume, isMissingVolume } = require('../utils/googleBooks');
 const { isValidBookId } = require('../utils/validation');
 
 const maxResults = 20;
@@ -71,6 +71,9 @@ router.get('/books/:bookId', async (req, res) => {
     try {
         res.json(await getVolume(bookId));
     } catch (error) {
+        if (isMissingVolume(bookId, error)) {
+            return res.status(404).json({ message: "Book not found" });
+        }
         res.status(500).json({ message: "Failed to fetch book details" });
     }
 });

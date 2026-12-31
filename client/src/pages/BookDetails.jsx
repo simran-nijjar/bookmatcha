@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import api from '../api/api';
 import { BookCover } from '../components/BookCover';
@@ -6,16 +6,19 @@ import { GoogleBooksLink } from '../components/GoogleBooksLink';
 import { StarIcon } from '../components/Icons';
 import { ProfilePicture } from '../components/ProfilePicture';
 import { Rating } from '../components/Rating';
+import { RelatedBooks } from '../components/RelatedBooks';
+import { ReviewDate } from '../components/ReviewDate';
 import { ReadingDetails } from '../components/ReadingDetails';
 import { ShelfButton } from '../components/ShelfButton';
 import { YourReview } from '../components/YourReview';
 import { useMyBook } from '../components/useMyBook';
 import { usePageTitle } from '../components/usePageTitle';
 import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
-import { getCover, getVolumeCover } from '../utils/covers';
-import { getSynopsis } from '../utils/description';
-import { countOf, formatAverage, formatTime } from '../utils/format';
+import { getCover } from '../utils/covers';
+import { countOf, formatAverage } from '../utils/format';
+import { getAverage, getBookTitle } from '../utils/pageInfo';
 import { getPictureUrl } from '../utils/pictures';
+import { NotFound } from './NotFound';
 
 const SHELVES_WITHOUT_DETAILS = [null, 'want_to_read'];
 
@@ -26,13 +29,12 @@ const SORT_REVIEWS = {
     lowest: (a, b) => a.rating - b.rating,
 };
 
-const Description = ({ html }) => {
+const Description = ({ paragraphs }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isLong, setIsLong] = useState(false);
     const container = useRef(null);
-    const paragraphs = useMemo(() => getSynopsis(html), [html]);
 
-    useLayoutEffect(() => {
+    useEffect(() => {
         const element = container.current;
         if (!element || isOpen) return;
 
@@ -44,6 +46,7 @@ const Description = ({ html }) => {
         return () => observer.disconnect();
     }, [paragraphs, isOpen]);
 
+    if (!paragraphs) return <p className="muted">The description could not be loaded. Please try again later.</p>;
     if (paragraphs.length === 0) return <p className="muted">No description available.</p>;
 
     return (
@@ -88,7 +91,7 @@ const ReaderReviews = ({ reviews, friends }) => {
                                     </>
                                 ) : <strong>{review.user_name}</strong>}
                                 <Rating rating={review.rating} />
-                                <span className="muted">{formatTime(review.created_at)}</span>
+                                <span className="muted"><ReviewDate time={review.created_at} /></span>
                             </div>
                             <p className="review-text">{review.written_review}</p>
                         </article>
@@ -99,50 +102,58 @@ const ReaderReviews = ({ reviews, friends }) => {
     );
 };
 
-const BookPage = ({ id, isLoggedIn }) => {
+const BookPage = ({ id, isLoggedIn, initialPage }) => {
     const location = useLocation();
-    const [book, setBook] = useState(null);
-    const [bookError, setBookError] = useState('');
-    const [reviews, setReviews] = useState([]);
+    const [page, setPage] = useState(initialPage ?? undefined);
+    const [pageError, setPageError] = useState('');
+    const [reviews, setReviews] = useState(initialPage?.reviews ?? []);
     const [friends, setFriends] = useState([]);
     const [reviewsError, setReviewsError] = useState('');
-    usePageTitle(book?.volumeInfo?.title);
+    usePageTitle(page?.isMissing ? null : page && getBookTitle(page.book));
 
     const loadReviews = useCallback(async () => {
         try {
-            const [reviewsRes, friendNames] = await Promise.all([
-                api.get('reviews', { params: { bookId: id } }),
-                isLoggedIn ? api.get('friends').then(({ data }) => data.friends.map(({ username }) => username)).catch(() => []) : [],
-            ]);
-            setReviews(reviewsRes.data);
-            setFriends(friendNames);
+            const { data } = await api.get('reviews', { params: { bookId: id } });
+            setReviews(data);
             setReviewsError('');
         } catch {
             setReviewsError('Reviews could not be loaded. Please try again later.');
         }
-    }, [id, isLoggedIn]);
+    }, [id]);
 
     useEffect(() => {
-        api.get(`google-books/books/${id}`)
-            .then((res) => setBook(res.data))
-            .catch((err) => setBookError(err.response?.status === 404 ? 'We couldn’t find that book.' : 'This book could not be loaded. Please try again later.'));
-        loadReviews();
-    }, [id, loadReviews]);
+        if (initialPage) return;
+        api.get(`pages/books/${id}`)
+            .then(({ data }) => {
+                setPage(data);
+                setReviews(data.reviews);
+            })
+            .catch((err) => (err.response?.data?.code === 'page_not_found' ? setPage({ isMissing: true }) : setPageError('This book could not be loaded. Please try again later.')));
+    }, [id, initialPage]);
+
+    useEffect(() => {
+        if (!isLoggedIn) return;
+        api.get('friends').then(({ data }) => setFriends(data.friends.map(({ username }) => username))).catch(() => {});
+        if (initialPage) loadReviews();
+    }, [isLoggedIn, initialPage, loadReviews]);
 
     const { mine, hasFailed, saveEntry, removeFromShelf, saveReview, removeReview } = useMyBook(id, isLoggedIn, loadReviews);
 
-    if (bookError) {
-        return <main className="page"><p className="error-text" role="alert">{bookError}</p></main>;
+    if (pageError) {
+        return <main className="page"><p className="error-text" role="alert">{pageError}</p></main>;
     }
 
-    if (!book) {
+    if (!page) {
         return <main className="loading" role="status"><div className="loading-spinner" /><p>Loading book...</p></main>;
     }
 
-    const { title = 'Untitled', authors, description } = book.volumeInfo || {};
-    const cover = getVolumeCover(book.volumeInfo);
-    const author = authors?.join(', ') || 'Unknown author';
-    const ratings = reviews.map((review) => Number(review.rating)).filter((rating) => rating > 0);
+    if (page.isMissing) {
+        return <NotFound title="We couldn’t find that book" text="It may have been removed, or the address is wrong. Try searching for it." />;
+    }
+
+    const { title, authors, synopsis, imageLink: cover, viewability } = page.book;
+    const author = authors.join(', ') || 'Unknown author';
+    const { average, ratingCount, reviewCount } = getAverage(reviews);
     const writtenReviews = reviews.filter((review) => review.written_review?.trim());
 
     return (
@@ -165,15 +176,15 @@ const BookPage = ({ id, isLoggedIn }) => {
                         <h1>{title}</h1>
                         <p className="book-byline">{author}</p>
                     </div>
-                    {ratings.length > 0 ? (
+                    {average !== null ? (
                         <div className="rating book-rating">
                             <StarIcon size={18} />
-                            <strong>{formatAverage(ratings.reduce((total, rating) => total + rating, 0) / ratings.length)}</strong>
-                            <span className="muted">{countOf(ratings.length, 'rating')}, {countOf(writtenReviews.length, 'review')}</span>
+                            <strong>{formatAverage(average)}</strong>
+                            <span className="muted">{countOf(ratingCount, 'rating')}, {countOf(reviewCount, 'review')}</span>
                         </div>
                     ) : !reviewsError && <p className="muted">No ratings yet</p>}
-                    <Description html={description} />
-                    <GoogleBooksLink bookId={id} title={title} viewability={book.accessInfo?.viewability} />
+                    <Description paragraphs={synopsis} />
+                    <GoogleBooksLink bookId={id} title={title} viewability={viewability} />
                 </section>
 
                 {mine && <YourReview review={mine.review} isOnShelf={mine.entry.shelfSlug !== null} onSave={saveReview} onRemove={removeReview} />}
@@ -191,11 +202,16 @@ const BookPage = ({ id, isLoggedIn }) => {
                     ? <section className="book-section"><p className="error-text" role="alert">{reviewsError}</p></section>
                     : <ReaderReviews reviews={writtenReviews} friends={friends} />}
             </div>
+
+            <div className="book-related">
+                <RelatedBooks title={authors.length > 0 ? `More by ${authors[0]}` : 'More by this author'} books={page.moreByAuthor} />
+                <RelatedBooks title="Books like this" books={page.similarBooks} more={page.hasSimilarPage && { to: `/books/${page.mainBookId}/similar`, text: `See all books like ${title}` }} />
+            </div>
         </main>
     );
 };
 
-export const BookDetails = ({ isLoggedIn }) => {
+export const BookDetails = ({ isLoggedIn, initialPage }) => {
     const { id } = useParams();
-    return <BookPage key={id} id={id} isLoggedIn={isLoggedIn} />;
+    return <BookPage key={id} id={id} isLoggedIn={isLoggedIn} initialPage={initialPage} />;
 };

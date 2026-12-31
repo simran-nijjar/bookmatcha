@@ -36,3 +36,8 @@ module.exports = function (req, res, next) {
         return next();
     });
 };
+
+module.exports.skipVisitors = (req, res, next) => {
+    const hasLogin = req.headers['authorization'] || req.cookies?.token || req.cookies?.refreshToken;
+    return req.query.optional && !hasLogin ? res.status(200).json(null) : next();
+};

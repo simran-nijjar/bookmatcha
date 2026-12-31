@@ -6,6 +6,7 @@ import { BookDetails } from './BookDetails';
 vi.mock('../api/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 
 let readerReviews;
+let moreByAuthor;
 
 const open = (isLoggedIn = true) => render(
     <MemoryRouter initialEntries={['/books/b1']}>
@@ -15,9 +16,13 @@ const open = (isLoggedIn = true) => render(
 
 beforeEach(() => {
     vi.clearAllMocks();
+    moreByAuthor = [];
     readerReviews = [{ BookReviewID: 1, user_name: 'bea', rating: '4.0', written_review: 'Good', created_at: '2026-12-30T12:00:00Z' }];
     api.get.mockImplementation(async (url) => ({
-        data: url === 'google-books/books/b1' ? { id: 'b1', volumeInfo: { title: 'Dune', authors: ['Frank'], description: '<b>Sand</b><img src=x onerror=alert(1)>' } }
+        data: url === 'pages/books/b1' ? {
+            book: { bookId: 'b1', title: 'Dune', authors: ['Frank'], synopsis: ['Sand <img src=x onerror=alert(1)>'], imageLink: '', isbn: null, viewability: null },
+            reviews: readerReviews, mainBookId: 'b1', moreByAuthor, similarBooks: [], hasSimilarPage: false,
+        }
             : url === 'user-books/b1' ? null
                 : ['shelves', 'reviews/books/user'].includes(url) ? []
                     : url === 'friends' ? { friends: [{ username: 'cat' }, { username: 'dan' }], received: [{ username: 'eve' }], sent: [] }
@@ -33,14 +38,32 @@ test('a book without reviews invites the first one', async () => {
     expect(await screen.findByText('No reviews yet. If you’ve read it, yours could be the first.')).toBeInTheDocument();
 });
 
-test('visitors see reviews and a log in link, and unsafe descriptions are cleaned', async () => {
+test('visitors see reviews and a log in link, and unsafe descriptions stay text', async () => {
     const { container } = open(false);
     expect(await screen.findByText('Good')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('button', { name: 'Want to read' })).not.toBeInTheDocument();
-    expect(container.querySelector('.description').innerHTML).toBe('<p>Sand</p>');
+    expect(container.querySelector('.description').innerHTML).toBe('<p>Sand &lt;img src=x onerror=alert(1)&gt;</p>');
     expect(screen.getByText('4.0')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Read more' })).not.toBeInTheDocument();
+});
+
+test('related books are real links, and only rated ones are followed by search engines', async () => {
+    moreByAuthor = [{ bookId: 'b2', title: 'Messiah', author: 'Frank', imageLink: '', averageRating: 4, ratingCount: 2 }, { bookId: 'b3', title: 'Children', author: 'Frank', imageLink: '', averageRating: null, ratingCount: 0 }];
+    open(false);
+    expect(await screen.findByRole('heading', { name: 'More by Frank' })).toBeInTheDocument();
+    const [rated, unrated] = [/Messiah/, /Children/].map((name) => screen.getByRole('link', { name }));
+    expect(rated).toHaveAttribute('href', '/books/b2');
+    expect(rated).not.toHaveAttribute('rel');
+    expect(unrated).toHaveAttribute('rel', 'nofollow');
+    expect(screen.queryByRole('heading', { name: 'Books like this' })).not.toBeInTheDocument();
+    expect(document.title).toBe('Dune by Frank: Ratings and Reviews | bookmatcha');
+});
+
+test.each([[{ status: 404, data: { code: 'page_not_found' } }, 'We couldn’t find that book'], [{ status: 404, data: { message: 'Not found' } }, 'This book could not be loaded. Please try again later.'], [{ status: 503, data: {} }, 'This book could not be loaded. Please try again later.']])('%j shows "%s"', async (response, text) => {
+    api.get.mockRejectedValue({ response });
+    open(false);
+    expect(await screen.findByText(text)).toBeInTheDocument();
 });
 
 test('Read more appears only when the text does not fit', async () => {

@@ -36,6 +36,7 @@ body {
 
 h1,
 h2,
+h3,
 p {
     margin: 0;
 }
@@ -202,6 +203,7 @@ textarea {
 }
 
 .avatar {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
@@ -217,6 +219,28 @@ textarea {
     font-weight: 600;
     text-transform: uppercase;
     cursor: pointer;
+}
+
+.avatar .request-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    box-shadow: 0 0 0 2px var(--surface);
+}
+
+.request-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--green);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
 }
 
 .avatar-current {
@@ -251,7 +275,7 @@ textarea {
     list-style: none;
 }
 
-.account-menu li + li {
+.account-menu li:last-child {
     margin-top: 6px;
     padding-top: 6px;
     border-top: 1px solid var(--line);
@@ -261,6 +285,7 @@ textarea {
 .account-menu li button {
     display: flex;
     align-items: center;
+    gap: 8px;
     width: 100%;
     min-height: 44px;
     padding: 0 16px;
@@ -1030,6 +1055,75 @@ img.cover {
 .settings-content {
     flex: 1 1 300px;
     max-width: 440px;
+}
+
+
+/* Friends */
+
+.settings-content h3 {
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.settings-content h3:first-child {
+    margin-top: 0;
+}
+
+.settings-content > .form-message {
+    margin-bottom: 16px;
+}
+
+.people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.people li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    padding: 14px 0;
+}
+
+.people li + li {
+    border-top: 1px solid var(--line);
+}
+
+.people li:first-child {
+    padding-top: 0;
+}
+
+.people li:last-child {
+    padding-bottom: 0;
+}
+
+.person {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.person strong {
+    font-weight: 600;
+}
+
+.person span,
+.people-note {
+    font-size: 14px;
+}
+
+.person-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
 }
 
 

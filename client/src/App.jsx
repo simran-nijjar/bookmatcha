@@ -8,6 +8,7 @@ import { BookDetails } from './pages/BookDetails';
 import { BookRecommendations } from './pages/BookRecommendations';
 import { BookResults } from './pages/BookResults';
 import { ForgotPassword } from './pages/ForgotPassword';
+import { Friends } from './pages/Friends';
 import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
@@ -34,12 +35,19 @@ const ReviewRedirect = () => <Navigate to={`/books/${useParams().bookId}`} repla
 function App() {
     const [user, setUser] = useState(null);
     const [authLoading, setAuthLoading] = useState(true);
+    const [requestCount, setRequestCount] = useState(0);
+    const isLoggedIn = user !== null;
 
     const loadUser = async () => setUser((await api.get('users/userid')).data);
 
     useEffect(() => {
         loadUser().catch(() => setUser(null)).finally(() => setAuthLoading(false));
     }, []);
+
+    useEffect(() => {
+        if (!isLoggedIn) return;
+        api.get('friends').then(({ data }) => setRequestCount(data.received.length)).catch(() => {});
+    }, [isLoggedIn]);
 
     const handleLogin = () => loadUser().catch(() => setUser({}));
 
@@ -57,12 +65,10 @@ function App() {
         return <LoadingScreen />;
     }
 
-    const isLoggedIn = user !== null;
-
     return (
         <BrowserRouter>
             <ScrollToTop />
-            <Header user={user} onLogout={handleLogout} />
+            <Header user={user} requestCount={requestCount} onLogout={handleLogout} />
             <Routes>
                 <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <LandingPage />} />
                 <Route path="/home" element={<HomePage isLoggedIn={isLoggedIn} />} />
@@ -72,6 +78,7 @@ function App() {
                     <Route path="/recommendations" element={<BookRecommendations />} />
                     <Route path="/shelf/:shelfSlug?" element={<UserBooks />} />
                     <Route path="/review/:bookId" element={<ReviewRedirect />} />
+                    <Route path="/friends" element={<Friends user={user} onRequestCountChange={setRequestCount} />} />
                     <Route path="/account" element={<UserAccount user={user} onUserChange={setUser} />} />
                 </Route>
                 <Route path="/login" element={<Login onLogin={handleLogin} />} />

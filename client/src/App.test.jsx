@@ -12,6 +12,9 @@ const mockApi = ({ loggedIn }) => {
         if (url === 'google-books/search') {
             return Promise.resolve({ data: { items: [{ id: 'b1', volumeInfo: { title: 'Dune' } }], hasMore: false } });
         }
+        if (url === 'friends') {
+            return Promise.resolve({ data: { friends: [], received: [{ username: 'ben' }, { username: 'cat' }], sent: [] } });
+        }
         return Promise.resolve({ data: [] });
     });
     api.post.mockResolvedValue({ status: 200, data: { email: 'a***@example.com', resendIn: 60 } });
@@ -44,7 +47,7 @@ test('sends logged-out visitors to login, then back to the page they wanted', as
 
     expect(await screen.findByRole('heading', { name: 'My bookshelf' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/shelf/reading');
-    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('a');
+    expect(screen.getByRole('button', { name: /^Account menu/ })).toHaveTextContent('a');
     expect(api.post).toHaveBeenCalledWith('users/login', { username: 'amy', password });
     expect(api.post).toHaveBeenCalledWith('users/login/verify', { code: '012345' });
 });
@@ -71,7 +74,7 @@ test('Log out in the account menu ends the session on the server', async () => {
     mockApi({ loggedIn: true });
     openApp('/account');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu, 2 friend requests' }));
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('users/logout'));
     vi.restoreAllMocks();

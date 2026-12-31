@@ -4,7 +4,7 @@ import SearchBar from './SearchBar';
 
 const PAGES_WITHOUT_LOGIN = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/verify-email-sent'];
 
-export const Header = ({ user, onLogout }) => {
+export const Header = ({ user, requestCount, onLogout }) => {
     const { pathname } = useLocation();
     const initial = [...(user?.firstName || user?.username || '?')][0];
 
@@ -20,7 +20,7 @@ export const Header = ({ user, onLogout }) => {
                         </nav>
                         <div className="header-tools">
                             <SearchBar />
-                            <AccountMenu initial={initial} onLogout={onLogout} />
+                            <AccountMenu initial={initial} requestCount={requestCount} onLogout={onLogout} />
                         </div>
                     </>
                 ) : !PAGES_WITHOUT_LOGIN.includes(pathname) && (

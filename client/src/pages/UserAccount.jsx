@@ -5,19 +5,10 @@ import { FormMessage } from '../components/FormMessage';
 import { LoadingButton } from '../components/LoadingButton';
 import { PageHeading } from '../components/PageHeading';
 import { PasswordFields } from '../components/PasswordFields';
+import { Settings } from '../components/Settings';
 import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
 import { getPasswordError } from '../utils/passwords';
-
-const Settings = ({ title, text, children }) => (
-    <section className="settings">
-        <div className="settings-heading">
-            <h2>{title}</h2>
-            <p className="muted">{text}</p>
-        </div>
-        <div className="settings-content">{children}</div>
-    </section>
-);
 
 const PASSWORD_ERRORS = {
     400: 'Your current password is not correct.',

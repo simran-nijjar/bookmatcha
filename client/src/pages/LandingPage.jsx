@@ -1,12 +1,10 @@
 import { Link } from 'react-router';
-import { DrawnCover } from '../components/BookCover';
+import { BookCover } from '../components/BookCover';
 import { usePageTitle } from '../components/usePageTitle';
+import { FEATURED_BOOKS } from '../constants/featuredBooks';
+import { getCover } from '../utils/covers';
 
-const COVER_COLUMNS = [
-    [{ title: 'Low Orbit Gardens', author: 'Dara Quill', styleIndex: 1 }, { title: 'What the Orchard Kept', author: 'Lio Fenn', styleIndex: 8 }],
-    [{ title: 'The Ninth Lantern', author: 'Suri Malkovan', styleIndex: 4 }, { title: 'Tidewright', author: 'Edda Roux', styleIndex: 7 }],
-    [{ title: 'Greenglass', author: 'Pia Lindqvist', styleIndex: 11 }, { title: 'Ordinary Thunder', author: 'Cal Brisbois', styleIndex: 5 }],
-];
+const COVER_COLUMNS = [FEATURED_BOOKS.slice(0, 2), FEATURED_BOOKS.slice(2, 4), FEATURED_BOOKS.slice(4, 6)];
 
 const STEPS = [
     { title: 'Rate', text: 'Give the books you’ve finished a star rating, and a review if you like.' },
@@ -25,10 +23,24 @@ export const LandingPage = () => {
                     <p className="muted">Rate what you’ve read, and bookmatcha will find what to read next.</p>
                     <Link to="/register" className="button button-large">Create an account</Link>
                 </div>
-                <div className="hero-covers" aria-hidden="true">
-                    {COVER_COLUMNS.map((covers) => (
-                        <div key={covers[0].title} className="hero-column">
-                            {covers.map((cover) => <DrawnCover key={cover.title} {...cover} />)}
+                <div className="hero-covers">
+                    {COVER_COLUMNS.map((books) => (
+                        <div key={books[0].id} className="hero-column">
+                            {books.map(({ id, title, author, coverUrl }) => (
+                                <Link key={id} to={`/books/${id}`} className="hero-book">
+                                    <BookCover
+                                        src={getCover(coverUrl, 560)}
+                                        fallbackSrc={coverUrl}
+                                        title={title}
+                                        author={author}
+                                        alt={`${title} by ${author}`}
+                                        width={200}
+                                        height={300}
+                                        loading="eager"
+                                        isPlain
+                                    />
+                                </Link>
+                            ))}
                         </div>
                     ))}
                 </div>

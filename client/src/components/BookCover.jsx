@@ -54,8 +54,8 @@ const ART = {
 
 const getStyleIndex = (text) => [...text].reduce((hash, character) => (hash * 31 + character.codePointAt(0)) >>> 0, 7) % STYLES.length;
 
-export const DrawnCover = ({ title, author, styleIndex = getStyleIndex(title) }) => {
-    const style = STYLES[styleIndex];
+const DrawnCover = ({ title, author }) => {
+    const style = STYLES[getStyleIndex(title)];
     return (
         <div className="cover cover-art" aria-hidden="true" style={{ background: style.background, color: style.ink }}>
             <svg viewBox="0 0 200 300" fill="none">{ART[style.art](style)}</svg>
@@ -65,9 +65,20 @@ export const DrawnCover = ({ title, author, styleIndex = getStyleIndex(title) })
     );
 };
 
-export const BookCover = ({ src, fallbackSrc, title, author, alt = title }) => {
+const PlainCover = ({ title, author, alt }) => (
+    <div className="cover cover-art cover-plain" role="img" aria-label={alt}>
+        <div className="cover-title">{title}</div>
+        <div className="cover-author">{author}</div>
+    </div>
+);
+
+export const BookCover = ({ src, fallbackSrc, title, author, alt = title, isPlain = false, ...imageProps }) => {
     const [failed, setFailed] = useState([]);
     const source = [src, fallbackSrc].find((link) => link && !failed.includes(link));
+
+    if (!source && isPlain) {
+        return <PlainCover title={title} author={author} alt={alt} />;
+    }
 
     if (!source) {
         return <DrawnCover title={title || 'No title'} author={author} />;
@@ -80,6 +91,7 @@ export const BookCover = ({ src, fallbackSrc, title, author, alt = title }) => {
             className="cover"
             loading="lazy"
             onError={() => setFailed([...failed, source])}
+            {...imageProps}
         />
     );
 };

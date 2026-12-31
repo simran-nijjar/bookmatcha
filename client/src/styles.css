@@ -578,6 +578,7 @@ textarea {
 }
 
 img.cover {
+    height: auto;
     background: var(--green-pale);
     object-fit: cover;
 }
@@ -612,6 +613,12 @@ img.cover {
     line-height: 1.08;
     letter-spacing: -0.02em;
     -webkit-line-clamp: 4;
+}
+
+.cover-plain {
+    background: var(--green-pale);
+    color: var(--text);
+    font-family: var(--serif);
 }
 
 .cover-title-long {
@@ -1007,6 +1014,11 @@ img.cover {
     display: flex;
     flex-direction: column;
     gap: 20px;
+}
+
+.hero-book {
+    display: block;
+    border-radius: 4px;
 }
 
 .hero-column:first-child {

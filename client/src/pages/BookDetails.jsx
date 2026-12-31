@@ -110,9 +110,10 @@ const YourReview = ({ bookId, savedReview, onBeforeSave, onUpdate }) => {
     );
 };
 
-const ReaderReviews = ({ reviews }) => {
+const ReaderReviews = ({ reviews, friends }) => {
     const [sortBy, setSortBy] = useState('newest');
-    const sortedReviews = [...reviews].sort(SORT_REVIEWS[sortBy]);
+    const isFriend = (review) => friends.includes(review.user_name);
+    const sortedReviews = [...reviews].sort((a, b) => isFriend(b) - isFriend(a) || SORT_REVIEWS[sortBy](a, b));
 
     return (
         <section className="book-section">
@@ -129,7 +130,12 @@ const ReaderReviews = ({ reviews }) => {
                     {sortedReviews.map((review) => (
                         <article key={review.BookReviewID} className="review">
                             <div className="review-heading">
-                                <strong>{review.user_name}</strong>
+                                {isFriend(review) ? (
+                                    <>
+                                        <Link to={`/readers/${review.user_name}`}>{review.user_name}</Link>
+                                        <span className="friend-label">Friend</span>
+                                    </>
+                                ) : <strong>{review.user_name}</strong>}
                                 <Rating rating={review.rating} />
                                 <span className="muted">{formatTime(review.created_at)}</span>
                             </div>
@@ -147,6 +153,7 @@ const BookPage = ({ id, isLoggedIn }) => {
     const [book, setBook] = useState(null);
     const [bookError, setBookError] = useState('');
     const [reviews, setReviews] = useState([]);
+    const [friends, setFriends] = useState([]);
     const [reviewsError, setReviewsError] = useState('');
     const [mine, setMine] = useState(null);
     const isInDatabase = useRef(false);
@@ -154,12 +161,17 @@ const BookPage = ({ id, isLoggedIn }) => {
 
     const loadReviews = useCallback(async () => {
         try {
-            setReviews((await api.get('reviews', { params: { bookId: id } })).data);
+            const [reviewsRes, friendNames] = await Promise.all([
+                api.get('reviews', { params: { bookId: id } }),
+                isLoggedIn ? api.get('friends').then(({ data }) => data.friends.map(({ username }) => username)).catch(() => []) : [],
+            ]);
+            setReviews(reviewsRes.data);
+            setFriends(friendNames);
             setReviewsError('');
         } catch {
             setReviewsError('Reviews could not be loaded. Please try again later.');
         }
-    }, [id]);
+    }, [id, isLoggedIn]);
 
     const loadMine = useCallback(async () => {
         const [review, entry] = await Promise.all([
@@ -236,7 +248,7 @@ const BookPage = ({ id, isLoggedIn }) => {
 
                 {reviewsError
                     ? <section className="book-section"><p className="error-text" role="alert">{reviewsError}</p></section>
-                    : <ReaderReviews reviews={writtenReviews} />}
+                    : <ReaderReviews reviews={writtenReviews} friends={friends} />}
             </div>
         </main>
     );

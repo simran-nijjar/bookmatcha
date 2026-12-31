@@ -1014,8 +1014,23 @@ img.cover {
     font-size: 14px;
 }
 
-.review-heading > strong {
+.review-heading > strong,
+.review-heading > a {
     font-size: 15px;
+    font-weight: 600;
+}
+
+.review-heading > a {
+    padding: 10px 0;
+    margin: -10px 0;
+}
+
+.friend-label {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--green-pale);
+    color: var(--green-dark);
+    font-size: 12px;
     font-weight: 600;
 }
 

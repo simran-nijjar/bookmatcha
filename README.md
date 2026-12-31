@@ -28,7 +28,7 @@
 | Frontend | React, Vite, JSX, CSS |
 | Backend | Node.js, Express.js |
 | Database | MySQL (TiDB Cloud in production) |
-| External API | Google Books API |
+| External APIs | Google Books API, Open Library Covers |
 | Auth | JWT (httpOnly cookies) |
 | Email | Resend |
 | Hosting | Vercel (frontend), Render (backend) |

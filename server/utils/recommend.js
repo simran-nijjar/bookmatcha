@@ -1,3 +1,5 @@
+const { getIsbn } = require('./googleBooks');
+
 const MAX_AUTHORS = 5;
 const MAX_GENRES = 3;
 const MAX_RECOMMENDATIONS = 60;
@@ -95,6 +97,7 @@ const toCandidate = (volume) => {
         imageLink: (info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '').replace(/^http:/, 'https:'),
         genres: splitGenres(...(info.categories || [])),
         language: info.language,
+        isbn: getIsbn(info),
         googleRating: info.averageRating,
         googleRatingCount: info.ratingsCount,
     };

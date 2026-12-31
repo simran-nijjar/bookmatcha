@@ -6,12 +6,47 @@ const SEARCH_CACHE_TIME = 24 * 60 * 60 * 1000;
 const MAX_CACHED_SEARCHES = 300;
 const cachedSearches = new Map();
 
-const searchVolumes = async (q, startIndex, maxResults, options = {}) => {
-    const response = await axios.get(BASE_URL, {
-        params: { ...options, q, startIndex, maxResults, key: process.env.GOOGLE_BOOKS_API_KEY },
+const MAX_SAVED_RESPONSES = 500;
+const savedResponses = new Map();
+const runningRequests = new Map();
+
+const getCacheTime = (headers) => {
+    const cacheControl = String(headers?.['cache-control'] ?? '').toLowerCase();
+    if (/no-store|no-cache/.test(cacheControl)) return 0;
+    const maxAge = Number(cacheControl.match(/max-age=(\d+)/)?.[1] ?? 0);
+    return Math.max(0, maxAge - (Number(headers?.age) || 0)) * 1000;
+};
+
+const requestBooks = async (key, path, params) => {
+    const response = await axios.get(`${BASE_URL}${path}`, {
+        params: { ...params, key: process.env.GOOGLE_BOOKS_API_KEY },
         timeout: 10000,
     });
-    return response.data.items || [];
+    const cacheTime = getCacheTime(response.headers);
+    savedResponses.delete(key);
+    if (cacheTime > 0) {
+        savedResponses.set(key, { data: response.data, expiresAt: Date.now() + cacheTime });
+        if (savedResponses.size > MAX_SAVED_RESPONSES) {
+            savedResponses.delete(savedResponses.keys().next().value);
+        }
+    }
+    return response.data;
+};
+
+const getFromGoogle = (path, params = {}) => {
+    const key = JSON.stringify([path, params]);
+    const saved = savedResponses.get(key);
+    if (saved?.expiresAt > Date.now()) return Promise.resolve(saved.data);
+
+    if (!runningRequests.has(key)) {
+        runningRequests.set(key, requestBooks(key, path, params).finally(() => runningRequests.delete(key)));
+    }
+    return runningRequests.get(key);
+};
+
+const searchVolumes = async (q, startIndex, maxResults, options = {}) => {
+    const data = await getFromGoogle('', { ...options, q, startIndex, maxResults });
+    return data.items || [];
 };
 
 const searchBooks = async (type, name) => {
@@ -31,30 +66,32 @@ const searchBooks = async (type, name) => {
     return volumes;
 };
 
-const getVolume = async (bookId) => {
-    const response = await axios.get(`${BASE_URL}/${encodeURIComponent(bookId)}`, {
-        params: { key: process.env.GOOGLE_BOOKS_API_KEY },
-        timeout: 10000,
-    });
-    return response.data;
+const getVolume = (bookId) => getFromGoogle(`/${encodeURIComponent(bookId)}`);
+
+const getIsbn = ({ industryIdentifiers = [] }) => {
+    const isbn = industryIdentifiers.find((id) => id.type === 'ISBN_13') || industryIdentifiers.find((id) => id.type === 'ISBN_10');
+    return isbn?.identifier?.slice(0, 20) || null;
 };
+
+const getOpenLibraryCover = (isbn) => (
+    /^([0-9]{13}|[0-9]{9}[0-9X])$/.test(isbn ?? '') ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false` : ''
+);
 
 const toBookRecord = (volume) => {
     const info = volume.volumeInfo || {};
-    const identifiers = info.industryIdentifiers || [];
     const categories = info.categories || [];
-    const isbn = identifiers.find(id => id.type === 'ISBN_13') || identifiers.find(id => id.type === 'ISBN_10');
+    const isbn = getIsbn(info);
     const imageLink = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '';
 
     return {
         bookId: volume.id,
         title: (info.title || 'Untitled').slice(0, 255),
         author: (info.authors?.join(', ') || 'Unknown').slice(0, 255),
-        imageLink: imageLink.replace(/^http:/, 'https:'),
+        imageLink: imageLink.replace(/^http:/, 'https:') || getOpenLibraryCover(isbn),
         genre: (categories[0]?.split('/')[1]?.trim() || 'Unknown').slice(0, 100),
         subGenre: (categories.map(c => c.split('/')[2]?.trim()).filter(Boolean).join(',') || 'Unknown').slice(0, 100),
-        isbn: isbn?.identifier?.slice(0, 20) || null,
+        isbn,
     };
 };
 
-module.exports = { searchVolumes, searchBooks, getVolume, toBookRecord };
+module.exports = { searchVolumes, searchBooks, getVolume, toBookRecord, getIsbn, getOpenLibraryCover };

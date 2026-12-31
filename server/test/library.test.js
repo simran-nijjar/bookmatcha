@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const axios = require('axios');
 const { setUp, query, newClient, createUser, logIn, createBook, getShelf } = require('./helpers');
 
 let reader;
@@ -182,4 +183,43 @@ test('book search checks its input', async () => {
     for (const search of ['', 'query=a&startIndex=-1', 'query=a&startIndex=1.5', `query=${'a'.repeat(201)}`]) {
         await visitor.get(`/api/google-books/search?${search}`).expect(400);
     }
+});
+
+test('Google replies are only reused for as long as Google allows', async () => {
+    const visitor = newClient();
+    const original = axios.get;
+    let calls = 0;
+    const count = async (headers, send) => {
+        calls = 0;
+        axios.get = async (url) => {
+            calls += 1;
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            return { data: { id: url.split('/').pop(), volumeInfo: {} }, headers };
+        };
+        await send();
+        return calls;
+    };
+    const twice = (id) => async () => {
+        for (let i = 0; i < 2; i++) await visitor.get(`/api/google-books/books/${id}`).expect(200);
+    };
+    try {
+        assert.equal(await count({ 'cache-control': 'private, max-age=60' }, twice('kept')), 1);
+        assert.equal(await count({ 'cache-control': 'private, max-age=60', age: '60' }, twice('old')), 2);
+        assert.equal(await count({ 'cache-control': 'private, max-age=0, must-revalidate' }, twice('expired')), 2);
+        assert.equal(await count({ 'cache-control': 'no-store, max-age=60' }, twice('never')), 2);
+        assert.equal(await count({}, twice('unknown')), 2);
+        assert.equal(await count({}, () => Promise.all([1, 2].map(() => visitor.get('/api/google-books/books/together').expect(200)))), 1);
+    } finally {
+        axios.get = original;
+    }
+});
+
+test('Open Library is only used for covers Google does not have', () => {
+    const { toBookRecord } = require('../utils/googleBooks');
+    const getImage = (volumeInfo) => toBookRecord({ id: 'x', volumeInfo }).imageLink;
+    const industryIdentifiers = [{ type: 'ISBN_10', identifier: '044117271X' }, { type: 'ISBN_13', identifier: '9780441172719' }];
+    assert.equal(getImage({ industryIdentifiers, imageLinks: { thumbnail: 'http://img/a' } }), 'https://img/a');
+    assert.equal(getImage({ industryIdentifiers }), 'https://covers.openlibrary.org/b/isbn/9780441172719-L.jpg?default=false');
+    assert.equal(getImage({ industryIdentifiers: [{ type: 'ISBN_13', identifier: '../../evil' }] }), '');
+    assert.equal(getImage({}), '');
 });

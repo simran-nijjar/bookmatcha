@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation, useParams } from 'react-router';
 import api from '../api/api';
 import { BookCover } from '../components/BookCover';
+import { GoogleBooksLink } from '../components/GoogleBooksLink';
 import { StarIcon } from '../components/Icons';
 import { ProfilePicture } from '../components/ProfilePicture';
 import { Rating } from '../components/Rating';
@@ -11,7 +12,7 @@ import { YourReview } from '../components/YourReview';
 import { useMyBook } from '../components/useMyBook';
 import { usePageTitle } from '../components/usePageTitle';
 import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
-import { getCover } from '../utils/covers';
+import { getCover, getVolumeCover } from '../utils/covers';
 import { getSynopsis } from '../utils/description';
 import { countOf, formatAverage, formatTime } from '../utils/format';
 import { getPictureUrl } from '../utils/pictures';
@@ -138,7 +139,8 @@ const BookPage = ({ id, isLoggedIn }) => {
         return <main className="loading" role="status"><div className="loading-spinner" /><p>Loading book...</p></main>;
     }
 
-    const { title = 'Untitled', authors, description, imageLinks } = book.volumeInfo || {};
+    const { title = 'Untitled', authors, description } = book.volumeInfo || {};
+    const cover = getVolumeCover(book.volumeInfo);
     const author = authors?.join(', ') || 'Unknown author';
     const ratings = reviews.map((review) => Number(review.rating)).filter((rating) => rating > 0);
     const writtenReviews = reviews.filter((review) => review.written_review?.trim());
@@ -146,7 +148,7 @@ const BookPage = ({ id, isLoggedIn }) => {
     return (
         <main className="book-page">
             <aside className="book-side">
-                <BookCover src={getCover(imageLinks?.thumbnail, 560)} fallbackSrc={imageLinks?.thumbnail} title={title} author={author} alt={`Cover of ${title}`} />
+                <BookCover src={getCover(cover, 560)} fallbackSrc={cover} title={title} author={author} alt={`Cover of ${title}`} />
                 {mine && (
                     <div>
                         <ShelfButton shelves={mine.shelves} shelfSlug={mine.entry.shelfSlug} onChange={(shelfSlug) => saveEntry({ shelfSlug })} onRemove={removeFromShelf} />
@@ -171,6 +173,7 @@ const BookPage = ({ id, isLoggedIn }) => {
                         </div>
                     ) : !reviewsError && <p className="muted">No ratings yet</p>}
                     <Description html={description} />
+                    <GoogleBooksLink bookId={id} title={title} viewability={book.accessInfo?.viewability} />
                 </section>
 
                 {mine && <YourReview review={mine.review} isOnShelf={mine.entry.shelfSlug !== null} onSave={saveReview} onRemove={removeReview} />}

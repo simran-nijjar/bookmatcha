@@ -6,6 +6,7 @@ import { PageHeading } from '../components/PageHeading';
 import { Pagination } from '../components/Pagination';
 import { fetchResults } from '../components/SearchUtilities';
 import { usePageTitle } from '../components/usePageTitle';
+import { getVolumeCover } from '../utils/covers';
 import { countOf } from '../utils/format';
 
 export function BookResults() {
@@ -83,7 +84,7 @@ export function BookResults() {
                                 id,
                                 title: volumeInfo.title,
                                 author: volumeInfo.authors?.join(', ') || 'Unknown author',
-                                image: volumeInfo.imageLinks?.thumbnail,
+                                image: getVolumeCover(volumeInfo),
                                 rating: ratings[id]?.AverageRating,
                                 ratingCount: ratings[id]?.RatingCount,
                             }))} />

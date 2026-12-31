@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router';
 import api from './api/api';
+import { BookCredits } from './components/BookCredits';
 import { Header } from './components/Header';
 import { LoadingScreen } from './components/LoadingScreen';
 import { RequireAuth } from './components/RequireAuth';
@@ -91,6 +92,7 @@ function App() {
                 <Route path="/verify-email" element={<VerifyEmail />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            <BookCredits />
         </BrowserRouter>
     );
 }

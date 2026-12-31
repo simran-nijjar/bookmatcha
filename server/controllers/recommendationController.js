@@ -1,5 +1,5 @@
 const connection = require('../config/db');
-const { searchBooks } = require('../utils/googleBooks');
+const { searchBooks, getOpenLibraryCover } = require('../utils/googleBooks');
 const { getMainAuthor, buildTaste, getSearches, fromSearch, fromReaders, fromPopular, rank } = require('../utils/recommend');
 
 const LIBRARY_QUERY = `
@@ -99,8 +99,8 @@ exports.getRecommendations = async (req, res) => {
         const ratings = await getAverageRatings(ranked.map((book) => book.bookId));
         return res.status(200).json({
             personalized: searches.length > 0,
-            books: ranked.map(({ bookId, title, author, imageLink, reason }) => ({
-                bookId, title, author, mainAuthor: getMainAuthor(author), imageLink, reason, averageRating: ratings.get(bookId)?.average ?? null, ratingCount: ratings.get(bookId)?.total ?? 0,
+            books: ranked.map(({ bookId, title, author, imageLink, isbn, reason }) => ({
+                bookId, title, author, mainAuthor: getMainAuthor(author), imageLink: imageLink || getOpenLibraryCover(isbn), reason, averageRating: ratings.get(bookId)?.average ?? null, ratingCount: ratings.get(bookId)?.total ?? 0,
             })),
         });
     } catch {

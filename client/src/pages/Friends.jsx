@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import api from '../api/api';
 import { Field } from '../components/Field';
 import { FormMessage } from '../components/FormMessage';
@@ -7,63 +8,19 @@ import { PageHeading } from '../components/PageHeading';
 import { Settings } from '../components/Settings';
 import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
+import { FRIEND_ACTIONS, getErrorMessage } from '../utils/friendActions';
 
-const getErrorMessage = (error) => error.response?.data?.message || 'Something went wrong. Please try again later.';
-
-const ACTIONS = {
-    accept: {
-        label: 'Accept',
-        loadingText: 'Accepting...',
-        className: 'button',
-        send: (username) => api.put(`friends/requests/${username}`),
-        success: (username) => `You and ${username} are now friends.`,
-    },
-    decline: {
-        label: 'Decline',
-        loadingText: 'Declining...',
-        send: (username) => api.delete(`friends/requests/${username}`),
-        success: (username) => `You declined ${username}’s request.`,
-    },
-    cancel: {
-        label: 'Cancel',
-        loadingText: 'Cancelling...',
-        send: (username) => api.delete(`friends/requests/${username}`),
-        success: (username) => `Your request to ${username} was cancelled.`,
-    },
-    remove: {
-        label: 'Remove',
-        loadingText: 'Removing...',
-        question: (username) => `Remove ${username} from your friends? You’ll no longer see each other’s shelves.`,
-        send: (username) => api.delete(`friends/${username}`),
-        success: (username) => `${username} is no longer your friend.`,
-    },
-    block: {
-        label: 'Block',
-        loadingText: 'Blocking...',
-        className: 'text-button text-button-danger',
-        question: (username) => `Block ${username}? They won’t be able to see your shelves or send you requests. Reviews you post on book pages are still public.`,
-        send: (username) => api.post('blocks', { username }),
-        success: (username) => `${username} is blocked.`,
-    },
-    unblock: {
-        label: 'Unblock',
-        loadingText: 'Unblocking...',
-        send: (username) => api.delete(`blocks/${username}`),
-        success: (username) => `${username} is no longer blocked.`,
-    },
-};
-
-const People = ({ people, actions, note, busy, onAction }) => (
+const People = ({ people, actions, note, isLinked = false, busy, onAction }) => (
     <ul className="people">
         {people.map(({ username }) => (
             <li key={username}>
                 <div className="person">
-                    <strong>{username}</strong>
+                    {isLinked ? <Link to={`/readers/${username}`}>{username}</Link> : <strong>{username}</strong>}
                     {note && <span id={`note-${username}`} className="muted">{note}</span>}
                 </div>
                 <div className="person-actions">
                     {actions.map((name) => {
-                        const { label, loadingText, className = 'text-button' } = ACTIONS[name];
+                        const { label, loadingText, className = 'text-button' } = FRIEND_ACTIONS[name];
                         return (
                             <LoadingButton
                                 key={name}
@@ -127,13 +84,13 @@ export const Friends = ({ user, onRequestCountChange }) => {
         }
         const isSent = await change('add', async () => {
             const { data } = await api.post('friends/requests', { username: name });
-            return data.status === 'accepted' ? ACTIONS.accept.success(data.username) : `Your request was sent to ${data.username}.`;
+            return data.status === 'accepted' ? FRIEND_ACTIONS.accept.success(data.username) : `Your request was sent to ${data.username}.`;
         });
         if (isSent) setUsername('');
     };
 
     const handleAction = (section, heading) => (name, person) => {
-        const { question, send, success } = ACTIONS[name];
+        const { question, send, success } = FRIEND_ACTIONS[name];
         if (question && !window.confirm(question(person))) return;
 
         run(`${name}-${person}`, async () => {
@@ -177,7 +134,7 @@ export const Friends = ({ user, onRequestCountChange }) => {
                     <Settings title="Your friends" text="They can see your shelves, ratings and reviews." headingRef={friendsHeading}>
                         <FormMessage {...status.friends} />
                         {lists.friends.length > 0
-                            ? <People people={lists.friends} actions={['remove', 'block']} busy={busy} onAction={handleAction('friends', friendsHeading)} />
+                            ? <People people={lists.friends} actions={['remove', 'block']} isLinked busy={busy} onAction={handleAction('friends', friendsHeading)} />
                             : <p className="muted">No friends yet. Add someone by their username to get started.</p>}
                     </Settings>
 

@@ -12,6 +12,7 @@ import { Friends } from './pages/Friends';
 import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
+import { Reader } from './pages/Reader';
 import { Register } from './pages/Register';
 import { ResetPassword } from './pages/ResetPassword';
 import { UserAccount } from './pages/UserAccount';
@@ -79,6 +80,7 @@ function App() {
                     <Route path="/shelf/:shelfSlug?" element={<UserBooks />} />
                     <Route path="/review/:bookId" element={<ReviewRedirect />} />
                     <Route path="/friends" element={<Friends user={user} onRequestCountChange={setRequestCount} />} />
+                    <Route path="/readers/:username/:tab?" element={<Reader user={user} />} />
                     <Route path="/account" element={<UserAccount user={user} onUserChange={setUser} />} />
                 </Route>
                 <Route path="/login" element={<Login onLogin={handleLogin} />} />

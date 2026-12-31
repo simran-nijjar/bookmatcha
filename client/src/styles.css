@@ -1114,6 +1114,11 @@ img.cover {
     font-weight: 600;
 }
 
+.person a {
+    padding: 10px 0;
+    font-weight: 600;
+}
+
 .person span,
 .people-note {
     font-size: 14px;
@@ -1124,6 +1129,57 @@ img.cover {
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 20px;
+}
+
+
+/* A friend's page */
+
+.reader-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 32px;
+    overflow-wrap: anywhere;
+}
+
+.reader-reviews {
+    max-width: 720px;
+}
+
+.reader-review {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 20px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+.reader-review:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.reader-review-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.reader-review h2 {
+    font-size: 20px;
+}
+
+.reader-review h2 a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.reader-review h2 a:hover {
+    color: var(--green);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 

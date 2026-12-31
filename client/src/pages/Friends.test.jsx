@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import api from '../api/api';
 import { Friends } from './Friends';
 
@@ -10,7 +11,7 @@ const onRequestCountChange = vi.fn();
 const people = (...names) => names.map((username) => ({ username }));
 
 const open = async () => {
-    render(<Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />);
+    render(<Friends user={{ username: 'amy' }} onRequestCountChange={onRequestCountChange} />, { wrapper: MemoryRouter });
     await screen.findByRole('heading', { name: 'Add a friend' });
 };
 const section = (name) => within(screen.getByRole('heading', { name }).closest('section'));
@@ -30,7 +31,7 @@ test('shows friends, requests and blocked people', async () => {
     await open();
     expect(section('Requests').getByText('ben')).toBeInTheDocument();
     expect(section('Requests').getByText('cat')).toBeInTheDocument();
-    expect(section('Your friends').getByText('dan')).toBeInTheDocument();
+    expect(section('Your friends').getByRole('link', { name: 'dan' })).toHaveAttribute('href', '/readers/dan');
     expect(section('Blocked').getByText('eve')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Accept ben' })).toHaveAccessibleDescription('They’ll see your shelves, ratings and reviews.');
     expect(onRequestCountChange).toHaveBeenLastCalledWith(1);

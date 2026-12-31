@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import api from '../api/api';
+import { BookRecommendations } from './BookRecommendations';
 import { BookResults } from './BookResults';
 import { UserAccount } from './UserAccount';
 import { UserBooks } from './UserBooks';
@@ -53,4 +54,16 @@ test('account boxes have labels, and names can be saved', async () => {
     fireEvent.submit(screen.getByLabelText('First name').closest('form'));
     expect(await screen.findByText('First name updated successfully!')).toBeInTheDocument();
     expect(api.put).toHaveBeenCalledWith('users/userid', { firstName: 'Amy' });
+});
+
+test('recommendations show why each book was picked, 20 at a time', async () => {
+    const books = Array.from({ length: 21 }, (_, i) => ({ bookId: `b${i}`, title: `Book ${i}`, author: 'Ann', imageLink: '', reason: `Because you liked Dune ${i}`, averageRating: null }));
+    api.get.mockResolvedValue({ data: { personalized: true, books } });
+    open('/recommendations', <BookRecommendations />);
+
+    expect(await screen.findByText('Because you liked Dune 0')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Book 20' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('button', { name: 'Book 20' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
 });

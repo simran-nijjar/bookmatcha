@@ -27,6 +27,7 @@ app.use('/api/google-books', require('./routes/googleBooksRoutes'));
 app.use('/api/shelves', require('./routes/shelfRoutes'));
 app.use('/api/user-books', require('./routes/userBookRoutes'));
 app.use('/api/reading-sessions', require('./routes/readingSessionRoutes'));
+app.use('/api/recommendations', require('./routes/recommendationRoutes'));
 
 // Health check route for Render
 app.get('/', (req, res) => {

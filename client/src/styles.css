@@ -346,6 +346,13 @@ body {
     margin-bottom: 10px;
 }
 
+.book-reason {
+    font-size: 14px;
+    font-style: italic;
+    color: #44624a;
+    margin-bottom: 10px;
+}
+
 .rating-badge {
     display: inline-block;
     background-color: #dfe8dc;

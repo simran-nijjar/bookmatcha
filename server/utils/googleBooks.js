@@ -2,12 +2,33 @@ const axios = require('axios');
 
 const BASE_URL = 'https://www.googleapis.com/books/v1/volumes';
 
-const searchVolumes = async (q, startIndex, maxResults) => {
+const SEARCH_CACHE_TIME = 24 * 60 * 60 * 1000;
+const MAX_CACHED_SEARCHES = 300;
+const cachedSearches = new Map();
+
+const searchVolumes = async (q, startIndex, maxResults, options = {}) => {
     const response = await axios.get(BASE_URL, {
-        params: { q, startIndex, maxResults, key: process.env.GOOGLE_BOOKS_API_KEY },
+        params: { ...options, q, startIndex, maxResults, key: process.env.GOOGLE_BOOKS_API_KEY },
         timeout: 10000,
     });
     return response.data.items || [];
+};
+
+const searchBooks = async (type, name) => {
+    const field = type === 'author' ? 'inauthor' : 'subject';
+    const q = `${field}:"${name.replace(/"/g, '')}"`;
+    const cached = cachedSearches.get(q);
+    if (cached && cached.expiresAt > Date.now()) {
+        return cached.volumes;
+    }
+
+    const volumes = await searchVolumes(q, 0, 40, { langRestrict: 'en', printType: 'books' });
+    cachedSearches.delete(q);
+    cachedSearches.set(q, { volumes, expiresAt: Date.now() + SEARCH_CACHE_TIME });
+    if (cachedSearches.size > MAX_CACHED_SEARCHES) {
+        cachedSearches.delete(cachedSearches.keys().next().value);
+    }
+    return volumes;
 };
 
 const getVolume = async (bookId) => {
@@ -36,4 +57,4 @@ const toBookRecord = (volume) => {
     };
 };
 
-module.exports = { searchVolumes, getVolume, toBookRecord };
+module.exports = { searchVolumes, searchBooks, getVolume, toBookRecord };

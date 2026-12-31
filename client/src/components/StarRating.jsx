@@ -1,90 +1,43 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { StarIcon } from './Icons';
 
-const SAVE_DELAY_MS = 800;
+const STARS = [1, 2, 3, 4, 5];
+const STAR_SIZE = 30;
 
-const getPointerRating = (event, index) => {
+const getPointerRating = (event, star) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
-    return event.clientX - left < width / 2 ? index + 0.5 : index + 1;
+    return event.clientX - left < width / 2 ? star - 0.5 : star;
 };
 
-const describeRating = (rating, max) => (rating > 0 ? `${rating} out of ${max} stars` : 'No rating');
+export const StarRating = ({ rating, onRate, firstStar }) => {
+    const [preview, setPreview] = useState(0);
+    const shown = preview || rating;
 
-function StarRating({ rating, setRating, max = 5 }) {
-    const [hoverRating, setHoverRating] = useState(0);
-    const [draftRating, setDraftRating] = useState(null);
-    const timer = useRef(null);
-    const saving = useRef(false);
-
-    useEffect(() => () => clearTimeout(timer.current), []);
-
-    const value = Number(rating) || 0;
-    const displayRating = hoverRating || (draftRating ?? value);
-
-    const save = async (newRating) => {
-        clearTimeout(timer.current);
-        if (saving.current) return;
-
-        saving.current = true;
-        try {
-            await setRating?.(newRating);
-        } finally {
-            saving.current = false;
-            setDraftRating(null);
-        }
+    const handleClick = (event, star) => {
+        setPreview(0);
+        const isKeyboard = event.detail === 0;
+        const chosen = isKeyboard ? (rating === star ? star - 0.5 : star) : getPointerRating(event, star);
+        if (chosen !== rating) onRate(chosen);
     };
-
-    const handleSliderChange = (event) => {
-        if (saving.current) return;
-
-        const newRating = Math.max(0.5, Number(event.target.value));
-        setDraftRating(newRating);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => save(newRating), SAVE_DELAY_MS);
-    };
-
-    const saveDraft = () => {
-        if (draftRating !== null) save(draftRating);
-    };
-
-    const stars = [...Array(max)].map((_, index) => {
-        let fillPercent = 0;
-
-        if (displayRating >= index + 1) fillPercent = 100;
-        else if (displayRating >= index + 0.5) fillPercent = 50;
-
-        return (
-            <span
-                key={index}
-                className="star"
-                onClick={(event) => save(getPointerRating(event, index))}
-                onMouseMove={(event) => setHoverRating(getPointerRating(event, index))}
-                onMouseLeave={() => setHoverRating(0)}
-            >
-                <StarIcon size={26} />
-                <span className="star-filled" style={{ width: `${fillPercent * 0.26}px` }}><StarIcon size={26} /></span>
-            </span>
-        );
-    });
 
     return (
-        <div className="star-rating">
-            <input
-                type="range"
-                className="visually-hidden"
-                aria-label="Your rating"
-                aria-valuetext={describeRating(draftRating ?? value, max)}
-                min="0"
-                max={max}
-                step="0.5"
-                value={draftRating ?? value}
-                onChange={handleSliderChange}
-                onKeyDown={(event) => event.key === 'Enter' && saveDraft()}
-                onBlur={saveDraft}
-            />
-            <div className="star-rating-stars" aria-hidden="true">{stars}</div>
+        <div className="star-rating" role="group" aria-label="Rate this book" aria-describedby="star-hint" onPointerLeave={() => setPreview(0)}>
+            {STARS.map((star) => (
+                <button
+                    key={star}
+                    ref={star === 1 ? firstStar : undefined}
+                    type="button"
+                    className="star"
+                    aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
+                    aria-pressed={Math.ceil(rating) === star}
+                    onPointerMove={(event) => event.pointerType === 'mouse' && setPreview(getPointerRating(event, star))}
+                    onClick={(event) => handleClick(event, star)}
+                >
+                    <StarIcon size={STAR_SIZE} />
+                    <span className="star-filled" style={{ width: `${Math.min(Math.max(shown - star + 1, 0), 1) * STAR_SIZE}px` }}><StarIcon size={STAR_SIZE} /></span>
+                </button>
+            ))}
+            <span id="star-hint" className="visually-hidden">Press the same star again for half a star less.</span>
         </div>
     );
-}
-
-export default StarRating;
+};

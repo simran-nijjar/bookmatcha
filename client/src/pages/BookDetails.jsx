@@ -2,21 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation, useParams } from 'react-router';
 import api from '../api/api';
 import { BookCover } from '../components/BookCover';
-import { Field } from '../components/Field';
-import { FormMessage } from '../components/FormMessage';
 import { StarIcon } from '../components/Icons';
-import { LoadingButton } from '../components/LoadingButton';
 import { Rating } from '../components/Rating';
-import { ShelfSelector } from '../components/ShelfSelector';
-import StarRating from '../components/StarRating';
-import { useBusy } from '../components/useBusy';
+import { ReadingDetails } from '../components/ReadingDetails';
+import { ShelfButton } from '../components/ShelfButton';
+import { YourReview } from '../components/YourReview';
+import { useMyBook } from '../components/useMyBook';
 import { usePageTitle } from '../components/usePageTitle';
 import { REVIEW_SORT_OPTIONS } from '../constants/sortConstants';
 import { getCover } from '../utils/covers';
 import { getSynopsis } from '../utils/description';
 import { countOf, formatAverage, formatTime } from '../utils/format';
 
-const MAX_REVIEW_LENGTH = 2000;
+const SHELVES_WITHOUT_DETAILS = [null, 'want_to_read'];
 
 const SORT_REVIEWS = {
     newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
@@ -59,57 +57,6 @@ const Description = ({ html }) => {
     );
 };
 
-const YourReview = ({ bookId, savedReview, onBeforeSave, onUpdate }) => {
-    const [text, setText] = useState(savedReview?.written_review || '');
-    const [rating, setRating] = useState(Number(savedReview?.rating) || 0);
-    const [status, setStatus] = useState({});
-    const { busy, run } = useBusy();
-
-    const save = (review, success) => run('save', async () => {
-        setStatus({});
-        try {
-            await onBeforeSave();
-            await (savedReview ? api.put : api.post)('reviews', { bookId, ...review });
-            setRating(review.rating);
-            setStatus({ success });
-            await onUpdate().catch(() => {});
-        } catch (err) {
-            setStatus({ error: err.response?.status === 400 && err.response.data?.message ? err.response.data.message : 'That could not be saved. Please try again later.' });
-        }
-    });
-
-    const saveReview = (event) => {
-        event.preventDefault();
-        if (rating === 0) {
-            setStatus({ error: 'Please choose a star rating first.' });
-            return;
-        }
-        save({ writtenReview: text, rating }, text.trim() ? 'Your review was posted.' : 'Your rating was saved.');
-    };
-
-    return (
-        <form className="book-section" onSubmit={saveReview}>
-            <h2>Your review</h2>
-            <StarRating rating={rating} setRating={(newRating) => save({ writtenReview: savedReview?.written_review || '', rating: newRating }, 'Your rating was saved.')} />
-            <Field
-                id="review"
-                label="Review (optional)"
-                as="textarea"
-                rows={4}
-                maxLength={MAX_REVIEW_LENGTH}
-                placeholder="What stayed with you?"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-            />
-            <FormMessage {...status} />
-            <div className="form-actions">
-                <LoadingButton type="submit" isLoading={busy !== null} loadingText="Saving...">{savedReview?.written_review ? 'Update review' : 'Post review'}</LoadingButton>
-                <span className="muted">{text.length} / {MAX_REVIEW_LENGTH}</span>
-            </div>
-        </form>
-    );
-};
-
 const ReaderReviews = ({ reviews, friends }) => {
     const [sortBy, setSortBy] = useState('newest');
     const isFriend = (review) => friends.includes(review.user_name);
@@ -125,7 +72,7 @@ const ReaderReviews = ({ reviews, friends }) => {
                     </select>
                 )}
             </div>
-            {reviews.length === 0 ? <p className="muted">No written reviews yet.</p> : (
+            {reviews.length === 0 ? <p className="muted">No reviews yet. If you’ve read it, yours could be the first.</p> : (
                 <div>
                     {sortedReviews.map((review) => (
                         <article key={review.BookReviewID} className="review">
@@ -155,8 +102,6 @@ const BookPage = ({ id, isLoggedIn }) => {
     const [reviews, setReviews] = useState([]);
     const [friends, setFriends] = useState([]);
     const [reviewsError, setReviewsError] = useState('');
-    const [mine, setMine] = useState(null);
-    const isInDatabase = useRef(false);
     usePageTitle(book?.volumeInfo?.title);
 
     const loadReviews = useCallback(async () => {
@@ -173,27 +118,14 @@ const BookPage = ({ id, isLoggedIn }) => {
         }
     }, [id, isLoggedIn]);
 
-    const loadMine = useCallback(async () => {
-        const [review, entry] = await Promise.all([
-            api.get('reviews/books/user', { params: { bookId: id } }),
-            api.get(`user-books/${id}`),
-        ]);
-        setMine({ review: review.data[0] || null, entry: entry.data });
-    }, [id]);
-
     useEffect(() => {
         api.get(`google-books/books/${id}`)
             .then((res) => setBook(res.data))
             .catch((err) => setBookError(err.response?.status === 404 ? 'We couldn’t find that book.' : 'This book could not be loaded. Please try again later.'));
         loadReviews();
-        if (isLoggedIn) loadMine().catch(() => setMine({ hasFailed: true }));
-    }, [id, isLoggedIn, loadReviews, loadMine]);
+    }, [id, loadReviews]);
 
-    const addToDatabase = async () => {
-        if (isInDatabase.current) return;
-        await api.post('books/insertbook', { bookId: id });
-        isInDatabase.current = true;
-    };
+    const { mine, hasFailed, saveEntry, removeFromShelf, saveReview, removeReview } = useMyBook(id, isLoggedIn, loadReviews);
 
     if (bookError) {
         return <main className="page"><p className="error-text" role="alert">{bookError}</p></main>;
@@ -212,8 +144,13 @@ const BookPage = ({ id, isLoggedIn }) => {
         <main className="book-page">
             <aside className="book-side">
                 <BookCover src={getCover(imageLinks?.thumbnail, 560)} fallbackSrc={imageLinks?.thumbnail} title={title} author={author} alt={`Cover of ${title}`} />
-                {mine && !mine.hasFailed && (
-                    <ShelfSelector bookId={id} entry={mine.entry} onBeforeSave={addToDatabase} onUpdate={loadMine} />
+                {mine && (
+                    <div>
+                        <ShelfButton shelves={mine.shelves} shelfSlug={mine.entry.shelfSlug} onChange={(shelfSlug) => saveEntry({ shelfSlug })} onRemove={removeFromShelf} />
+                        {!SHELVES_WITHOUT_DETAILS.includes(mine.entry.shelfSlug) && (
+                            <ReadingDetails key={mine.entry.shelfSlug} entry={mine.entry} hasFinished={!['reading', 'dnf'].includes(mine.entry.shelfSlug)} onSave={saveEntry} />
+                        )}
+                    </div>
                 )}
             </aside>
 
@@ -233,10 +170,8 @@ const BookPage = ({ id, isLoggedIn }) => {
                     <Description html={description} />
                 </section>
 
-                {mine && !mine.hasFailed && (
-                    <YourReview bookId={id} savedReview={mine.review} onBeforeSave={addToDatabase} onUpdate={() => Promise.all([loadReviews(), loadMine()])} />
-                )}
-                {mine?.hasFailed && (
+                {mine && <YourReview review={mine.review} isOnShelf={mine.entry.shelfSlug !== null} onSave={saveReview} onRemove={removeReview} />}
+                {hasFailed && (
                     <section className="book-section"><p className="error-text" role="alert">Your shelf and review could not be loaded. Please try again later.</p></section>
                 )}
                 {!isLoggedIn && (

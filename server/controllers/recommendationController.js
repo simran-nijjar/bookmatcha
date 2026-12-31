@@ -7,7 +7,7 @@ const LIBRARY_QUERY = `
     FROM (
         SELECT book_id FROM reviews WHERE user_id = ?
         UNION
-        SELECT book_id FROM user_books WHERE user_id = ?
+        SELECT book_id FROM user_books WHERE user_id = ? AND shelf_id IS NOT NULL
     ) mine
     INNER JOIN books b ON b.book_id = mine.book_id
     LEFT JOIN reviews r ON r.book_id = mine.book_id AND r.user_id = ?

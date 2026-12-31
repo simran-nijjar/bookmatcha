@@ -64,7 +64,60 @@ test('a book can be shelved with dates, moved and removed', async () => {
     assert.deepEqual([moved.shelfSlug, moved.start_date], ['want_to_read', null]);
 
     await reader.delete('/api/user-books/shelved').expect(200);
-    assert.equal((await reader.get('/api/user-books/shelved').expect(200)).body, null);
+    assert.equal((await reader.get('/api/user-books/shelved').expect(200)).body.shelfSlug, null);
+});
+
+test('removing a book from its shelf keeps its dates, format, rating and review', async () => {
+    await createBook('removed');
+    const [read, reading] = [await getShelf(reader, 'read'), await getShelf(reader, 'reading')];
+    const details = { mediaType: 'ebook', startDate: '2026-02-01', finishedDate: '2026-02-20' };
+    await reader.post('/api/user-books').send({ bookId: 'removed', shelfId: read.shelf_id, ...details }).expect(200);
+    await reader.post('/api/reviews').send({ bookId: 'removed', rating: 4, writtenReview: 'Keep me' }).expect(201);
+    await query("UPDATE user_books SET created_at = '2020-01-01' WHERE book_id = 'removed'");
+
+    await reader.delete('/api/user-books/removed').expect(200);
+    const getEntry = async () => (await reader.get('/api/user-books/removed').expect(200)).body;
+    const removed = await getEntry();
+    assert.deepEqual([removed.shelfSlug, removed.media_type, removed.start_date, removed.finished_date], [null, 'ebook', '2026-02-01', '2026-02-20']);
+    const [review] = (await reader.get('/api/reviews/books/user?bookId=removed').expect(200)).body;
+    assert.deepEqual([review.rating, review.written_review], ['4.0', 'Keep me']);
+    assert.ok(!(await reader.get('/api/user-books').expect(200)).body.some(({ book_id: bookId }) => bookId === 'removed'));
+    assert.equal((await getShelf(reader, 'read')).book_count, read.book_count);
+
+    await reader.post('/api/user-books').send({ bookId: 'removed', shelfId: reading.shelf_id, ...details }).expect(200);
+    const returned = await getEntry();
+    assert.deepEqual([returned.shelfSlug, returned.finished_date], ['reading', '2026-02-20']);
+    assert.ok(new Date(returned.created_at).getFullYear() > 2020);
+});
+
+test('rating a book adds it to Read only when it is not on a shelf', async () => {
+    await createBook('moved');
+    const reading = await getShelf(reader, 'reading');
+    const getEntry = async () => (await reader.get('/api/user-books/moved').expect(200)).body;
+
+    await reader.post('/api/user-books').send({ bookId: 'moved', shelfId: reading.shelf_id, startDate: '2026-02-01' }).expect(200);
+    await reader.post('/api/reviews').send({ bookId: 'moved', rating: 3 }).expect(201);
+    assert.equal((await getEntry()).shelfSlug, 'reading');
+
+    await reader.delete('/api/user-books/moved').expect(200);
+    await reader.put('/api/reviews').send({ bookId: 'moved', rating: 4 }).expect(200);
+    const entry = await getEntry();
+    assert.deepEqual([entry.shelfSlug, entry.start_date], ['read', '2026-02-01']);
+});
+
+test('a finish date before the start date is refused, without blocking hidden or older dates', async () => {
+    await createBook('dated');
+    const [read, reading] = [await getShelf(reader, 'read'), await getShelf(reader, 'reading')];
+    const save = (shelf, startDate, finishedDate, mediaType) => reader.post('/api/user-books').send({ bookId: 'dated', shelfId: shelf.shelf_id, startDate, finishedDate, mediaType });
+
+    await save(read, '2026-02-02', '2026-02-01').expect(400);
+    for (const day of ['2026-02-30', 'soon', '26-1-1', 5, ['2026-01-01']]) await save(read, day, null).expect(400);
+    await save(read, '2026-02-01', '2026-02-01').expect(200);
+    await save(await getShelf(reader, 'dnf'), '2026-05-01', '2026-02-01').expect(200);
+    await save(reading, '2026-06-01', '2026-02-01').expect(200);
+    await save(read, '2026-06-01', '2026-02-01', 'print').expect(200);
+    await save(read, '2026-06-02', '2026-02-01').expect(400);
+    await save(read, '2026-06-01', '2026-06-09').expect(200);
 });
 
 test('built-in shelves cannot be deleted', async () => {

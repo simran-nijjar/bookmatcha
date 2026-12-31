@@ -916,38 +916,188 @@ img.cover {
     -webkit-line-clamp: 5;
 }
 
-.shelf-picker,
-.shelf-details {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+.shelf-button {
+    position: relative;
 }
 
-.shelf-picker details summary {
-    padding: 10px 0;
-    color: var(--green);
+.shelf-button button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
     font-size: 15px;
     font-weight: 600;
+    text-align: left;
     cursor: pointer;
 }
 
-.shelf-details {
-    padding-top: 8px;
+.shelf-button svg {
+    flex: none;
+}
+
+.shelf-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.shelf-split {
+    display: flex;
+    height: 48px;
+}
+
+.shelf-split button {
+    background: var(--green);
+    color: #FFFFFF;
+}
+
+.shelf-split button:hover {
+    background: var(--green-dark);
+}
+
+.shelf-split .shelf-add {
+    flex: 1;
+    padding: 0 16px;
+    border-radius: 8px 0 0 8px;
+}
+
+.shelf-split .shelf-more {
+    justify-content: center;
+    width: 48px;
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 0 8px 8px 0;
+}
+
+.shelf-split button:focus-visible {
+    z-index: 1;
+}
+
+.shelf-button .shelf-current {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 15px;
+    border: 1px solid #A9BBA8;
+    border-radius: 8px;
+    background: #E9F0E7;
+    color: #2B4431;
+}
+
+.shelf-button .shelf-current:hover {
+    border-color: var(--green);
+}
+
+.shelf-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    z-index: 10;
+}
+
+.shelf-menu ul {
+    margin: 0;
+    padding: 6px 0;
+    border: 1px solid #DCE4DA;
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgba(28, 38, 32, 0.12);
+    list-style: none;
+}
+
+.shelf-menu li button {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 15px;
+    background: none;
+    color: var(--text);
+    font-weight: 500;
+}
+
+.shelf-menu li button[aria-pressed='true'] {
+    color: #2B4431;
+    font-weight: 600;
+}
+
+.shelf-menu li button:hover,
+.shelf-menu li button:focus-visible {
+    background: var(--field);
+}
+
+.shelf-menu li button:focus-visible {
+    outline-offset: -3px;
+}
+
+.shelf-menu .shelf-remove {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #DCE4DA;
+}
+
+.shelf-menu .shelf-remove button {
+    color: var(--muted);
+}
+
+.shelf-button + .form-message {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.reading-details {
+    margin-top: 12px;
+    font-size: 15px;
+}
+
+.detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+}
+
+.detail-row label {
+    color: var(--muted);
+}
+
+.detail-row input,
+.detail-row select {
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    font-size: 16px;
+    text-align: right;
+}
+
+.detail-row select {
+    padding-right: 24px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2356635A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 4px center;
+    appearance: none;
+}
+
+.details-status {
+    min-height: 28px;
+    padding-top: 6px;
+    font-size: 14px;
+}
+
+.your-review {
+    gap: 12px;
+}
+
+.your-rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
 }
 
 .star-rating {
-    position: relative;
-    align-self: flex-start;
-    margin-left: -8px;
-}
-
-.star-rating-stars {
     display: flex;
-    border-radius: 8px;
-}
-
-.star-rating input:focus-visible + .star-rating-stars {
-    outline: 3px solid var(--green);
+    margin-left: -5px;
 }
 
 .star {
@@ -955,13 +1105,22 @@ img.cover {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
     cursor: pointer;
+}
+
+.star:focus-visible {
+    outline-offset: -2px;
 }
 
 .star svg {
     display: block;
+    flex: none;
     fill: none;
     stroke: var(--star-line);
     stroke-width: 1.1;
@@ -971,12 +1130,24 @@ img.cover {
 .star-filled {
     position: absolute;
     top: 9px;
-    left: 9px;
+    left: 5px;
     overflow: hidden;
 }
 
 .star-filled svg {
     fill: var(--star);
+}
+
+.review-status {
+    font-size: 15px;
+}
+
+.review-status:empty {
+    margin-top: -12px;
+}
+
+.review-actions {
+    justify-content: flex-start;
 }
 
 .reviews-heading {

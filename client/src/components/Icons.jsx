@@ -24,3 +24,21 @@ export const CheckIcon = () => (
         <path d="M4.8 8.2l2.2 2.2 4.2-4.6" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
 );
+
+const LineIcon = ({ size = 20, children }) => (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+);
+
+export const BookmarkIcon = () => <LineIcon><path d="M6.5 4h11v16L12 15.8 6.5 20z" /></LineIcon>;
+
+export const BookIcon = () => <LineIcon><path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7V4.8C17 4.5 14 5 12 6.5zM12 6.5v13.4" /></LineIcon>;
+
+export const DoneIcon = () => <LineIcon><circle cx="12" cy="12" r="8.5" /><path d="M8.3 12.3l2.6 2.6 4.9-5.4" /></LineIcon>;
+
+export const StopIcon = () => <LineIcon><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12h7" /></LineIcon>;
+
+export const RemoveIcon = () => <LineIcon><path d="M7 7l10 10M17 7L7 17" /></LineIcon>;
+
+export const TickIcon = () => <LineIcon size={18}><path d="M5 12.5l4.5 4.5L19 7.5" /></LineIcon>;
+
+export const ChevronIcon = () => <LineIcon size={18}><path d="M6 9.5l6 6 6-6" /></LineIcon>;

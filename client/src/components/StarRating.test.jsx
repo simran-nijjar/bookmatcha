@@ -1,27 +1,26 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import StarRating from './StarRating';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { StarRating } from './StarRating';
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+const star = (name) => screen.getByRole('button', { name });
 
-const change = (value) => fireEvent.change(screen.getByRole('slider', { name: 'Your rating' }), { target: { value } });
-
-test('several quick changes save once, with the last rating', async () => {
-    const setRating = vi.fn();
-    render(<StarRating rating={0} setRating={setRating} />);
-    change('3');
-    change('3.5');
-    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '3.5 out of 5 stars');
-    expect(setRating).not.toHaveBeenCalled();
-    await act(() => vi.advanceTimersByTimeAsync(2000));
-    expect(setRating.mock.calls).toEqual([[3.5]]);
+test('clicking the left half of a star gives half a star', () => {
+    const onRate = vi.fn();
+    render(<StarRating rating={0} onRate={onRate} />);
+    vi.spyOn(star('4 stars'), 'getBoundingClientRect').mockReturnValue({ left: 100, width: 40 });
+    fireEvent.click(star('4 stars'), { detail: 1, clientX: 110 });
+    fireEvent.click(star('4 stars'), { detail: 1, clientX: 130 });
+    expect(onRate.mock.calls).toEqual([[3.5], [4]]);
 });
 
-test('Enter saves straight away, and only once', async () => {
-    const setRating = vi.fn();
-    render(<StarRating rating={2} setRating={setRating} />);
-    change('4');
-    fireEvent.keyDown(screen.getByRole('slider'), { key: 'Enter' });
-    await act(() => vi.advanceTimersByTimeAsync(2000));
-    expect(setRating.mock.calls).toEqual([[4]]);
+test('the keyboard gives whole stars, and half a star less when pressed again', () => {
+    const onRate = vi.fn();
+    const { rerender } = render(<StarRating rating={0} onRate={onRate} />);
+    fireEvent.click(star('1 star'));
+    rerender(<StarRating rating={4} onRate={onRate} />);
+    expect(star('4 stars')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(star('4 stars'));
+    rerender(<StarRating rating={3.5} onRate={onRate} />);
+    expect(star('4 stars')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(star('4 stars'));
+    expect(onRate.mock.calls).toEqual([[1], [3.5], [4]]);
 });

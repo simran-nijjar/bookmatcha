@@ -1,5 +1,6 @@
 const connection = require('../config/db');
 const { isValidRating } = require('../utils/validation');
+const { logError } = require('../utils/log');
 
 const MAX_REVIEW_LENGTH = 2000;
 
@@ -20,30 +21,23 @@ const getReviewError = ({ writtenReview, rating }) => {
 };
 
 // Helper to sync a reviewed book to the read shelf
-const syncToReadShelf = (userId, bookId) => {
-    const getShelfQuery = `SELECT shelf_id FROM shelves WHERE user_id = ? AND slug = 'read'`;
+const syncToReadShelf = async (userId, bookId) => {
+    const db = connection.promise();
+    try {
+        const [[shelf]] = await db.query("SELECT shelf_id FROM shelves WHERE user_id = ? AND slug = 'read'", [userId]);
+        if (!shelf) return;
 
-    connection.query(getShelfQuery, [userId], (err, result) => {
-        if (err || result.length === 0) {
-            return;
-        }
-
-        const shelfId = result[0].shelf_id;
-
-        const upsertQuery = `
+        await db.query(`
             INSERT INTO user_books (user_id, book_id, shelf_id, updated_at)
             VALUES (?, ?, ?, CURRENT_TIMESTAMP)
             ON DUPLICATE KEY UPDATE
-                shelf_id = IF(shelf_id = VALUES(shelf_id), shelf_id, shelf_id),
+                created_at = IF(shelf_id IS NULL, CURRENT_TIMESTAMP, created_at),
+                shelf_id = COALESCE(shelf_id, VALUES(shelf_id)),
                 updated_at = CURRENT_TIMESTAMP
-        `;
-
-        connection.query(upsertQuery, [userId, bookId, shelfId], (err) => {
-            if (err) {
-                // Do nothing
-            }
-        });
-    });
+        `, [userId, bookId, shelf.shelf_id]);
+    } catch (error) {
+        logError('reviews.shelf_failed', { code: error.code, message: error.message });
+    }
 };
 
 // Add a review for a book
@@ -64,11 +58,11 @@ exports.addReview = (req, res) => {
 
     const query = 'INSERT INTO reviews (book_id, written_review, rating, user_id) VALUES (?, ?, ?, ?)';
 
-    connection.query(query, [bookId, writtenReview, rating, userId], (err, result) => {
+    connection.query(query, [bookId, writtenReview, rating, userId], async (err) => {
         if (err) {
             return res.status(500).json({ message: "Error saving review" });
         }
-        syncToReadShelf(userId, bookId);
+        await syncToReadShelf(userId, bookId);
 
         return res.status(201).json({ message: "Review saved successfully" });
     });
@@ -95,11 +89,11 @@ exports.updateReview = (req, res) => {
         WHERE book_id = ? AND user_id = ?
     `;
 
-    connection.query(query, [writtenReview, rating, bookId, userId], (err, result) => {
+    connection.query(query, [writtenReview, rating, bookId, userId], async (err) => {
         if (err) {
             return res.status(500).json({ message: "Error updating review" });
         }
-        syncToReadShelf(userId, bookId);
+        await syncToReadShelf(userId, bookId);
 
         return res.status(200).json({ message: "Review updated successfully" });
     });

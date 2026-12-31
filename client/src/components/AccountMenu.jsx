@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { LoadingButton } from './LoadingButton';
 import { RequestCount } from './RequestCount';
 import { useBusy } from './useBusy';
+import { useDropdown } from './useDropdown';
 import { countOf } from '../utils/format';
 
 const CLOSE_DELAY_MS = 200;
@@ -10,35 +11,12 @@ const HOVER_DEVICE = '(hover: hover) and (pointer: fine)';
 
 export const AccountMenu = ({ initial, requestCount = 0, onLogout }) => {
     const { pathname } = useLocation();
-    const [openedBy, setOpenedBy] = useState(null);
+    const { isOpen, setOpenedBy, toggle, close, handleBlur, container, button } = useDropdown();
     const { busy, run } = useBusy();
-    const container = useRef(null);
-    const button = useRef(null);
     const panel = useRef(null);
     const closeTimer = useRef(null);
-    const isOpen = openedBy !== null;
 
     useEffect(() => () => clearTimeout(closeTimer.current), []);
-
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleKeyDown = (event) => {
-            if (event.key !== 'Escape') return;
-            setOpenedBy(null);
-            button.current.focus();
-        };
-        const handlePointerDown = (event) => {
-            if (!container.current.contains(event.target)) setOpenedBy(null);
-        };
-
-        document.addEventListener('keydown', handleKeyDown);
-        document.addEventListener('pointerdown', handlePointerDown);
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-            document.removeEventListener('pointerdown', handlePointerDown);
-        };
-    }, [isOpen]);
 
     const handlePointerEnter = (event) => {
         clearTimeout(closeTimer.current);
@@ -55,13 +33,8 @@ export const AccountMenu = ({ initial, requestCount = 0, onLogout }) => {
         }, CLOSE_DELAY_MS);
     };
 
-    const handleBlur = ({ relatedTarget }) => {
-        const hasLeft = relatedTarget ? !container.current.contains(relatedTarget) : !document.hasFocus();
-        if (hasLeft) setOpenedBy(null);
-    };
-
     const choose = () => {
-        setOpenedBy(null);
+        close();
         button.current.focus();
     };
 
@@ -79,7 +52,7 @@ export const AccountMenu = ({ initial, requestCount = 0, onLogout }) => {
                 aria-label={requestCount > 0 ? `Account menu, ${countOf(requestCount, 'friend request')}` : 'Account menu'}
                 aria-expanded={isOpen}
                 aria-controls="account-menu"
-                onClick={() => setOpenedBy((current) => (current === 'click' ? null : 'click'))}
+                onClick={toggle}
             >
                 {initial}
                 <RequestCount count={requestCount} />

@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS user_books (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     book_id VARCHAR(50) NOT NULL,
-    shelf_id INT NOT NULL,
+    shelf_id INT DEFAULT NULL,
     media_type ENUM('print', 'ebook', 'audiobook') DEFAULT NULL,
     start_date DATE DEFAULT NULL,
     finished_date DATE DEFAULT NULL,

@@ -16,8 +16,7 @@ const answers = {
     [`pages/invites/${CODE}`]: () => invite && { username: 'dan', picture: null },
     [`invites/${CODE}`]: () => invite && { username: 'dan', picture: null, status: invite },
     'invites/mine': () => ({ code: CODE }),
-    friends: () => ({ friends: [], received: [], sent: [], newFriends: [] }),
-    'friends/activity': () => ({ reading: {}, activity: [] }),
+    friends: () => ({ friendCount: 0, received: [], sent: [], newFriends: [] }),
 };
 const open = (path = `/invite/${CODE}`) => {
     window.history.pushState({}, '', path);

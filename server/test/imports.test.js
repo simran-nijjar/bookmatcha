@@ -163,14 +163,15 @@ test('imported books stay out of friends’ feeds until something new happens', 
     await ben.post('/api/friends/requests').send({ username: 'ann' }).expect(201);
     await ann.put('/api/friends/requests/ben').expect(200);
     await importBooks([book('Title one', { rating: 5, review: 'Old' }), book('Title two', { shelf: 'reading' })]);
-    const getFeed = async () => (await ben.get('/api/friends/activity').expect(200)).body;
-    assert.deepEqual(await getFeed(), { reading: { ann: 'Title two' }, activity: [] });
+    const getFeed = async () => (await ben.get('/api/friends/feed').expect(200)).body;
+    assert.deepEqual(await getFeed(), { entries: [], next: null });
+    assert.equal((await ben.get('/api/friends/list').expect(200)).body.friends[0].reading.title, 'Title two');
     assert.equal((await ben.get('/api/readers/ann/books').expect(200)).body.length, 2);
 
     await ann.put('/api/reviews').send({ bookId: 'one', rating: 4, writtenReview: 'New' }).expect(200);
     const { shelf_id: shelfId } = await getShelf(ann, 'read');
     await ann.post('/api/user-books').send({ bookId: 'two', shelfId }).expect(200);
-    assert.deepEqual((await getFeed()).activity.map(({ type, bookId }) => `${type} ${bookId}`).sort(), ['read two', 'reviewed one']);
+    assert.deepEqual((await getFeed()).entries.map(({ type, books: [{ bookId }] }) => `${type} ${bookId}`).sort(), ['read two', 'reviewed one']);
 });
 
 test('undo removes what was imported, and keeps everything else', async () => {

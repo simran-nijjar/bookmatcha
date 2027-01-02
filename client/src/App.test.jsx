@@ -15,11 +15,11 @@ const mockApi = ({ loggedIn }) => {
         if (url === 'pages/books/b1') {
             return Promise.resolve({ data: { book: { bookId: 'b1', title: 'Dune', authors: ['Frank Herbert'], synopsis: [], imageLink: '' }, reviews: [], mainBookId: 'b1', moreByAuthor: [], similarBooks: [], hasSimilarPage: false } });
         }
-        if (url === 'friends/activity') {
-            return Promise.resolve({ data: { reading: {}, activity: [] } });
+        if (url === 'friends/list') {
+            return Promise.resolve({ data: { total: 1, friends: [{ username: 'eve', picture: null, reading: null }] } });
         }
         if (url === 'friends') {
-            return Promise.resolve({ data: { friends: [{ username: 'eve' }], received: [{ username: 'ben' }, { username: 'cat' }], sent: [], newFriends: [{ username: 'eve' }] } });
+            return Promise.resolve({ data: { friendCount: 1, received: [{ username: 'ben' }, { username: 'cat' }], sent: [], newFriends: [{ username: 'eve' }] } });
         }
         return Promise.resolve({ data: [] });
     });
@@ -105,7 +105,7 @@ test('an older link with a username survives logging in', async () => {
     fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '012345' } });
     mockApi({ loggedIn: true });
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
-    expect(await screen.findByPlaceholderText('Add by username')).toHaveValue('dan');
+    expect(await screen.findByLabelText('Their username')).toHaveValue('dan');
     expect(api.post).not.toHaveBeenCalledWith('friends/requests', expect.anything());
 });
 

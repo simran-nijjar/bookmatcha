@@ -11,8 +11,11 @@ const shelve = async (client, bookId, slug, details) => {
     await client.post('/api/user-books').send({ bookId, shelfId, ...details }).expect(200);
 };
 const setTime = (bookId, time) => query('UPDATE user_books SET updated_at = ? WHERE book_id = ? AND user_id = ?', [time, bookId, annId]);
-const getActivity = async (client) => (await client.get('/api/friends/activity').expect(200)).body;
-const summarize = ({ activity }) => activity.map(({ type, bookId }) => `${type} ${bookId}`);
+const getFeed = async (client, params = {}) => (await client.get('/api/friends/feed').query(params).expect(200)).body;
+const getReading = async (client) => Object.fromEntries((await client.get('/api/friends/list').expect(200)).body.friends.map(({ username, reading }) => [username, reading?.title ?? null]));
+const summarize = ({ entries }) => entries.map(({ type, books }) => `${type} ${books.map(({ bookId }) => bookId).join(' ')}`);
+const rate = (bookId, time, review = null) => query('INSERT INTO reviews (user_id, book_id, rating, written_review, created_at) VALUES (?, ?, 4, ?, ?)', [annId, bookId, review, time]);
+const EMPTY = { entries: [], next: null };
 
 setUp(async () => {
     for (const username of ['ann', 'ben', 'cat']) await createUser(username);
@@ -38,18 +41,18 @@ test('shows what friends started, read, rated and reviewed, newest first, and no
     await shelve(ann, 'secret', 'want_to_read');
     await shelve(ben, 'two', 'dnf');
 
-    const body = await getActivity(ben);
-    assert.deepEqual(body.reading, { ann: 'Title one' });
-    const [{ happenedAt, ...review }, ...others] = body.activity;
+    assert.deepEqual(await getReading(ben), { ann: 'Title one' });
+    const { entries: [{ happenedAt, ...review }, ...others], next } = await getFeed(ben);
+    assert.equal(next, null);
     assert.ok(Math.abs(Date.now() - new Date(happenedAt)) < 60000);
-    assert.deepEqual(review, { username: 'ann', type: 'reviewed', bookId: 'three', title: 'Title three', author: 'Ann Author', imageLink: null, rating: 4.5, review: 'Loved it', myShelf: null });
+    assert.deepEqual(review, { username: 'ann', type: 'reviewed', books: [{ bookId: 'three', title: 'Title three', author: 'Ann Author', imageLink: null, rating: 4.5, review: 'Loved it', myShelf: null }] });
     assert.deepEqual(others, [
-        { username: 'ann', type: 'started', happenedAt: '2026-01-03T10:00:00.000Z', bookId: 'one', title: 'Title one', author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: null },
-        { username: 'ann', type: 'read', happenedAt: '2026-01-02T10:00:00.000Z', bookId: 'two', title: 'Title two', author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: { slug: 'dnf', name: 'Did Not Finish' } },
+        { username: 'ann', type: 'started', happenedAt: '2026-01-03T10:00:00.000Z', books: [{ bookId: 'one', title: 'Title one', author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: null }] },
+        { username: 'ann', type: 'read', happenedAt: '2026-01-02T10:00:00.000Z', books: [{ bookId: 'two', title: 'Title two', author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: { slug: 'dnf', name: 'Did Not Finish' } }] },
     ]);
 
     await ann.put('/api/reviews').send({ bookId: 'three', rating: 3, writtenReview: '' }).expect(200);
-    assert.equal((await getActivity(ben)).activity[0].type, 'rated');
+    assert.equal((await getFeed(ben)).entries[0].type, 'rated');
 });
 
 test('books on custom shelves stay private', async () => {
@@ -58,27 +61,29 @@ test('books on custom shelves stay private', async () => {
     const { body: shelves } = await ann.get('/api/shelves').expect(200);
     const { shelf_id: shelfId } = shelves.find((shelf) => shelf.shelf_type === 'custom');
     await ann.post('/api/user-books').send({ bookId: 'secret', shelfId }).expect(200);
-    assert.deepEqual(await getActivity(ben), { reading: {}, activity: [] });
+    assert.deepEqual(await getFeed(ben), EMPTY);
+    assert.deepEqual(await getReading(ben), { ann: null });
 });
 
 test('only current friends are included', async () => {
-    const nothing = { reading: {}, activity: [] };
-    await newClient().get('/api/friends/activity').expect(401);
+    await newClient().get('/api/friends/feed').expect(401);
+    await newClient().get('/api/friends/list').expect(401);
     await shelve(ann, 'one', 'reading');
-    assert.deepEqual(await getActivity(ben), nothing);
+    assert.deepEqual(await getFeed(ben), EMPTY);
     await accept();
-    assert.deepEqual(summarize(await getActivity(ben)), ['started one']);
-    assert.deepEqual(await getActivity(ann), nothing);
-    assert.deepEqual(await getActivity(await logIn('cat')), nothing);
+    assert.deepEqual(summarize(await getFeed(ben)), ['started one']);
+    assert.deepEqual(await getFeed(ann), EMPTY);
+    assert.deepEqual(await getFeed(await logIn('cat')), EMPTY);
     await ann.post('/api/blocks').send({ username: 'ben' }).expect(200);
-    assert.deepEqual(await getActivity(ben), nothing);
+    assert.deepEqual(await getFeed(ben), EMPTY);
+    assert.deepEqual(await getReading(ben), {});
 });
 
 test('changing dates or adding a rating does not make an old book look new, but changing shelf does', async () => {
     await accept();
     await shelve(ann, 'one', 'reading');
     await setTime('one', '2026-01-03 10:00:00');
-    const getStarted = async () => (await getActivity(ben)).activity.find(({ type }) => type === 'started').happenedAt;
+    const getStarted = async () => (await getFeed(ben)).entries.find(({ type }) => type === 'started').happenedAt;
 
     await shelve(ann, 'one', 'reading', { mediaType: 'ebook' });
     await ann.post('/api/reviews').send({ bookId: 'one', rating: 4 }).expect(201);
@@ -89,15 +94,42 @@ test('changing dates or adding a rating does not make an old book look new, but 
     assert.ok(Date.now() - new Date(await getStarted()) < 60000);
 });
 
-test('returns the latest 20', async () => {
+test('the same friend, action and day become one entry, but written reviews stay on their own', async () => {
     await accept();
-    for (let i = 0; i < 22; i++) {
-        await createBook(`many${i}`);
-        await shelve(ann, `many${i}`, 'read');
-        await setTime(`many${i}`, `2026-02-${String(i + 1).padStart(2, '0')} 10:00:00`);
-    }
-    const summary = summarize(await getActivity(ben));
-    assert.equal(summary.length, 20);
-    assert.equal(summary[0], 'read many21');
-    assert.equal(summary[19], 'read many2');
+    for (let i = 0; i < 4; i++) await createBook(`group${i}`);
+    await rate('group0', '2026-03-02 09:00:00');
+    await rate('group1', '2026-03-02 11:00:00');
+    await rate('group2', '2026-03-01 09:00:00');
+    await rate('one', '2026-03-02 10:00:00', 'Good');
+    await rate('two', '2026-03-02 10:30:00', 'Great');
+    await shelve(ann, 'group3', 'read');
+    await setTime('group3', '2026-03-02 08:00:00');
+    assert.deepEqual(summarize(await getFeed(ben)), ['rated group1 group0', 'reviewed two', 'reviewed one', 'read group3', 'rated group2']);
+});
+
+test('days follow the reader’s time zone, and an unknown one falls back to UTC', async () => {
+    await accept();
+    await rate('one', '2026-03-02 06:00:00');
+    await rate('two', '2026-03-02 20:00:00');
+    assert.deepEqual(summarize(await getFeed(ben)), ['rated two one']);
+    assert.deepEqual(summarize(await getFeed(ben, { timeZone: 'America/Vancouver' })), ['rated two', 'rated one']);
+    assert.deepEqual(summarize(await getFeed(ben, { timeZone: 'Nowhere/Land', before: 'x', skip: '-4' })), ['rated two one']);
+});
+
+test('comes 20 entries at a time, with nothing missing or repeated, even on very busy days', async () => {
+    await accept();
+    const ids = Array.from({ length: 380 }, (_, i) => `busy${i}`);
+    await query('INSERT INTO books (book_id, name, author) VALUES ?', [ids.map((id) => [id, `Title ${id}`, 'Ann Author'])]);
+    const at = (day, i) => `2026-04-${day} 10:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`;
+    await query('INSERT INTO reviews (user_id, book_id, rating, written_review, created_at) VALUES ?', [
+        ids.map((id, i) => (i < 330 ? [annId, id, 4, null, at('20', i)] : [annId, id, 4, 'Good', at(i < 365 ? '19' : '18', i - 330)])),
+    ]);
+
+    const pages = [await getFeed(ben)];
+    while (pages.at(-1).next) pages.push(await getFeed(ben, pages.at(-1).next));
+    assert.deepEqual(pages.map(({ entries }) => entries.length), [20, 20, 11]);
+    assert.equal(pages[0].entries[0].books.length, 330);
+    const seen = pages.flatMap(({ entries }) => entries.flatMap(({ books }) => books.map(({ bookId }) => bookId)));
+    assert.equal(seen.length, 380);
+    assert.equal(new Set(seen).size, 380);
 });

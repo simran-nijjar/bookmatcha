@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import api from '../api/api';
+import { AddFriend, MAX_USERNAME_LENGTH } from '../components/AddFriend';
 import { FormMessage } from '../components/FormMessage';
 import { FriendActivity } from '../components/FriendActivity';
-import { NextIcon } from '../components/Icons';
-import { InviteFriend } from '../components/InviteFriend';
+import { FriendGrid } from '../components/FriendGrid';
 import { LoadingButton } from '../components/LoadingButton';
-import { ProfilePicture } from '../components/ProfilePicture';
+import { PersonPicture } from '../components/PersonPicture';
 import { useBusy } from '../components/useBusy';
 import { usePageTitle } from '../components/usePageTitle';
 import { FRIEND_ACTIONS, getErrorMessage } from '../utils/friendActions';
-import { getPictureUrl } from '../utils/pictures';
 
-const MAX_USERNAME_LENGTH = 30;
-
-const Picture = ({ username, picture }) => (
-    <span className="friend-initial" aria-hidden="true"><ProfilePicture src={getPictureUrl(`readers/${username}/picture`, picture)} name={username} /></span>
-);
+const MAX_REQUESTS = 2;
+const TABS = ['friends', 'activity'];
+const ARROW_STEPS = { ArrowLeft: -1, ArrowRight: 1 };
 
 const ActionButton = ({ name, username, className = FRIEND_ACTIONS[name].className ?? 'text-button', busy, onAction, ...props }) => (
     <LoadingButton
@@ -32,33 +29,9 @@ const ActionButton = ({ name, username, className = FRIEND_ACTIONS[name].classNa
     </LoadingButton>
 );
 
-const AddFriend = ({ username, status, busy, isFirst = false, onChange, onSubmit }) => (
-    <form className="friend-form" onSubmit={onSubmit} noValidate>
-        <div className="field">
-            <label htmlFor="friend-username" className={isFirst ? undefined : 'visually-hidden'}>Their username</label>
-            <div>
-                <input
-                    id="friend-username"
-                    type="text"
-                    placeholder={isFirst ? undefined : 'Add by username'}
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={MAX_USERNAME_LENGTH}
-                    value={username}
-                    onChange={(event) => onChange(event.target.value)}
-                />
-                <LoadingButton type="submit" isLoading={busy === 'add'} disabled={busy !== null} loadingText="Sending...">Send request</LoadingButton>
-            </div>
-        </div>
-        <FormMessage {...status} />
-    </form>
-);
-
 const FriendRequest = ({ username, picture, ...actions }) => (
     <section className="friend-request" aria-label={`Friend request from ${username}`}>
-        <Picture username={username} picture={picture} />
+        <PersonPicture username={username} picture={picture} />
         <p>
             <strong>{username}</strong> wants to be friends
             <span id={`note-${username}`} className="muted">You’ll see each other’s shelves, ratings, and reviews.</span>
@@ -73,7 +46,7 @@ const FriendRequest = ({ username, picture, ...actions }) => (
 
 const NewFriend = ({ username, picture }) => (
     <section className="friend-request" aria-label={`New friend ${username}`}>
-        <Picture username={username} picture={picture} />
+        <PersonPicture username={username} picture={picture} />
         <p>
             <strong>{username}</strong> used your invite link
             <span className="muted">You’re friends now.</span>
@@ -82,18 +55,14 @@ const NewFriend = ({ username, picture }) => (
     </section>
 );
 
-const PeopleSection = ({ title, note, people, action, status, headingRef, ...actions }) => (people.length > 0 || status) && (
-    <section>
+const PeopleSection = ({ title, people, action, status, headingRef, ...actions }) => (people.length > 0 || status) && (
+    <section className="people-section">
         <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
         <FormMessage {...status} />
         <ul>
-            {people.map(({ username, picture }) => (
-                <li key={username} className="person">
-                    {picture !== undefined && <Picture username={username} picture={picture} />}
-                    <div>
-                        <strong>{username}</strong>
-                        <span className="muted">{note}</span>
-                    </div>
+            {people.map(({ username }) => (
+                <li key={username}>
+                    <span>{username}</span>
                     <ActionButton name={action} username={username} className="text-button text-button-danger" {...actions} />
                 </li>
             ))}
@@ -101,31 +70,37 @@ const PeopleSection = ({ title, note, people, action, status, headingRef, ...act
     </section>
 );
 
-const FriendList = ({ friends, reading }) => (
-    <section>
-        <h2>Your friends <span className="muted">{friends.length}</span></h2>
-        <ul>
-            {friends.map(({ username, picture }) => (
-                <li key={username}>
-                    <Link className="person friend" to={`/readers/${username}`}>
-                        <Picture username={username} picture={picture} />
-                        <span>
-                            <strong>{username}</strong>
-                            {reading && <span className="muted">{reading[username] ? `Reading ${reading[username]}` : 'Nothing in progress'}</span>}
-                        </span>
-                        <NextIcon />
-                    </Link>
-                </li>
-            ))}
-        </ul>
-    </section>
-);
+const FriendTabs = ({ tab, friendCount, onChange }) => {
+    const buttons = useRef({});
 
-const Feed = ({ feed, hasFailed }) => {
-    if (feed?.activity.length > 0) return <FriendActivity activity={feed.activity} />;
-    if (feed) return <p className="muted">Nothing here yet. When your friends start, finish, rate, or review a book, you’ll see it here.</p>;
-    if (hasFailed) return <p className="error-text" role="alert">Your friends’ books could not be loaded. Please try again later.</p>;
-    return <p className="muted" role="status">Loading books...</p>;
+    const handleKeyDown = (event) => {
+        const step = ARROW_STEPS[event.key];
+        const next = step ? TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] : { Home: TABS[0], End: TABS.at(-1) }[event.key];
+        if (!next) return;
+        event.preventDefault();
+        onChange(next, true);
+        buttons.current[next].focus();
+    };
+
+    return (
+        <div className="tabs" role="tablist" aria-label="Friends" onKeyDown={handleKeyDown}>
+            {TABS.map((name) => (
+                <button
+                    key={name}
+                    ref={(element) => { buttons.current[name] = element; }}
+                    type="button"
+                    role="tab"
+                    id={`${name}-tab`}
+                    aria-selected={name === tab}
+                    aria-controls={`${name}-panel`}
+                    tabIndex={name === tab ? 0 : -1}
+                    onClick={() => name !== tab && onChange(name, false)}
+                >
+                    {name === 'friends' ? <>Your friends <span>{friendCount}</span></> : 'Activity'}
+                </button>
+            ))}
+        </div>
+    );
 };
 
 export const Friends = ({ user, onNewsChange }) => {
@@ -133,11 +108,12 @@ export const Friends = ({ user, onNewsChange }) => {
     const invitedBy = (searchParams.get('add') ?? '').trim().toLowerCase().slice(0, MAX_USERNAME_LENGTH);
     const [lists, setLists] = useState(null);
     const [newFriends, setNewFriends] = useState([]);
-    const [feed, setFeed] = useState(null);
     const [hasLoadError, setHasLoadError] = useState(false);
-    const [hasFeedError, setHasFeedError] = useState(false);
     const [username, setUsername] = useState(invitedBy === user.username ? '' : invitedBy);
+    const [openedBy, setOpenedBy] = useState(invitedBy ? 'link' : null);
+    const [areAllShown, setAreAllShown] = useState(false);
     const [status, setStatus] = useState({});
+    const tab = searchParams.get('tab') === 'activity' ? 'activity' : 'friends';
     const { busy, run } = useBusy();
     const pageHeading = useRef(null);
     const sentHeading = useRef(null);
@@ -145,8 +121,7 @@ export const Friends = ({ user, onNewsChange }) => {
     usePageTitle('Friends');
 
     const load = useCallback(async () => {
-        api.get('friends/activity').then(({ data }) => setFeed(data)).catch(() => setHasFeedError(true));
-        const [friendsRes, blocksRes] = await Promise.all([api.get('friends'), api.get('blocks')]);
+        const [friendsRes, blocksRes] = await Promise.all([api.get('friends', { params: { summary: 1 } }), api.get('blocks')]);
         setLists({ ...friendsRes.data, blocked: blocksRes.data });
         onNewsChange(friendsRes.data.received.length, 0);
         const { newFriends = [] } = friendsRes.data;
@@ -183,6 +158,7 @@ export const Friends = ({ user, onNewsChange }) => {
             return data.status === 'accepted' ? FRIEND_ACTIONS.accept.success(data.username) : `Your request was sent to ${data.username}.`;
         });
         if (!isSent) return;
+        setOpenedBy((current) => current ?? 'request');
         setUsername('');
         if (searchParams.has('add')) setSearchParams({}, { replace: true });
     };
@@ -200,53 +176,69 @@ export const Friends = ({ user, onNewsChange }) => {
         });
     };
 
-    const hasFriends = lists?.friends.length > 0;
-    const shownNewFriends = newFriends.filter(({ username }) => lists?.friends.some((friend) => friend.username === username));
-    const addFriend = { username, status: status.add, busy, onChange: setUsername, onSubmit: (event) => run('add', sendRequest, event) };
+    const changeTab = (name, replace) => setSearchParams(name === 'activity' ? { tab: name } : {}, { replace, state: { keepScroll: true } });
+
+    const hasFriends = lists?.friendCount > 0;
+    const isAdding = lists && (!hasFriends || openedBy !== null);
+    const shownRequests = lists && (areAllShown ? lists.received : lists.received.slice(0, MAX_REQUESTS));
+    const people = lists && (
+        <>
+            <PeopleSection title="Sent requests" people={lists.sent} action="cancel" status={status.sent} headingRef={sentHeading} busy={busy} onAction={handleAction('sent', sentHeading)} />
+            <PeopleSection title="Blocked" people={lists.blocked} action="unblock" status={status.blocked} headingRef={blockedHeading} busy={busy} onAction={handleAction('blocked', blockedHeading)} />
+        </>
+    );
 
     return (
         <main className="page friends">
             <div className="friends-heading">
-                <div className="page-heading">
-                    <h1 ref={pageHeading} tabIndex={-1}>Friends</h1>
-                    <p className="muted">See what your friends are reading, and share your own shelves.</p>
-                </div>
-                {hasFriends && <AddFriend {...addFriend} />}
+                <h1 ref={pageHeading} tabIndex={-1}>Friends</h1>
+                {hasFriends && (
+                    <button type="button" className={openedBy ? 'button button-secondary' : 'button'} aria-expanded={openedBy !== null} aria-controls={openedBy ? 'add-friend' : undefined} onClick={() => setOpenedBy(openedBy ? null : 'button')}>
+                        {openedBy ? 'Close' : 'Add friend'}
+                    </button>
+                )}
             </div>
 
             {hasLoadError ? <p className="error-text" role="alert">Your friends could not be loaded. Please try again later.</p> : !lists ? <p className="muted text-loading" role="status">Loading friends...</p> : (
                 <>
-                    {(lists.received.length > 0 || shownNewFriends.length > 0 || status.requests) && (
+                    {isAdding && (
+                        <AddFriend
+                            id="add-friend"
+                            username={username}
+                            status={status.add}
+                            busy={busy}
+                            isFirst={!hasFriends}
+                            shouldFocus={openedBy === 'button'}
+                            onChange={setUsername}
+                            onSubmit={(event) => run('add', sendRequest, event)}
+                        />
+                    )}
+
+                    {(lists.received.length > 0 || newFriends.length > 0 || status.requests) && (
                         <div className="friend-requests">
                             <FormMessage {...status.requests} />
-                            {shownNewFriends.map((friend) => <NewFriend key={friend.username} {...friend} />)}
-                            {lists.received.map((request) => <FriendRequest key={request.username} username={request.username} picture={request.picture} busy={busy} onAction={handleAction('requests', pageHeading)} />)}
+                            {newFriends.map((friend) => <NewFriend key={friend.username} {...friend} />)}
+                            {shownRequests.map((request) => <FriendRequest key={request.username} username={request.username} picture={request.picture} busy={busy} onAction={handleAction('requests', pageHeading)} />)}
+                            {shownRequests.length < lists.received.length && (
+                                <button type="button" className="text-button button-start" onClick={() => setAreAllShown(true)}>See all {lists.received.length} requests</button>
+                            )}
                         </div>
                     )}
 
-                    <div className="friends-columns">
-                        {hasFriends ? (
-                            <section className="friends-main">
-                                <h2>What they’re reading</h2>
-                                <Feed feed={feed} hasFailed={hasFeedError} />
-                            </section>
-                        ) : (
-                            <section className="friends-main friends-first">
-                                <div>
-                                    <h2>Add your first friend</h2>
-                                    <p className="muted">Once they accept, you’ll see each other’s shelves, ratings, and reviews here.</p>
-                                </div>
-                                <AddFriend {...addFriend} isFirst />
-                            </section>
-                        )}
-
-                        <aside className="friends-side" aria-label="Your friends and requests">
-                            <PeopleSection title="Sent requests" note="Waiting for a reply" people={lists.sent} action="cancel" status={status.sent} headingRef={sentHeading} busy={busy} onAction={handleAction('sent', sentHeading)} />
-                            {hasFriends && <FriendList friends={lists.friends} reading={feed?.reading} />}
-                            <InviteFriend />
-                            <PeopleSection title="Blocked" note="Can’t see your shelves" people={lists.blocked} action="unblock" status={status.blocked} headingRef={blockedHeading} busy={busy} onAction={handleAction('blocked', blockedHeading)} />
-                        </aside>
-                    </div>
+                    {hasFriends ? (
+                        <div className="friends-tabs">
+                            <FriendTabs tab={tab} friendCount={lists.friendCount} onChange={changeTab} />
+                            <div role="tabpanel" id="friends-panel" aria-labelledby="friends-tab" hidden={tab !== 'friends'}>
+                                <h2 className="visually-hidden">Your friends</h2>
+                                <FriendGrid friendCount={lists.friendCount} />
+                                {people}
+                            </div>
+                            <div role="tabpanel" id="activity-panel" aria-labelledby="activity-tab" hidden={tab !== 'activity'}>
+                                <h2 className="visually-hidden">Activity</h2>
+                                {tab === 'activity' && <FriendActivity key={lists.friendCount} />}
+                            </div>
+                        </div>
+                    ) : people}
                 </>
             )}
         </main>

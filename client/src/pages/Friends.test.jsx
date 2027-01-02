@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import api from '../api/api';
 import { Friends } from './Friends';
 
@@ -8,36 +8,62 @@ vi.mock('../api/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.f
 let lists;
 let blocked;
 let feed;
+let friends;
 let myBook;
 const onNewsChange = vi.fn();
 const CODE = 'k7Qm2xVt9Rab';
 const people = (...names) => names.map((username) => ({ username }));
 const daysAgo = (days) => new Date(new Date().setHours(12, 0, 0, 0) - days * 86400000).toISOString();
-const toActivity = (bookId, item) => ({ username: 'dan', type: 'started', happenedAt: daysAgo(0), bookId, title: `Title ${bookId}`, author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: null, ...item });
+const toBook = (bookId, details) => ({ bookId, title: `Title ${bookId}`, author: 'Ann Author', imageLink: null, rating: null, review: null, myShelf: null, ...details });
+const toActivity = (bookId, { username = 'dan', type = 'started', happenedAt = daysAgo(0), ...details } = {}) => ({ username, type, happenedAt, books: [toBook(bookId, details)] });
+const setFriends = (...names) => {
+    friends = names.map((username) => ({ username, picture: null, reading: null }));
+    lists.friendCount = names.length;
+};
+const answerList = ({ search, sort, offset, limit }) => {
+    const found = friends.filter(({ username }) => username.includes(search));
+    const sorted = sort === 'name' ? found : [...found.filter(({ reading }) => reading), ...found.filter(({ reading }) => !reading)];
+    return { total: found.length, friends: sorted.slice(offset, offset + limit) };
+};
+const Where = () => {
+    const { pathname, search } = useLocation();
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(-1)}>{`Back from ${pathname}${search}`}</button>;
+};
 
 const open = async (path = '/friends') => {
     render(
         <MemoryRouter initialEntries={[path]}>
             <Friends user={{ username: 'amy' }} onNewsChange={onNewsChange} />
+            <Where />
         </MemoryRouter>
     );
-    await screen.findByRole('heading', { name: /^(Your friends|Add your first friend)/ });
+    await screen.findByText(/^(Your friends|Add your first friend)$/, { selector: 'h2' });
+    await waitFor(() => expect(screen.queryByText('Loading friends...')).not.toBeInTheDocument());
 };
+const openActivity = () => open('/friends?tab=activity');
+const openAdd = async () => {
+    await open();
+    press('Add friend');
+};
+const cards = () => within(screen.getByRole('tabpanel')).queryAllByRole('link');
 const section = (name) => within(screen.getByRole('heading', { name }).closest('section'));
 const button = (name) => screen.getByRole('button', { name });
 const press = (name) => fireEvent.click(button(name));
 
 beforeEach(() => {
     vi.clearAllMocks();
-    lists = { friends: people('dan'), received: people('ben'), sent: people('cat'), newFriends: [] };
+    lists = { received: people('ben'), sent: people('cat'), newFriends: [] };
     blocked = people('eve');
-    feed = { reading: {}, activity: [] };
+    setFriends('dan');
+    feed = { entries: [], next: null };
     myBook = null;
-    api.get.mockImplementation(async (url) => ({
+    api.get.mockImplementation(async (url, options) => ({
         data: {
             blocks: blocked,
             friends: lists,
-            'friends/activity': feed,
+            'friends/list': url === 'friends/list' && answerList(options.params),
+            'friends/feed': feed,
             'invites/mine': { code: CODE },
             shelves: [{ shelf_id: 3, slug: 'want_to_read' }],
             'user-books/one': myBook,
@@ -53,31 +79,107 @@ afterEach(() => {
 });
 
 test('shows requests, friends with what they are reading, and blocked people', async () => {
-    lists.friends = [{ username: 'dan', picture: 'abc' }, { username: 'fay', picture: null }];
-    feed.reading = { dan: 'Dune' };
+    setFriends('dan', 'fay');
+    Object.assign(friends[0], { picture: 'abc', reading: { title: 'Dune', author: 'Frank Herbert', imageLink: 'https://books.example/dune' } });
     await open();
     expect(button('Accept ben')).toHaveAccessibleDescription('You’ll see each other’s shelves, ratings, and reviews.');
     expect(section('Sent requests').getByText('cat')).toBeInTheDocument();
-    const [dan, fay] = section('Your friends 2').getAllByRole('link');
+    expect(screen.getByRole('tab', { name: 'Your friends 2', selected: true })).toBeInTheDocument();
+    const [dan, fay] = cards();
     expect(dan).toHaveAttribute('href', '/readers/dan');
     expect(dan).toHaveTextContent('Reading Dune');
+    expect(dan.querySelector('.friend-card-cover img')).toBeInTheDocument();
     expect(fay).toHaveTextContent('Nothing in progress');
-    expect(fay.querySelector('img')).toBeNull();
+    expect(fay.querySelector('.friend-card-cover')).toBeNull();
     expect(dan.querySelector('img').src).toMatch(/readers\/dan\/picture\?v=abc$/);
     fireEvent.error(dan.querySelector('img'));
     expect(dan.querySelector('.friend-initial')).toHaveTextContent('d');
     expect(section('Blocked').getByText('eve')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Find a friend')).not.toBeInTheDocument();
     expect(onNewsChange).toHaveBeenLastCalledWith(1, 0);
 });
 
-test('without friends it offers to add the first one, and hides empty sections', async () => {
-    lists = { friends: [], received: [], sent: [] };
+test('without friends it offers to add the first one, and hides the tabs and empty sections', async () => {
+    lists = { friendCount: 0, received: [], sent: [] };
     blocked = [];
     await open();
     expect(screen.getByLabelText('Their username')).toBeInTheDocument();
-    for (const name of ['Sent requests', 'Blocked', 'What they’re reading']) {
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(Add friend|Close)$/ })).not.toBeInTheDocument();
+    for (const name of ['Sent requests', 'Blocked']) {
         expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument();
     }
+});
+
+test('Add friend opens and closes the panel', async () => {
+    await openAdd();
+    expect(screen.getByLabelText('Their username')).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Invite a friend' })).toBeInTheDocument();
+    expect(button('Close')).toHaveAttribute('aria-expanded', 'true');
+    press('Close');
+    expect(screen.queryByLabelText('Their username')).not.toBeInTheDocument();
+    expect(button('Add friend')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('shows two requests, then all of them', async () => {
+    lists.received = people('ben', 'gus', 'hal');
+    await open();
+    expect(screen.getAllByRole('button', { name: /^Accept/ })).toHaveLength(2);
+    press('See all 3 requests');
+    expect(screen.getAllByRole('button', { name: /^Accept/ })).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /^See all/ })).not.toBeInTheDocument();
+});
+
+test('tabs are kept in the address, and work with arrow keys and Back', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
+    expect(button('Back from /friends?tab=activity')).toBeInTheDocument();
+    expect(await screen.findByText(/^When your friends rate/)).toBeInTheDocument();
+    press(/^Back from/);
+    expect(screen.getByRole('tab', { name: 'Your friends 1', selected: true })).toBeInTheDocument();
+
+    for (const [key, name] of [['ArrowRight', 'Activity'], ['ArrowRight', 'Your friends 1'], ['ArrowLeft', 'Activity'], ['Home', 'Your friends 1'], ['End', 'Activity']]) {
+        fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key });
+        expect(screen.getByRole('tab', { name, selected: true })).toHaveFocus();
+        expect(screen.getByRole('tabpanel', { name })).toBeInTheDocument();
+    }
+    await act(async () => {});
+});
+
+describe('many friends', () => {
+    const many = (count) => Array.from({ length: count }, (_, i) => `pal${String(i).padStart(3, '0')}`);
+
+    test('search and sort appear from 13 friends', async () => {
+        setFriends(...many(13));
+        friends[12].reading = { title: 'Dune', author: null, imageLink: null };
+        await open();
+        expect(cards()[0]).toHaveTextContent('pal012');
+        fireEvent.change(screen.getByLabelText('Sort friends'), { target: { value: 'name' } });
+        await waitFor(() => expect(cards()[0]).toHaveTextContent('pal000'));
+        fireEvent.change(screen.getByLabelText('Find a friend'), { target: { value: 'zed' } });
+        expect(await screen.findByText('None of your friends match that name.')).toBeInTheDocument();
+        expect(cards()).toHaveLength(0);
+    });
+
+    test('Show more adds the next page, and search covers friends that are not loaded', async () => {
+        setFriends(...many(30));
+        await open();
+        expect(screen.getByText('Showing 24 of 30')).toBeInTheDocument();
+        press('Show more');
+        await waitFor(() => expect(cards()).toHaveLength(30));
+        expect(cards()[24]).toHaveFocus();
+        expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Find a friend'), { target: { value: 'pal029' } });
+        await waitFor(() => expect(cards()).toHaveLength(1));
+        expect(screen.getByText('1 friend found')).toBeInTheDocument();
+    });
+
+    test('phones load 12 at a time', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        setFriends(...many(30));
+        await open();
+        expect(screen.getByText('Showing 12 of 30')).toBeInTheDocument();
+    });
 });
 
 test('sends a request to the username typed, once', async () => {
@@ -85,7 +187,7 @@ test('sends a request to the username typed, once', async () => {
         lists = { ...lists, sent: people('cat', 'fay') };
         return { data: { username: 'fay', status: 'pending' } };
     });
-    await open();
+    await openAdd();
     const input = screen.getByLabelText('Their username');
     fireEvent.change(input, { target: { value: ' Fay ' } });
     press('Send request');
@@ -99,7 +201,7 @@ test('sends a request to the username typed, once', async () => {
 
 test('explains why a request could not be sent, and keeps what was typed', async () => {
     api.post.mockRejectedValue({ response: { data: { message: 'No reader found with that username.' } } });
-    await open();
+    await openAdd();
     press('Send request');
     expect(await screen.findByText('Please enter a username.')).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
@@ -111,12 +213,13 @@ test('explains why a request could not be sent, and keeps what was typed', async
 });
 
 test('accepting moves someone to your friends and updates the count', async () => {
-    api.put.mockImplementation(async () => { lists = { friends: people('ben', 'dan'), received: [], sent: [] }; });
+    api.put.mockImplementation(async () => { lists = { received: [], sent: [] }; setFriends('ben', 'dan'); });
     await open();
     press('Accept ben');
     expect(await screen.findByText('You and ben are now friends.')).toBeInTheDocument();
     expect(api.put).toHaveBeenCalledWith('friends/requests/ben');
-    expect(section('Your friends 2').getByText('ben')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Your friends 2' })).toBeInTheDocument();
+    await waitFor(() => expect(cards()[0]).toHaveTextContent('ben'));
     expect(screen.queryByRole('button', { name: 'Accept ben' })).not.toBeInTheDocument();
     expect(onNewsChange).toHaveBeenLastCalledWith(0, 0);
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Friends' })).toHaveFocus());
@@ -138,7 +241,7 @@ test.each([
     }
     press(name);
     await waitFor(() => expect(api[method]).toHaveBeenCalledWith(...request));
-    await waitFor(() => expect(button('Send request')).toBeEnabled());
+    await waitFor(() => expect(button('Accept ben')).toBeEnabled());
     expect(window.confirm).toHaveBeenCalledTimes(asksFirst ? 2 : 0);
 });
 
@@ -168,7 +271,8 @@ test('says so when friends cannot be loaded', async () => {
 });
 
 test('someone who used your link is announced once, and marked as seen', async () => {
-    lists = { ...lists, friends: people('dan', 'fay'), newFriends: people('fay') };
+    lists = { ...lists, newFriends: people('fay') };
+    setFriends('dan', 'fay');
     api.post.mockImplementation(async () => { lists = { ...lists, newFriends: [] }; });
     await open();
     const notice = within(screen.getByRole('region', { name: 'New friend fay' }));
@@ -177,7 +281,7 @@ test('someone who used your link is announced once, and marked as seen', async (
     expect(api.post.mock.calls).toEqual([['friends/seen', { usernames: ['fay'] }]]);
 
     press('Decline ben');
-    await waitFor(() => expect(button('Send request')).toBeEnabled());
+    await waitFor(() => expect(button('Accept ben')).toBeEnabled());
     expect(screen.getByRole('region', { name: 'New friend fay' })).toBeInTheDocument();
 });
 
@@ -185,7 +289,7 @@ describe('Invite a friend', () => {
     const useNavigator = (changes) => vi.stubGlobal('navigator', { ...window.navigator, ...changes });
     const link = `${window.location.origin}/invite/${CODE}`;
     const openPanel = async () => {
-        await open();
+        await openAdd();
         await screen.findByDisplayValue(link);
     };
 
@@ -264,16 +368,16 @@ describe('older links with a username', () => {
     });
 });
 
-describe('what they’re reading', () => {
+describe('activity', () => {
     test('describes each kind of activity', async () => {
         const older = new Date('2020-03-05T12:00:00');
-        feed.activity = [
+        feed.entries = [
             toActivity('one', { type: 'reviewed', rating: 4.5, review: 'Loved it' }),
             toActivity('two', { happenedAt: daysAgo(1) }),
             toActivity('three', { type: 'read', happenedAt: older.toISOString() }),
             toActivity('four', { type: 'rated', rating: 3 }),
         ];
-        await open();
+        await openActivity();
         const items = (await screen.findAllByRole('article')).map((item) => within(item));
         expect(items[0].getByText(/reviewed today/)).toBeInTheDocument();
         expect(items[0].getByText('Loved it')).toBeInTheDocument();
@@ -285,20 +389,44 @@ describe('what they’re reading', () => {
         expect(items[3].getByText(/rated today/)).toBeInTheDocument();
     });
 
+    test('several books become one entry, with the first 6 shown', async () => {
+        const books = Array.from({ length: 8 }, (_, i) => toBook(`b${i}`, { rating: 4.5 }));
+        feed.entries = [{ username: 'dan', type: 'rated', happenedAt: daysAgo(0), books }];
+        await openActivity();
+        const group = within(screen.getByRole('article'));
+        expect(group.getByText(/rated 8 books today/)).toBeInTheDocument();
+        expect(group.getAllByRole('listitem')).toHaveLength(6);
+        expect(group.getByRole('link', { name: /^Title b0\s?4.5\s?out of 5$/ })).toHaveAttribute('href', '/books/b0');
+        expect(group.queryByRole('button', { name: /^Want to read/ })).not.toBeInTheDocument();
+        press('See all 8');
+        expect(group.getAllByRole('listitem')).toHaveLength(8);
+    });
+
+    test('Show more continues where the last page ended', async () => {
+        const next = { before: daysAgo(1), skip: 3 };
+        feed = { entries: [toActivity('one')], next };
+        await openActivity();
+        feed = { entries: [toActivity('two')], next: null };
+        press('Show more');
+        expect(await screen.findByRole('link', { name: 'Title two' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Title one' })).toBeInTheDocument();
+        expect(api.get).toHaveBeenLastCalledWith('friends/feed', { params: expect.objectContaining(next) });
+        expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+    });
+
     test('long reviews are shortened, with a link to the rest', async () => {
-        feed.activity = [toActivity('one', { type: 'reviewed', rating: 4, review: 'x'.repeat(301) })];
-        await open();
+        feed.entries = [toActivity('one', { type: 'reviewed', rating: 4, review: 'x'.repeat(301) })];
+        await openActivity();
         expect(await screen.findByText(`${'x'.repeat(300)}…`)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Read the full review' })).toHaveAttribute('href', '/readers/dan/reviews');
     });
 
     test('Want to read saves the book everywhere it appears, keeping earlier dates, and can be undone', async () => {
-        lists.friends = people('dan', 'fay');
         myBook = { shelfSlug: null, media_type: 'print', start_date: '2026-01-01', finished_date: null };
-        feed.activity = [toActivity('one'), toActivity('one', { username: 'fay' })];
+        feed.entries = [toActivity('one'), toActivity('one', { username: 'fay' })];
         api.post.mockResolvedValue({});
         api.delete.mockResolvedValue({});
-        await open();
+        await openActivity();
         const [first] = await screen.findAllByRole('button', { name: 'Want to read: Title one' });
         fireEvent.click(first);
         fireEvent.click(first);
@@ -312,9 +440,9 @@ describe('what they’re reading', () => {
     });
 
     test('a book already on another shelf is never moved', async () => {
-        feed.activity = [toActivity('two', { myShelf: { slug: 'read', name: 'Read' } }), toActivity('one')];
+        feed.entries = [toActivity('two', { myShelf: { slug: 'read', name: 'Read' } }), toActivity('one')];
         myBook = { shelfSlug: 'dnf', shelfName: 'Did Not Finish' };
-        await open();
+        await openActivity();
         expect(await screen.findByText('On your Read shelf')).toBeInTheDocument();
         press('Want to read: Title one');
         expect(await screen.findByText('On your Did not finish shelf')).toBeInTheDocument();
@@ -322,27 +450,28 @@ describe('what they’re reading', () => {
     });
 
     test('a failed save is undone and explained', async () => {
-        feed.activity = [toActivity('one')];
+        feed.entries = [toActivity('one')];
         api.post.mockRejectedValue(new Error('Offline'));
-        await open();
+        await openActivity();
         fireEvent.click(await screen.findByRole('button', { name: 'Want to read: Title one' }));
         expect(await screen.findByText('Something went wrong. Please try again later.')).toBeInTheDocument();
         expect(button('Want to read: Title one')).toHaveAttribute('aria-pressed', 'false');
     });
 
     test('says so when it is empty', async () => {
-        await open();
-        expect(await screen.findByText(/^Nothing here yet/)).toBeInTheDocument();
+        await openActivity();
+        expect(await screen.findByText('When your friends rate or review books, you’ll see it here.')).toBeInTheDocument();
     });
 
     test('says so when it cannot be loaded, without hiding friends', async () => {
         const answer = api.get.getMockImplementation();
-        api.get.mockImplementation(async (url) => {
-            if (url === 'friends/activity') throw new Error('Offline');
-            return answer(url);
+        api.get.mockImplementation(async (url, options) => {
+            if (url === 'friends/feed') throw new Error('Offline');
+            return answer(url, options);
         });
-        await open();
+        await openActivity();
         expect(await screen.findByText('Your friends’ books could not be loaded. Please try again later.')).toBeInTheDocument();
-        expect(section('Your friends 1').getByText('dan')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', { name: 'Your friends 1' }));
+        expect(cards()[0]).toHaveTextContent('dan');
     });
 });

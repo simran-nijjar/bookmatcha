@@ -47,9 +47,10 @@ exports.getFriends = handleErrors(async (req, res) => {
     const rows = await run(FRIENDSHIPS_QUERY, [userId, userId, userId]);
     const pending = rows.filter(({ status }) => status === 'pending');
     const toRequest = ({ username, createdAt, picture }) => ({ username, createdAt, picture });
+    const friends = rows.filter(({ status }) => status === 'accepted').map(({ username, acceptedAt, picture }) => ({ username, acceptedAt, picture }));
 
     return res.status(200).json({
-        friends: rows.filter(({ status }) => status === 'accepted').map(({ username, acceptedAt, picture }) => ({ username, acceptedAt, picture })),
+        ...(req.query.summary === '1' ? { friendCount: friends.length } : { friends }),
         received: pending.filter(({ requestedBy }) => requestedBy !== userId).map(toRequest),
         sent: pending.filter(({ requestedBy }) => requestedBy === userId).map(toRequest),
         newFriends: rows.filter(({ status, unseenBy }) => status === 'accepted' && unseenBy === userId).map(({ username, picture }) => ({ username, picture })),

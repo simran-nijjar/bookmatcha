@@ -32,12 +32,12 @@ import { VerifyEmailSent } from './pages/VerifyEmailSent';
 import { rememberLogin } from './utils/pageData';
 
 const ScrollToTop = () => {
-    const { key } = useLocation();
+    const { key, state } = useLocation();
     const navigationType = useNavigationType();
 
     useEffect(() => {
-        if (navigationType !== 'POP') window.scrollTo(0, 0);
-    }, [key, navigationType]);
+        if (navigationType !== 'POP' && !state?.keepScroll) window.scrollTo(0, 0);
+    }, [key, navigationType, state]);
 
     return null;
 };
@@ -76,7 +76,7 @@ export function AppContent({ pageData = null }) {
 
     const loadFriendNews = useCallback(() => {
         const version = newsVersion.current;
-        api.get('friends').then(({ data }) => {
+        api.get('friends', { params: { summary: 1 } }).then(({ data }) => {
             if (version === newsVersion.current) showFriendNews(data.received.length, data.newFriends?.length ?? 0);
         }).catch(() => {});
     }, [showFriendNews]);

@@ -1,6 +1,6 @@
 const { beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { setUp, query, createUser, logIn } = require('./helpers');
+const { setUp, query, createUser, logIn, createBook, getShelf } = require('./helpers');
 
 const NOT_FOUND = { message: 'No reader found with that username.' };
 let ann;
@@ -149,4 +149,34 @@ test('two people can only have one friendship, and deleting an account removes i
     await query('DELETE FROM users WHERE user_id = ?', [benId]);
     assert.deepEqual(await query('SELECT * FROM friendships'), []);
     assert.deepEqual(await query('SELECT * FROM user_blocks'), []);
+});
+
+test('the friends page list is searched, sorted and split into pages on the server', async () => {
+    const names = Array.from({ length: 30 }, (_, i) => `pal${String(i).padStart(2, '0')}`);
+    const ids = [];
+    for (const name of names) ids.push((await createUser(name)).userId);
+    await query("INSERT INTO friendships (user_low_id, user_high_id, requested_by, status, accepted_at) VALUES ?", [ids.map((id) => [annId, id, annId, 'accepted', new Date()])]);
+    await createUser('pending');
+    await send(ann, 'pending').expect(201);
+    await createBook('dune');
+    const reader = await logIn('pal27');
+    const { shelf_id: shelfId } = await getShelf(reader, 'reading');
+    await reader.post('/api/user-books').send({ bookId: 'dune', shelfId }).expect(200);
+
+    const list = async (params) => (await ann.get('/api/friends/list').query(params).expect(200)).body;
+    const getList = async (params) => (await list(params)).friends.map(({ username }) => username);
+    const first = await list({});
+    assert.equal(first.total, 30);
+    assert.equal(first.friends.length, 24);
+    assert.deepEqual(first.friends[0], { username: 'pal27', picture: null, reading: { title: 'Title dune', author: 'Ann Author', imageLink: null } });
+    assert.deepEqual(first.friends[1], { username: 'pal00', picture: null, reading: null });
+    assert.deepEqual([...await getList({}), ...await getList({ offset: 24 })].sort(), names);
+    assert.deepEqual(await getList({ sort: 'name', offset: 12, limit: 12 }), names.slice(12, 24));
+    assert.equal((await getList({ limit: 5000 })).length, 24);
+    assert.deepEqual(await list({ search: ' PAL29 ' }), { total: 1, friends: [{ username: 'pal29', picture: null, reading: null }] });
+    for (const search of ['pending', '%', 'nobody']) assert.deepEqual(await list({ search }), { total: 0, friends: [] });
+    assert.deepEqual((await cat.get('/api/friends/list').expect(200)).body, { total: 0, friends: [] });
+
+    const { friendCount, friends, sent } = (await ann.get('/api/friends?summary=1').expect(200)).body;
+    assert.deepEqual([friendCount, friends, sent.length], [30, undefined, 1]);
 });

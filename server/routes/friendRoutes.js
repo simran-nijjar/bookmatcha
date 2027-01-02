@@ -1,12 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const friendController = require('../controllers/friendController');
-const activityController = require('../controllers/activityController');
+const friendListController = require('../controllers/friendListController');
 const auth = require('../middleware/auth');
 const { friendRequestLimiter } = require('../middleware/rateLimits');
 
 router.get('/', auth, friendController.getFriends);
-router.get('/activity', auth, activityController.getActivity);
+router.get('/list', auth, friendListController.listFriends);
+router.get('/feed', auth, friendListController.getFeed);
 router.post('/seen', auth, friendController.markFriendsSeen);
 router.post('/requests', auth, friendRequestLimiter, friendController.sendRequest);
 router.put('/requests/:username', auth, friendController.acceptRequest);

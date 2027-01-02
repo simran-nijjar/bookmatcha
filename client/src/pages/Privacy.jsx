@@ -9,7 +9,7 @@ export const Privacy = () => {
 
     return (
         <main className="page privacy">
-            <PageHeading title={PRIVACY_TITLE}>Last updated December 31, 2026</PageHeading>
+            <PageHeading title={PRIVACY_TITLE}>Last updated January 1, 2027</PageHeading>
             <p>This page explains what bookmatcha saves about you, why, who can see it, and what you can ask us to do. We don’t sell your information, show ads, or use advertising trackers.</p>
 
             <section>
@@ -70,7 +70,7 @@ export const Privacy = () => {
             <section>
                 <h2>Where it’s stored</h2>
                 <p>Our database is in the United States, and the companies above may handle information there and in other countries. This means your information leaves your province or country, and courts and authorities there may be able to access it under their laws.</p>
-                <p>When information from the EU or UK is sent to a country without an official decision that its laws protect it well enough, we rely on standard contractual clauses in our providers’ data protection terms. Email us if you’d like a copy.</p>
+                <p>When information from the EU or UK is sent to a country without an official decision that its laws protect it well enough, we rely on standard contractual clauses in our providers’ data protection terms.</p>
             </section>
 
             <section>

@@ -59,28 +59,32 @@ export const InviteFriend = () => {
     });
 
     return (
-        <section className="invite-friend">
+        <section>
             <div>
                 <h2>Invite a friend</h2>
-                <p className="muted">Anyone with this link can become your friend. Only send it to people you know.</p>
+                <p className="muted">Anyone with this link can become your friend.</p>
             </div>
             {hasFailed ? <p className="error-text" role="alert">Your link could not be loaded. Please try again later.</p> : (
-                <>
-                    <input
-                        className="invite-link"
-                        aria-label="Your invite link"
-                        readOnly
-                        value={code ? link : 'Loading your link...'}
-                        disabled={!code}
-                        onFocus={(event) => event.target.select()}
-                        onClick={(event) => event.target.select()}
-                    />
-                    <button type="button" className="button invite-copy" disabled={!code || busy !== null} onClick={copy}>{isCopied ? 'Copied' : 'Copy link'}</button>
-                    <span className="visually-hidden" role="status">{isCopied && 'Link copied'}</span>
-                    <div className="invite-more">
-                        {canShare && <button type="button" className="text-button" disabled={!code || busy !== null} onClick={share}>Share…</button>}
-                        <button type="button" className="text-button text-button-danger" disabled={!code} aria-busy={busy === 'reset'} onClick={() => setIsAsking(true)}>{busy === 'reset' ? 'Resetting...' : 'Reset link'}</button>
+                <div>
+                    <div className="field">
+                        <div className="invite-label">
+                            <label htmlFor="invite-link">Your invite link</label>
+                            <button type="button" className="text-button text-button-danger" disabled={!code} aria-busy={busy === 'reset'} onClick={() => setIsAsking(true)}>{busy === 'reset' ? 'Resetting...' : 'Reset link'}</button>
+                        </div>
+                        <div className={canShare ? 'friend-row invite-row-share' : 'friend-row'}>
+                            <input
+                                id="invite-link"
+                                readOnly
+                                value={code ? link : 'Loading your link...'}
+                                disabled={!code}
+                                onFocus={(event) => event.target.select()}
+                                onClick={(event) => event.target.select()}
+                            />
+                            <button type="button" className="button" disabled={!code || busy !== null} onClick={copy}>{isCopied ? 'Copied' : 'Copy link'}</button>
+                            {canShare && <button type="button" className="button button-secondary invite-share" disabled={!code || busy !== null} onClick={share}>Share</button>}
+                        </div>
                     </div>
+                    <span className="visually-hidden" role="status">{isCopied && 'Link copied'}</span>
                     {isAsking && (
                         <ConfirmDialog
                             question="Reset your invite link? The old one will stop working right away."
@@ -90,7 +94,7 @@ export const InviteFriend = () => {
                         />
                     )}
                     <FormMessage {...status} />
-                </>
+                </div>
             )}
         </section>
     );

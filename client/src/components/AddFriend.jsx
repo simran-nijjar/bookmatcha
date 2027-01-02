@@ -19,10 +19,10 @@ export const AddFriend = ({ id, username, status, busy, isFirst, shouldFocus, on
                     <h2>{isFirst ? 'Add your first friend' : 'Add by username'}</h2>
                     <p className="muted">Once they accept, you’ll see each other’s shelves, ratings, and reviews.</p>
                 </div>
-                <form className="friend-form" onSubmit={onSubmit} noValidate>
+                <form onSubmit={onSubmit} noValidate>
                     <div className="field">
                         <label htmlFor="friend-username">Their username</label>
-                        <div>
+                        <div className="friend-row">
                             <input
                                 ref={input}
                                 id="friend-username"

@@ -297,7 +297,7 @@ describe('Invite a friend', () => {
         const writeText = vi.fn().mockResolvedValue();
         useNavigator({ clipboard: { writeText } });
         await openPanel();
-        expect(screen.getByText('Anyone with this link can become your friend. Only send it to people you know.')).toBeInTheDocument();
+        expect(screen.getByText('Anyone with this link can become your friend.')).toBeInTheDocument();
         vi.useFakeTimers();
         await act(async () => press('Copy link'));
         expect(writeText).toHaveBeenCalledWith(link);
@@ -323,17 +323,17 @@ describe('Invite a friend', () => {
 
     test('Share is hidden where the device has no share menu', async () => {
         await openPanel();
-        expect(screen.queryByRole('button', { name: 'Share…' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
     });
 
     test('Share opens the device’s menu, and closing it is not an error', async () => {
         const share = vi.fn().mockRejectedValueOnce(Object.assign(new Error('Closed'), { name: 'AbortError' })).mockRejectedValueOnce(new Error('Failed'));
         useNavigator({ share });
         await openPanel();
-        await act(async () => press('Share…'));
+        await act(async () => press('Share'));
         expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: link }));
         expect(screen.queryByText(/could not be shared/)).not.toBeInTheDocument();
-        await act(async () => press('Share…'));
+        await act(async () => press('Share'));
         expect(screen.getByText(/could not be shared/)).toBeInTheDocument();
     });
 

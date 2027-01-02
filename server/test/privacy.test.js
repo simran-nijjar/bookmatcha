@@ -58,7 +58,7 @@ test('private pages need a login', async () => {
         ['get', 'shelves'], ['post', 'shelves'], ['delete', 'shelves/1'],
         ['get', 'user-books'], ['post', 'user-books'], ['get', 'user-books/shelf/read'], ['get', 'user-books/book1'], ['delete', 'user-books/book1'],
         ['get', 'reading-sessions'], ['post', 'reading-sessions'], ['get', 'reading-sessions/book/book1'], ['put', 'reading-sessions/1'], ['delete', 'reading-sessions/1'],
-        ['get', 'friends'], ['post', 'friends/requests'], ['put', 'friends/requests/owner'], ['delete', 'friends/requests/owner'], ['delete', 'friends/owner'],
+        ['get', 'friends'], ['get', 'friends/recent'], ['post', 'friends/requests'], ['put', 'friends/requests/owner'], ['delete', 'friends/requests/owner'], ['delete', 'friends/owner'],
         ['get', 'blocks'], ['post', 'blocks'], ['delete', 'blocks/owner'],
         ['get', 'readers/owner/books'], ['get', 'readers/owner/reviews'],
         ['get', 'readers/owner'], ['get', 'users/picture'], ['put', 'users/picture'], ['delete', 'users/picture'],

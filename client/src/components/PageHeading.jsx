@@ -1,6 +1,6 @@
-export const PageHeading = ({ title, children }) => (
+export const PageHeading = ({ title, level: Title = 'h1', children }) => (
     <div className="page-heading">
-        <h1>{title}</h1>
+        <Title>{title}</Title>
         {children && <p className="muted">{children}</p>}
     </div>
 );

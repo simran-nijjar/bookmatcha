@@ -85,6 +85,8 @@ export function AppContent({ pageData = null }) {
         if (isLoggedIn) loadFriendNews();
     }, [isLoggedIn, loadFriendNews]);
 
+    const rememberFriendCards = useCallback((friendCards) => setUser((current) => current && { ...current, friendCards }), []);
+
     const bookImport = useBookImport(isLoggedIn);
 
     const handleLogin = () => loadUser().catch(() => setUser({}));
@@ -112,7 +114,7 @@ export function AppContent({ pageData = null }) {
             <ImportNotice {...bookImport} />
             <Routes>
                 <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <LandingPage />} />
-                <Route path="/home" element={<HomePage isLoggedIn={isLoggedIn} />} />
+                <Route path="/home" element={<HomePage isLoggedIn={isLoggedIn} friendCards={user?.friendCards} onFriendCardsChange={rememberFriendCards} />} />
                 <Route path="/search" element={<BookResults />} />
                 <Route path="/books/:id" element={<BookDetails isLoggedIn={isLoggedIn} initialPage={initialPage} />} />
                 <Route path="/books/:id/similar" element={<SimilarBooks initialPage={initialPage} />} />

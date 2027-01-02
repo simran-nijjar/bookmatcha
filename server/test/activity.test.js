@@ -133,3 +133,34 @@ test('comes 20 entries at a time, with nothing missing or repeated, even on very
     assert.equal(seen.length, 380);
     assert.equal(new Set(seen).size, 380);
 });
+
+test('home page cards show the newest entry from up to 3 friends, grouped like Activity, from the last 30 days', async () => {
+    const getCards = async (params = {}) => (await ben.get('/api/friends/recent').query(params).expect(200).expect('Cache-Control', 'private, no-store')).body.cards;
+    const getCount = async () => (await ben.get('/api/users/userid').expect(200)).body.friendCards;
+    const shorten = (cards) => cards.map(({ username, type, bookCount, book }) => `${username} ${type} ${bookCount} ${book.bookId}`);
+    const at = (days, seconds = 0) => new Date(new Date().setUTCHours(0, 0, 0, 0) - days * 86400000 + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    const [{ user_id: benId }] = await query("SELECT user_id FROM users WHERE user_name = 'ben'");
+
+    await newClient().get('/api/friends/recent').expect(401);
+    await rate('one', at(1));
+    assert.deepEqual([await getCards(), await getCount()], [[], 0]);
+    await accept();
+    await query('UPDATE reviews SET created_at = ?', [at(31)]);
+    assert.deepEqual([await getCards(), await getCount()], [[], 0]);
+    await query('UPDATE reviews SET created_at = ?, is_imported = TRUE', [at(1)]);
+    assert.deepEqual([await getCards(), await getCount()], [[], 0]);
+
+    const ids = Array.from({ length: 320 }, (_, i) => `card${i}`);
+    await query('INSERT INTO books (book_id, name, author) VALUES ?', [ids.map((id) => [id, `Title ${id}`, 'Ann Author'])]);
+    await query('INSERT INTO reviews (user_id, book_id, rating, created_at) VALUES ?', [ids.map((id, i) => [annId, id, 4, at(1, i)])]);
+    assert.deepEqual(await getCards(), [{ username: 'ann', type: 'rated', happenedAt: `${at(1, 319).replace(' ', 'T')}.000Z`, bookCount: 320, book: { bookId: 'card319', title: 'Title card319', author: 'Ann Author', imageLink: null, rating: 4 } }]);
+
+    for (const [i, name] of ['fay', 'gus', 'hal'].entries()) {
+        const { userId } = await createUser(name);
+        await query("INSERT INTO friendships (user_low_id, user_high_id, requested_by, status, accepted_at) VALUES (?, ?, ?, 'accepted', NOW())", [benId, userId, benId]);
+        await query('INSERT INTO reviews (user_id, book_id, rating, written_review, created_at) VALUES (?, ?, 5, ?, ?), (?, ?, 5, ?, ?)', [userId, 'two', 'Good', at(2 + i), userId, 'three', 'Great', at(2 + i, 60)]);
+    }
+    assert.deepEqual(shorten(await getCards({ timeZone: 'UTC' })), ['ann rated 320 card319', 'fay reviewed 1 three', 'gus reviewed 1 three']);
+    assert.equal(await getCount(), 3);
+    assert.ok(!JSON.stringify(await getCards()).includes('Great'));
+});

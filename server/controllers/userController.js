@@ -13,6 +13,7 @@ const { findUserByEmail, findUserById, decryptUser, createUser, updateNames } = 
 const { reportAbuse } = require('../middleware/security');
 const { logInfo, logError } = require('../utils/log');
 const { getPictureId } = require('../utils/pictures');
+const { countFriendCards } = require('../utils/friendFeed');
 const { getEmailIndex } = require('../utils/encryption');
 const { isInviteCode, acceptPendingInvite } = require('../utils/invites');
 const { startTwoFactorLogin } = require('./twoFactorController');
@@ -389,7 +390,7 @@ exports.getUserInformation = async (req, res) => {
     }
 
     try {
-        const user = await findUserById(userId);
+        const [user, picture, friendCards] = await Promise.all([findUserById(userId), getPictureId(userId), countFriendCards(userId).catch(() => 0)]);
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
@@ -400,7 +401,8 @@ exports.getUserInformation = async (req, res) => {
             firstName: user.first_name,
             lastName: user.last_name,
             email: user.email,
-            picture: await getPictureId(userId),
+            picture,
+            friendCards,
             createdAt: user.created_at,
             updatedAt: user.updated_at
         });
